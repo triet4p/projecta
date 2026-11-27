@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vận hành, Đóng gói &amp; Hosting GitHub Pages — Projecta v1.0.0 Documentation</title>
+  <meta name="description" content="Cách Projecta chạy trên Windows Desktop v1.0.0 và Docker Compose, vòng đời dữ liệu an toàn và hướng dẫn triển khai trang tài liệu lên GitHub Pages." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục">☰ Mục lục</button>
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">P</span>
+        <span>Projecta Docs</span>
+      </a>
+      <span class="version-pill">v1.0.0</span>
+    </div>
+    <nav class="topbar-nav" aria-label="Điều hướng chương">
+      <a href="./index.html" class="">1. Tổng quan</a>
+<a href="./architecture.html" class="">2. Kiến trúc</a>
+<a href="./highlights.html" class="">3. Điểm hay</a>
+<a href="./ontology.html" class="">4. Ontology</a>
+<a href="./api.html" class="">5. API</a>
+<a href="./modules.html" class="">6. Modules</a>
+<a href="./operations.html" class="active">7. Vận hành</a>
+    </nav>
+    <div class="topbar-actions">
+      <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
+        <span>🔎</span>
+        <span class="search-label">Tìm nhanh...</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button id="themeToggle" class="theme-btn" type="button">☀ Sáng</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Mục lục tài liệu">
+      <div class="sidebar-group">
+        <div class="sidebar-label">7 Chương Tài Liệu</div>
+        <a href="./index.html" class="" title="Câu chuyện BrSE &amp; Triết lý"><span>1. Khởi nguồn &amp; Tầm nhìn</span></a>
+<a href="./architecture.html" class="" title="4 tầng công nghệ &amp; Luồng sống"><span>2. Kiến trúc &amp; UML</span></a>
+<a href="./highlights.html" class="" title="7 quyết định kỹ thuật đắt giá"><span>3. Điểm hay &amp; Trade-offs</span></a>
+<a href="./ontology.html" class="" title="RDF, SHACL &amp; State Machine"><span>4. Domain Ontology</span></a>
+<a href="./api.html" class="" title="FastAPI, Semantic Core &amp; Protocol"><span>5. API Reference</span></a>
+<a href="./modules.html" class="" title="Catalog Python, Java, Rust, TS"><span>6. Module &amp; Function</span></a>
+<a href="./operations.html" class="active" title="Desktop, Compose &amp; Tiến hóa"><span>7. Vận hành &amp; GitHub Pages</span></a><div class="sub-links"><a href="#env-matrix">7.1. Ma trận 3 môi trường</a><a href="#desktop-install">7.2. Đóng gói Desktop v1.0.0</a><a href="#data-lifecycle">7.3. Portable Transfer &amp; Purge</a><a href="#evolution-governance">7.4. Quy trình mở rộng</a><a href="#gh-pages">7.5. Hosting trên GitHub Pages</a></div>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Liên kết nhanh</div>
+        <a href="./architecture.html#uml-component-deployment"><span>UML Component &amp; Deploy</span></a>
+        <a href="./architecture.html#uml-seq-capture-assert"><span>UML Sequence: Capture → Assert</span></a>
+        <a href="./ontology.html#uml-class-ontology"><span>UML Class: Ontology</span></a>
+        <a href="./ontology.html#uml-state-lifecycle"><span>UML State Machine</span></a>
+        <a href="./api.html#guided-tours"><span>Guided Story Tours</span></a>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="chapter-kicker">Chương 7 · Vận hành &amp; Tiến hóa</div>
+      <h1>Vận hành, Đóng gói &amp; Hosting GitHub Pages</h1>
+      <p class="lead">Cách Projecta chạy trên Windows Desktop v1.0.0 và Docker Compose, vòng đời dữ liệu an toàn và hướng dẫn triển khai trang tài liệu lên GitHub Pages.</p>
+
+<div class="story-beat">
+  <div class="story-beat-label">Kết thúc mở — Đưa Projecta vào chạy thực tế &amp; tiến hóa an toàn</div>
+  <p style="margin:0;">
+    Ở bản phát hành <strong>v1.0.0</strong>, Projecta chạy song song trên hai hình thái: ứng dụng desktop đơn cửa sổ trên Windows cho người dùng cuối (không cần cài Docker/Python/Java/PostgreSQL rời) và bộ Docker Compose chuẩn mực cho phát triển, CI và server production.
+  </p>
+</div>
+
+<h2 id="env-matrix">7.1. Ma trận 3 môi trường vận hành</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Thành phần</th>
+        <th id="env-desktop">Windows Desktop (v1.0.0)</th>
+        <th id="env-compose">Docker Compose Local (Dev)</th>
+        <th>Early Production (Linux VM)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Shell / Entry</strong></td>
+        <td>Tauri v2 <code>Projecta.exe</code> + <code>ProjectaLocal.exe</code></td>
+        <td><code>compose.yaml</code> + <code>compose.dev.yaml</code> (port 3000)</td>
+        <td><code>compose.yaml</code> + <code>compose.prod.yaml</code> + TLS Edge</td>
+      </tr>
+      <tr>
+        <td><strong>Authentication</strong></td>
+        <td>Server-owned local context (loopback-bound)</td>
+        <td>Local experience context</td>
+        <td>Keycloak 26.7.0 OIDC + CSRF + Memberships</td>
+      </tr>
+      <tr>
+        <td><strong>Secret Custody</strong></td>
+        <td>DPAPI CurrentUser + SQLite encrypted store</td>
+        <td>Generated <code>.env</code> + Application-encrypted Fernet</td>
+        <td>OpenBao 2.6.1 (Raft + AppRole short-lived)</td>
+      </tr>
+      <tr>
+        <td><strong>Runtime Bundled</strong></td>
+        <td>Python 3.12.10, Java 21, Fuseki 6.2.0, PG 16.15</td>
+        <td>OCI containers (<code>projecta-fuseki:6.2.0</code>...)</td>
+        <td>Digest-pinned OCI containers</td>
+      </tr>
+      <tr>
+        <td><strong>AI Suggestions</strong></td>
+        <td>OpenAI-compatible / DeepSeek hoặc zero-model</td>
+        <td>Optional Ollama loopback (<code>127.0.0.1:11434</code>)</td>
+        <td>Local suggestion tắt hoàn toàn trong production</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2 id="desktop-install">7.2. Chi tiết Đóng gói &amp; Cài đặt Desktop v1.0.0</h2>
+<ul>
+  <li><strong>Hệ điều hành hỗ trợ:</strong> Windows 10 22H2 x64 (build 19045) và Windows 11 24H2+/25H2 x64 (build 26100+). Các bản cũ hơn, 32-bit hoặc ARM64 bị từ chối với mã <code>PLATFORM_UNSUPPORTED</code>.</li>
+  <li><strong>Cài đặt per-user (không yêu cầu quyền Admin):</strong> Binary nằm tại <code>%LOCALAPPDATA%\Programs\Projecta\1.0.0</code>, dữ liệu người dùng tách riêng tại <code>%LOCALAPPDATA%\Projecta</code> (giữ nguyên khi nâng cấp từ 0.7.1 hoặc khi gỡ cài đặt thông thường).</li>
+  <li><strong>Prerequisites chính hãng:</strong> Kiểm tra trực tiếp WebView2 Evergreen GUID <code>{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}</code> (sàn <code>109.0.1518.78</code>) và Visual C++ x64 (<code>14.42.34438.0</code>); chỉ tải bộ cài chính thức từ Microsoft khi thiếu và có xác nhận của người dùng.</li>
+  <li><strong>Tin cậy bản cập nhật:</strong> Bắt buộc xác thực chữ ký <strong>Ed25519</strong> trên byte gốc của <code>runtime-manifest.json</code>. Chính sách phát hành miễn phí GitHub cho phép Authenticode ở trạng thái <code>NotSigned</code> (có cảnh báo SmartScreen minh bạch).</li>
+</ul>
+
+<h2 id="data-lifecycle">7.3. Di chuyển (projecta-portable.v1) &amp; Xóa sạch (projecta-deletion.v1)</h2>
+<div class="card-grid">
+  <div class="card">
+    <h4>Portable Transfer (<code>.projecta</code> ZIP)</h4>
+    <p>Giới hạn an toàn: archive tối đa <code>2 GiB</code>, giải nén tối đa <code>4 GiB</code>, tối đa <code>4.096</code> ZIP entries, <code>2.048</code> evidence objects, <code>1.000.000</code> triples RDF, <code>250.000</code> logical records.</p>
+    <p>Kiểm tra đối chiếu <code>sourceRevision</code> trước và sau khi đọc export để bảo đảm snapshot nhất quán, không mang theo secret hay DPAPI blob.</p>
+  </div>
+  <div class="card">
+    <h4>Full Project Purge</h4>
+    <p>Xóa triệt để đúng 1 project trên tất cả kho (5 RDF graphs, evidence, SQLite, PostgreSQL qua migration <code>0012</code> helper, LLM profile của scope, registry) mà vẫn giữ nguyên project khác và dữ liệu toàn cục.</p>
+    <p>Cho phép import lại chính <code>projectId</code> đó như một project mới tinh, đồng thời từ chối nếu có legal hold.</p>
+  </div>
+</div>
+
+<h2 id="evolution-governance">7.4. Quy trình mở rộng &amp; Kiểm soát chất lượng</h2>
+<ol>
+  <li><strong>Tiến hóa Ontology:</strong> Luôn đi qua skill <code>$projecta-evolve-ontology</code> từ Competency Questions → file <code>.ttl</code> + SHACL shape + positive/negative fixtures → chạy <code>docker compose run --build --rm ontology-test</code> → human review duyệt trước khi đưa vào Semantic Core.</li>
+  <li><strong>Thêm Connector mới:</strong> Triển khai adapter sau cổng của <a href="./modules.html#mod-apps-api-src-projecta-api-connectors-orchestration-py"><code>ConnectorSyncOrchestrator</code></a>, giữ trạng thái cursor/retry/dead-letter trong PostgreSQL và đẩy nội dung về Semantic Core dưới dạng <code>SourceArtifact</code> chuẩn.</li>
+  <li><strong>Kiểm tra Release Contract:</strong> Chạy <code>python scripts/check_release_contract.py --tag v1.0.0</code> để kiểm tra đồng bộ phiên bản trên <code>VERSION</code>, <code>pyproject.toml</code>, <code>uv.lock</code>, <code>package.json</code>, <code>Cargo.toml</code>, <code>tauri.conf.json</code>, <code>pom.xml</code> và <code>CHANGELOG.md</code>.</li>
+</ol>
+
+<h2 id="gh-pages">7.5. Sẵn sàng host trên GitHub Pages (<code>https://triet4p.github.io</code>)</h2>
+<p>Toàn bộ thư mục <code>docs/site/</code> được thiết kế tĩnh hoàn toàn để publish ngay lên GitHub Pages:</p>
+<ul>
+  <li>Chứa file <code>.nojekyll</code> để GitHub Pages phục vụ trực tiếp HTML/CSS/JS nguyên bản.</li>
+  <li>100% đường dẫn nội bộ dùng <strong>relative path</strong> (<code>./assets/styles.css</code>, <code>./api.html</code>...), chạy chuẩn cả ở root domain lẫn project subpath như <code>https://triet4p.github.io/projecta/</code>.</li>
+  <li>Toàn bộ 7 biểu đồ UML đã được pre-render thành SVG (hỗ trợ cả Light &amp; Dark theme), không phụ thuộc runtime CDN bên ngoài khi tải trang.</li>
+</ul>
+
+      <nav class="chapter-nav" aria-label="Điều hướng giữa các chương">
+        <a class="chapter-link" href="./modules.html"><span>Chương trước</span><strong>← Chương 6: Module &amp; Function Catalog</strong></a>
+        <div></div>
+      </nav>
+    </main>
+
+    <aside class="toc" aria-label="Trong trang này">
+      <div class="toc-title">Trong trang này</div>
+      <ul id="tocList"></ul>
+      <div class="toc-story-box">
+        <strong>Mắt xích trong câu chuyện</strong>
+        Chương 7 khép lại câu chuyện: từ một câu ghi chú của BrSE đi qua kiến trúc 4 tầng đến một phần mềm đóng gói hoàn chỉnh và sẵn sàng mở rộng.
+      </div>
+    </aside>
+  </div>
+
+  <div id="searchModal" class="search-modal" hidden role="dialog" aria-modal="true" aria-label="Tìm kiếm tài liệu">
+    <div class="search-dialog">
+      <div class="search-dialog-head">
+        <span>🔎</span>
+        <input id="globalSearchInput" type="search" placeholder="Tìm endpoint (/v1/projects...), module, class, hàm, khái niệm..." />
+        <button type="button" class="theme-btn" onclick="document.getElementById('searchModal').hidden=true">Esc</button>
+      </div>
+      <div id="globalSearchResults" class="search-results"></div>
+    </div>
+  </div>
+
+  <script src="./assets/search-index.js"></script>
+
+  <script src="./assets/app.js"></script>
+</body>
+</html>
