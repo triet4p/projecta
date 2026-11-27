@@ -1391,9 +1391,7 @@ async def test_manual_relation_requires_two_current_confirmations_and_records_re
             unconfirmed_base = (
                 f"/v1/projects/{_PROJECT_HANDLE}/candidates/{unconfirmed_handle}"
             )
-            validated = await client.post(
-                f"{unconfirmed_base}/validations", headers=headers
-            )
+            validated = await client.post(f"{unconfirmed_base}/validations", headers=headers)
             assert validated.status_code == 200
             unconfirmed = await client.post(
                 relation_path,
