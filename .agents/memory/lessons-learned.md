@@ -1308,3 +1308,61 @@ starting another local runtime.
 **Root cause:** The cold-start loop polled `/health/ready` and only re-checked the owned supervisor child *after* a ready probe. A silent foreign listener makes the probe time out (not fail fast), so the loop never observed the manager's exit and kept waiting out the full deadline instead of adopting the manager's finite failure record.
 **Fix / workaround:** Check the owned child's liveness at the top of each poll iteration and, on exit, adopt the manager's own record (owned status document first for the code plus failing service, stderr tail as fallback) and surface `failed` with the finite code. The same adopt-the-exit pattern is used by the post-ready watcher, so startup failures and after-ready failures present identically.
 **Watch out for:** Any wait loop that polls a network endpoint can be blinded by a silent listener (accepts the connection, never answers). The child-process liveness check must be the primary exit signal, with the endpoint probe only confirming readiness.
+
+## [2026-10-13] Windows kill-on-close Job Objects require extended limits
+
+**Symptom:** `SetInformationJobObject` failed during owned supervisor setup, and the exact owned Job Object reported `NoJob`; best-effort setup let the manager run outside tree containment, so closing the owner could orphan descendants.
+**Root cause:** The host passed `JOBOBJECT_BASIC_LIMIT_INFORMATION` to `SetInformationJobObject` as `JobObjectExtendedLimitInformation` (class 9) while setting `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. Windows requires `JOBOBJECT_EXTENDED_LIMIT_INFORMATION`, whose first member is the basic limits; the mismatch returns `ERROR_INVALID_PARAMETER` (87). This is not proof of a nested-job/parent-job assignment restriction.
+**Fix / workaround:** Configure class 9 with the full extended structure, capture each Win32 stage's `GetLastError` immediately, and fail closed: if create/configure/assign fails, terminate and reap only the just-created child and surface the existing finite startup failure. Verify `IsProcessInJob` against the exact owned job handle, then exercise real manager-plus-descendant cleanup and refused/unowned-close isolation.
+**Watch out for:** `ERROR_INVALID_PARAMETER` at `SetInformationJobObject` class 9 can be a C-structure/information-class mismatch, not an `AssignProcessToJobObject` constraint. Never turn setup errors into `None` or accept `IsProcessInJob(..., NULL)` as proof of membership in the job this host owns.
+
+## [2026-10-14] A stalled or malformed HTTP error body escapes a readiness probe as `RUNTIME_INTERNAL_ERROR`
+
+**Symptom:** An app-driven post-upgrade run reached `ready` and one second later the supervisor logged `RUNTIME_INTERNAL_ERROR` and exited, with no `readiness-probe-failed` line and healthy services; the window showed the generic internal code instead of `SERVICE_BECAME_UNREADY`, so the failing dependency could not be identified from the log.
+**Root cause:** `_http_probe` read the HTTP error body *inside* its `except urllib.error.HTTPError` handler, which is outside the sibling `except (urllib.error.URLError, TimeoutError, OSError)` clause that guards `opener.open`. A stalled/partial error body (socket read timeout) or a reset connection raised from that read, and a malformed status line raised `http.client.BadStatusLine` (an `HTTPException`, not an `OSError`); nothing caught them, so the exception escaped the probe, skipped `_append_readiness_failure`, and surfaced as the generic internal error instead of the finite `SERVICE_BECAME_UNREADY`.
+**Fix / workaround:** Guard the error-body read with `(OSError, http.client.HTTPException)` and drop an unreadable body while keeping the real status code, and include `http.client.HTTPException` in the transport-failure clause. Both shapes are deterministic reproductions (local server answering 503 with a stalled body → escaped `TimeoutError`; raw non-HTTP status line → escaped `BadStatusLine`) and are regression-tested.
+**Watch out for:** Exceptions raised inside an `except` handler are not caught by later `except` clauses of the same `try`. Probe/health helpers that parse a remote response must treat `http.client.HTTPException` as a transport failure; a transient non-200 then still reaches the intended finite readiness-failure path with its sanitized log line instead of killing the runtime as an unspecified internal error.
+
+## [2026-10-14] A packaged Tauri lifecycle fails trust verification when it invokes the source Python launcher
+
+**Symptom:** The unchanged signed-release package provisioned disposable data successfully through `ProjectaLocal.exe`, but an actual packaged Tauri startup logged `UPDATE_TRUST_ANCHOR_MISSING` and remained in `starting` without starting services.
+**Root cause:** `LifecyclePaths` launched bundled `python.exe projecta/scripts/projecta_local.py`; the source script had no embedded `_projecta_update_trust` module, while the frozen `ProjectaLocal.exe` contained the package’s release-verification anchor. The frozen executable also ignores `PROJECTA_LAUNCHER_DATA_ROOT` and resolves data only as `LOCALAPPDATA/Projecta`.
+**Fix / workaround:** Route native `start` and `provision` through the packaged frozen `ProjectaLocal.exe`; set its `LOCALAPPDATA` to the parent of the selected `<LOCALAPPDATA>/Projecta` root and remove inherited launcher-root overrides. This keeps signature verification intact and makes task roots explicit.
+**Watch out for:** Never assume a successful frozen command honored `PROJECTA_LAUNCHER_DATA_ROOT`; before its first write, redirect `LOCALAPPDATA` to an absent task-owned parent and verify the data root is that parent’s `Projecta` child. Do not diagnose or clean owner data after an invocation with unproven routing.
+
+## [2026-10-14] A frozen one-file supervisor reports its worker PID
+
+**Symptom:** A packaged Tauri window stayed in startup while the task-owned runtime record said `ready`; process observation showed the published manager PID differed from Tauri's direct child.
+**Root cause:** PyInstaller's one-file bootloader is Tauri's direct child and launches a second same-image worker as its direct child; the launcher publishes the worker PID, not the bootloader PID.
+**Fix / workaround:** Keep direct-child identity unchanged. Accept the worker only when active, in this launch's kill-on-close job, directly parented to the launched bootloader, and resolving to the packaged `ProjectaLocal.exe`; retain fresh runtime-ID and readiness checks.
+**Watch out for:** Image path or PID existence alone is not ownership proof. Reject arbitrary descendants and same-image processes outside this launch's job, and keep failed-run evidence at unique paths so a diagnostic retry cannot overwrite prior evidence.
+
+## [2026-10-15] Review detail preserves persisted candidate corrections and revision
+
+**Symptom:** After a successful validation, Save Correction on a reselected candidate reported a stale edit revision and the edit form showed older saved text.
+
+**Root cause:** `StructuredCandidateEditStore` owns correction revisions independently of Semantic Core candidate revisions, but review detail originally omitted its latest edit and `ReviewScreen.select()` reset the next editor revision to 1. Save Correction therefore sent a stale expected revision when the store already held an edit.
+
+**Fix / workaround:** Project the latest saved correction and revision in authorized review detail, hydrate the form and next expected edit revision from that response, and retain the edit endpoint's existing compare-and-swap. A successful edit continues to invalidate the prior UI validation; the validation API and confirmation/receipt authority remain unchanged.
+
+**Watch out for:** Keep `candidateRevision` and `correctionRevision` distinct. A stale value after reselection needs a server projection and editor-hydration fix, not just a UI refresh. Preserve the existing stale-save refusal; do not add automatic retries or weaken the edit CAS.
+
+## [2026-10-15] A Core Connection returns column rows for an ORM entity select, so one saved receipt refused every portable export
+
+**Symptom:** Native `Download archive` for a project that held a saved correction, a review decision receipt and correction-burden telemetry failed with `The project export integrity check failed.` (`EXPORT_INTEGRITY_FAILED`), while a project holding only a captured note exported normally.
+
+**Root cause:** `_read_and_write_receipts` and `_write_correction_events` executed `select(<ORM entity>)` on a Core `Connection` (from `engine.connect()`) and read `row.tuple()[0]`. A plain connection is not ORM-enabled, so the select returned the entity's raw columns; `tuple()[0]` was the `receipt_id` string, `receipt_from_row` raised `AttributeError`, and the exporter reported `EXPORT_INTEGRITY_FAILED`. A project with no receipts/telemetry never enters that loop, which is why one project exported and another refused.
+
+**Fix / workaround:** Read those entities through `with Session(bind=connection) as session: session.execute(statement).scalars()`, the pattern already used by `PostgresReviewDecisionReceiptRepository` and `PostgresCorrectionBurdenRepository`, and keep streaming rows inside the session so the export record limit still aborts early. Digest/sequence validation is unchanged, so an out-of-band corrupt receipt digest still refuses the export.
+
+**Watch out for:** SQLAlchemy 2.x `Connection.execute(select(Entity))` is not an entity loader: check the row shape (`Row._fields`, tuple length) before indexing a result. Bind a `Session` for entity selects and keep `.scalars()` for scalar-column statements such as `alembic_version`; a mocked connection result will not reveal this difference.
+
+## [2026-10-15] Running the packaged CPython in place from a staged package writes unlisted `__pycache__` files and trips the fail-closed inventory guard
+
+**Symptom:** A launcher/validator verifying a staged package root against `runtime-manifest.json` refused with `Package file inventory count differs from its pinned manifest` (or `The package is incomplete or contains unmanifested files.`) although the pinned archive and every declared file were intact: the root held 536 extra `__pycache__\*.cpython-312.pyc` files (58 beside the packaged `projecta/api/src`, 478 in the packaged `runtime/python/Lib/site-packages`).
+
+**Root cause:** A worker verification step ran the *packaged* `runtime/python/python.exe` with the staged package root as its own prefix (`python312._pth` resolves the packaged site-packages) and inserted the packaged `projecta/api/src` on `sys.path`, with `PYTHONDONTWRITEBYTECODE` unset. CPython wrote default timestamp `.pyc` files next to both trees — into the very artifact being verified. The manifest and archive builders deliberately exclude `__pycache__`/`*.pyc`, so the guard correctly refused the dirty root; its message names only a count, which cost a full diagnosis cycle.
+
+**Fix / workaround:** Never run a packaged interpreter in place against a root that must stay pristine. Set `PYTHONDONTWRITEBYTECODE=1` and/or pass `-B`, pin `TEMP`/`TMP`/CWD to a task root, and run the proof against a throwaway copy or wrap it in a before/after inventory snapshotted through a runner that fails with the named added paths (`artifacts/sprint-15/proof/S15-13-W9/packaged-runtime-proof-runner.ps1`). Diagnose a refusal with `artifacts/sprint-15/proof/S15-13-W9/package-inventory.ps1`, which lists extra/missing/size-changed paths. Recover by re-extracting the pinned archive into a NEW root — never by deleting files from an evidence root, editing the manifest, or whitelisting extras.
+
+**Watch out for:** Any packaged CPython proof (export/import harnesses, pytest against a staged root, ad-hoc `-c` imports) is a writer unless bytecode is suppressed. A staged root is a verification subject, not a scratch directory; `__pycache__` under `projecta/api/src` or `runtime/python/Lib/site-packages` is the signature, and this package's interpreter suffix is `.cpython-312`.
