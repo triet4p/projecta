@@ -14,6 +14,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .pyright/
+/pyright*.json
+
+# Node / Desktop
+node_modules/
 
 # Java / JVM
 *.class
@@ -40,3 +44,6 @@ graphify-out
 
 # Sprint task evidence (implement-atomic-task artifacts; never committed)
 artifacts/
+
+# Local scratch notes
+/tmp.txt
