@@ -39,23 +39,51 @@
       });
     }
 
-    // Mobile sidebar drawer
+    // Mobile sidebar drawer with accessible state & Escape handling
     const menuBtn = document.getElementById("menuToggle");
     const sidebar = document.querySelector(".sidebar");
+    function setDrawer(open) {
+      if (!sidebar || !menuBtn) return;
+      sidebar.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        const firstLink = sidebar.querySelector("a");
+        if (firstLink) firstLink.focus();
+      }
+    }
     if (menuBtn && sidebar) {
+      menuBtn.setAttribute("aria-expanded", "false");
       menuBtn.addEventListener("click", () => {
-        sidebar.classList.toggle("open");
+        setDrawer(!sidebar.classList.contains("open"));
       });
       sidebar.querySelectorAll("a").forEach((a) => {
-        a.addEventListener("click", () => sidebar.classList.remove("open"));
+        a.addEventListener("click", () => setDrawer(false));
+      });
+      sidebar.addEventListener("keydown", (e) => {
+        if (e.key === "Tab" && sidebar.classList.contains("open")) {
+          const focusables = Array.from(sidebar.querySelectorAll("a, button"));
+          if (!focusables.length) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       });
     }
 
-    // Build On-This-Page TOC
+    // Build On-This-Page TOC (H2 default; H3 only when data-toc-depth="3")
     const tocList = document.getElementById("tocList");
     const content = document.querySelector(".content");
     if (tocList && content) {
-      const headings = Array.from(content.querySelectorAll("h2[id], h3[id]"));
+      const includeH3 = content.getAttribute("data-toc-depth") === "3";
+      const selector = includeH3 ? "h2[id], h3[id]" : "h2[id]";
+      const headings = Array.from(content.querySelectorAll(selector));
+
       headings.forEach((h) => {
         const li = document.createElement("li");
         const a = document.createElement("a");
@@ -66,15 +94,53 @@
         tocList.appendChild(li);
       });
 
+      // Narrow-screen disclosure directly under .lead
+      const lead = content.querySelector(".lead");
+      const h2Only = headings.filter((h) => h.tagName === "H2");
+      if (lead && h2Only.length >= 2 && !content.querySelector(".mobile-toc")) {
+        const details = document.createElement("details");
+        details.className = "mobile-toc";
+        const summary = document.createElement("summary");
+        summary.textContent = `Trong trang này · ${h2Only.length} mục`;
+        const ul = document.createElement("ul");
+        h2Only.forEach((h) => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = "#" + h.id;
+          a.textContent = h.textContent.trim();
+          li.appendChild(a);
+          ul.appendChild(li);
+        });
+        details.appendChild(summary);
+        details.appendChild(ul);
+        lead.insertAdjacentElement("afterend", details);
+      }
+
       const tocLinks = Array.from(tocList.querySelectorAll("a"));
+      function setActiveToc(id) {
+        tocLinks.forEach((l) => {
+          const match = l.getAttribute("href") === "#" + id;
+          l.classList.toggle("active", match);
+          if (match) {
+            l.setAttribute("aria-current", "true");
+          } else {
+            l.removeAttribute("aria-current");
+          }
+        });
+      }
+
+      if (window.location.hash) {
+        setActiveToc(window.location.hash.slice(1));
+      } else if (tocLinks.length) {
+        setActiveToc(headings[0].id);
+      }
+
       if (tocLinks.length && "IntersectionObserver" in window) {
         const obs = new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
               if (entry.isIntersecting) {
-                tocLinks.forEach((l) => l.classList.remove("active"));
-                const match = tocLinks.find((l) => l.getAttribute("href") === "#" + entry.target.id);
-                if (match) match.classList.add("active");
+                setActiveToc(entry.target.id);
               }
             });
           },
@@ -83,6 +149,63 @@
         headings.forEach((h) => obs.observe(h));
       }
     }
+
+    // Accessible Tabs with URL state (?surface=<id>) and keyboard navigation
+    const tabGroups = Array.from(document.querySelectorAll("[data-tabs]"));
+    tabGroups.forEach((group) => {
+      const paramName = group.getAttribute("data-tab-param") || "tab";
+      const tabs = Array.from(group.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(group.querySelectorAll('[role="tabpanel"]'));
+      if (!tabs.length || !panels.length) return;
+
+      // Remove fallback headings visually inside enhanced tabpanels while preserving accessible DOM
+      panels.forEach((p) => {
+        const fallback = p.querySelector(".tab-panel-heading");
+        if (fallback) fallback.hidden = true;
+      });
+
+      function activateTab(tab, updateUrl, moveFocus) {
+        const targetId = tab.getAttribute("aria-controls");
+        const tabKey = tab.getAttribute("data-tab-key") || "";
+        tabs.forEach((t) => {
+          const selected = t === tab;
+          t.setAttribute("aria-selected", selected ? "true" : "false");
+          t.setAttribute("tabindex", selected ? "0" : "-1");
+        });
+        panels.forEach((p) => {
+          p.hidden = p.id !== targetId;
+        });
+        if (moveFocus) tab.focus();
+        if (updateUrl && tabKey && "URLSearchParams" in window) {
+          const url = new URL(window.location.href);
+          url.searchParams.set(paramName, tabKey);
+          window.history.replaceState(null, "", url.toString());
+        }
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const requested = params.get(paramName);
+      const initialTab =
+        tabs.find((t) => t.getAttribute("data-tab-key") === requested) ||
+        tabs.find((t) => t.getAttribute("aria-selected") === "true") ||
+        tabs[0];
+      activateTab(initialTab, false, false);
+
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener("click", () => activateTab(tab, true, false));
+        tab.addEventListener("keydown", (e) => {
+          let nextIdx = null;
+          if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+          else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === "Home") nextIdx = 0;
+          else if (e.key === "End") nextIdx = tabs.length - 1;
+          if (nextIdx !== null) {
+            e.preventDefault();
+            activateTab(tabs[nextIdx], true, true);
+          }
+        });
+      });
+    });
 
     // Global Search Modal (Ctrl+K)
     const modal = document.getElementById("searchModal");
@@ -157,6 +280,10 @@
         openSearch();
       } else if (e.key === "Escape") {
         closeSearch();
+        if (sidebar && sidebar.classList.contains("open")) {
+          setDrawer(false);
+          if (menuBtn) menuBtn.focus();
+        }
       }
     });
 

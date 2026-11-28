@@ -11,27 +11,26 @@
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
   <header class="topbar">
     <div class="topbar-left">
-      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục">☰ Mục lục</button>
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục" aria-controls="siteSidebar">☰ Mục lục</button>
       <a class="brand" href="./index.html">
-        <span class="brand-mark">P</span>
+        <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
       <span class="version-pill">v1.0.0</span>
     </div>
-    <nav class="topbar-nav" aria-label="Điều hướng chương">
-      <a href="./index.html" class="">1. Tổng quan</a>
-<a href="./architecture.html" class="">2. Kiến trúc</a>
-<a href="./highlights.html" class="active">3. Điểm hay</a>
-<a href="./ontology.html" class="">4. Ontology</a>
-<a href="./api.html" class="">5. API</a>
-<a href="./modules.html" class="">6. Modules</a>
-<a href="./operations.html" class="">7. Vận hành</a>
+    <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
+      <a href="./index.html">Trang chủ</a>
+      <a href="./use.html">Sử dụng (Use)</a>
+      <a href="./build.html" class="active" aria-current="page">Kỹ thuật (Build)</a>
+      <a href="./api.html">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
       <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
-        <span>🔎</span>
+        <span aria-hidden="true">🔎</span>
         <span class="search-label">Tìm nhanh...</span>
         <kbd>Ctrl+K</kbd>
       </button>
@@ -40,28 +39,31 @@
   </header>
 
   <div class="layout">
-    <aside class="sidebar" aria-label="Mục lục tài liệu">
+    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
       <div class="sidebar-group">
-        <div class="sidebar-label">7 Chương Tài Liệu</div>
-        <a href="./index.html" class="" title="Câu chuyện BrSE &amp; Triết lý"><span>1. Khởi nguồn &amp; Tầm nhìn</span></a>
-<a href="./architecture.html" class="" title="4 tầng công nghệ &amp; Luồng sống"><span>2. Kiến trúc &amp; UML</span></a>
-<a href="./highlights.html" class="active" title="7 quyết định kỹ thuật đắt giá"><span>3. Điểm hay &amp; Trade-offs</span></a><div class="sub-links"><a href="#hl-semantic-core">3.1. Fail-closed Semantic Boundary: Vì sao cần tới 2 backend (Python + Java)?</a><a href="#hl-reification">3.2. Provenance bằng RDF Reification (rdf:Statement) thay vì RDF-star</a><a href="#hl-text-anchor">3.3. Unicode Code-Point TextAnchor: Chống lệch offset tiếng Việt, emoji và CRLF</a><a href="#hl-opaque-handles">3.4. Revision-bound Opaque Handles: Trình duyệt mù hoàn toàn với RDF IRI</a><a href="#hl-hitl">3.5. Human-in-the-loop thật: Append-only Receipts &amp; Tách đôi Revision</a><a href="#hl-desktop-security">3.6. Zero-trust Desktop: Empty Tauri Capabilities &amp; Chống DNS Rebinding</a><a href="#hl-recovery">3.7. Trung thực khi khôi phục: Journal-Forward Deletion &amp; Live Catalog Refresh</a></div>
-<a href="./ontology.html" class="" title="RDF, SHACL &amp; State Machine"><span>4. Domain Ontology</span></a>
-<a href="./api.html" class="" title="FastAPI, Semantic Core &amp; Protocol"><span>5. API Reference</span></a>
-<a href="./modules.html" class="" title="Catalog Python, Java, Rust, TS"><span>6. Module &amp; Function</span></a>
-<a href="./operations.html" class="" title="Desktop, Compose &amp; Tiến hóa"><span>7. Vận hành &amp; GitHub Pages</span></a>
+        <div class="sidebar-label">Bắt đầu</div>
+        <a href="./index.html"><span>Tổng quan & Chọn lộ trình</span></a>
       </div>
       <div class="sidebar-group">
-        <div class="sidebar-label">Liên kết nhanh</div>
-        <a href="./architecture.html#uml-component-deployment"><span>UML Component &amp; Deploy</span></a>
-        <a href="./architecture.html#uml-seq-capture-assert"><span>UML Sequence: Capture → Assert</span></a>
-        <a href="./ontology.html#uml-class-ontology"><span>UML Class: Ontology</span></a>
-        <a href="./ontology.html#uml-state-lifecycle"><span>UML State Machine</span></a>
-        <a href="./api.html#guided-tours"><span>Guided Story Tours</span></a>
+        <div class="sidebar-label">Sử dụng (Business / Use)</div>
+        <a href="./use.html"><span>Sử dụng & Tác vụ đầu tiên</span></a>
       </div>
-    </aside>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
+        <a href="./build.html"><span>Dựng, Kiểm chứng & Sửa đầu tiên</span></a>
+        <a href="./architecture.html"><span>Kiến trúc & UML</span></a>
+        <a href="./highlights.html" class="active" aria-current="page"><span>Đánh đổi kỹ thuật</span></a>
+        <a href="./operations.html"><span>Vận hành & Đóng gói</span></a>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Tham chiếu (Reference)</div>
+        <a href="./ontology.html"><span>Domain Ontology & SHACL</span></a>
+        <a href="./api.html"><span>API Reference & Tours</span></a>
+        <a href="./modules.html"><span>Module & Function Catalog</span></a>
+      </div>
+    </nav>
 
-    <main class="content">
+    <main id="main-content" class="content">
       <div class="chapter-kicker">Chương 3 · Engineering Highlights</div>
       <h1>7 Điểm hay &amp; Đánh đổi kỹ thuật đắt giá</h1>
       <p class="lead">Những bài toán hóc búa về ngữ nghĩa, độ lệch tiếng Việt, bảo mật Desktop loopback và khôi phục dữ liệu đa kho — cùng lời giải thực tế trong code.</p>

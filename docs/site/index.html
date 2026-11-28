@@ -3,35 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Khởi nguồn, Triết lý &amp; Bức tranh toàn cảnh — Projecta v1.0.0 Documentation</title>
-  <meta name="description" content="Vì sao Projecta tồn tại, bước ngoặt thực chứng từ Sprint 12, và cách hệ thống biến ghi chú rời rạc của BrSE thành tri thức dự án truy vết được." />
+  <title>Projecta — Tài liệu sử dụng và phát triển (v1.0.0)</title>
+  <meta name="description" content="Biến ghi chú dự án của BrSE thành tri thức có cấu trúc, gắn bằng chứng trích xuất chính xác và tách bạch ứng viên chờ duyệt với sự thật đã xác nhận." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
   <header class="topbar">
     <div class="topbar-left">
-      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục">☰ Mục lục</button>
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục" aria-controls="siteSidebar">☰ Mục lục</button>
       <a class="brand" href="./index.html">
-        <span class="brand-mark">P</span>
+        <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
       <span class="version-pill">v1.0.0</span>
     </div>
-    <nav class="topbar-nav" aria-label="Điều hướng chương">
-      <a href="./index.html" class="active">1. Tổng quan</a>
-<a href="./architecture.html" class="">2. Kiến trúc</a>
-<a href="./highlights.html" class="">3. Điểm hay</a>
-<a href="./ontology.html" class="">4. Ontology</a>
-<a href="./api.html" class="">5. API</a>
-<a href="./modules.html" class="">6. Modules</a>
-<a href="./operations.html" class="">7. Vận hành</a>
+    <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
+      <a href="./index.html" class="active" aria-current="page">Trang chủ</a>
+      <a href="./use.html">Sử dụng (Use)</a>
+      <a href="./build.html">Kỹ thuật (Build)</a>
+      <a href="./api.html">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
       <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
-        <span>🔎</span>
+        <span aria-hidden="true">🔎</span>
         <span class="search-label">Tìm nhanh...</span>
         <kbd>Ctrl+K</kbd>
       </button>
@@ -40,141 +39,130 @@
   </header>
 
   <div class="layout">
-    <aside class="sidebar" aria-label="Mục lục tài liệu">
+    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
       <div class="sidebar-group">
-        <div class="sidebar-label">7 Chương Tài Liệu</div>
-        <a href="./index.html" class="active" title="Câu chuyện BrSE &amp; Triết lý"><span>1. Khởi nguồn &amp; Tầm nhìn</span></a><div class="sub-links"><a href="#bai-toan-brse">1.1. Bài toán BrSE &amp; Định vị</a><a href="#buoc-ngoat-sprint12">1.2. Bước ngoặt Sprint 12 → 13</a><a href="#muoi-nguyen-tac">1.3. 10 bất biến &amp; Trust Model</a></div>
-<a href="./architecture.html" class="" title="4 tầng công nghệ &amp; Luồng sống"><span>2. Kiến trúc &amp; UML</span></a>
-<a href="./highlights.html" class="" title="7 quyết định kỹ thuật đắt giá"><span>3. Điểm hay &amp; Trade-offs</span></a>
-<a href="./ontology.html" class="" title="RDF, SHACL &amp; State Machine"><span>4. Domain Ontology</span></a>
-<a href="./api.html" class="" title="FastAPI, Semantic Core &amp; Protocol"><span>5. API Reference</span></a>
-<a href="./modules.html" class="" title="Catalog Python, Java, Rust, TS"><span>6. Module &amp; Function</span></a>
-<a href="./operations.html" class="" title="Desktop, Compose &amp; Tiến hóa"><span>7. Vận hành &amp; GitHub Pages</span></a>
+        <div class="sidebar-label">Bắt đầu</div>
+        <a href="./index.html" class="active" aria-current="page"><span>Tổng quan &amp; Chọn lộ trình</span></a>
       </div>
       <div class="sidebar-group">
-        <div class="sidebar-label">Liên kết nhanh</div>
-        <a href="./architecture.html#uml-component-deployment"><span>UML Component &amp; Deploy</span></a>
-        <a href="./architecture.html#uml-seq-capture-assert"><span>UML Sequence: Capture → Assert</span></a>
-        <a href="./ontology.html#uml-class-ontology"><span>UML Class: Ontology</span></a>
-        <a href="./ontology.html#uml-state-lifecycle"><span>UML State Machine</span></a>
-        <a href="./api.html#guided-tours"><span>Guided Story Tours</span></a>
+        <div class="sidebar-label">Sử dụng (Business / Use)</div>
+        <a href="./use.html"><span>Sử dụng &amp; Tác vụ đầu tiên</span></a>
       </div>
-    </aside>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
+        <a href="./build.html"><span>Dựng, Kiểm chứng &amp; Sửa đầu tiên</span></a>
+        <a href="./architecture.html"><span>Kiến trúc &amp; UML</span></a>
+        <a href="./highlights.html"><span>Đánh đổi kỹ thuật</span></a>
+        <a href="./operations.html"><span>Vận hành &amp; Đóng gói</span></a>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Tham chiếu (Reference)</div>
+        <a href="./ontology.html"><span>Domain Ontology &amp; SHACL</span></a>
+        <a href="./api.html"><span>API Reference &amp; Tours</span></a>
+        <a href="./modules.html"><span>Module &amp; Function Catalog</span></a>
+      </div>
+    </nav>
 
-    <main class="content">
-      <div class="chapter-kicker">Chương 1 · Tổng quan Top-Down</div>
-      <h1>Khởi nguồn, Triết lý &amp; Bức tranh toàn cảnh</h1>
-      <p class="lead">Vì sao Projecta tồn tại, bước ngoặt thực chứng từ Sprint 12, và cách hệ thống biến ghi chú rời rạc của BrSE thành tri thức dự án truy vết được.</p>
+    <main id="main-content" class="content">
+      <div class="chapter-kicker">Projecta v1.0.0 · Hai lộ trình tài liệu độc lập</div>
+      <h1>Biến ghi chú dự án thành tri thức có bằng chứng truy vết</h1>
+      <p class="lead">
+        Projecta giúp đội dự án lưu ghi chú nguồn, tách ứng viên chờ duyệt khỏi sự thật đã xác nhận, và truy ngược mọi yêu cầu hay rủi ro về đúng đoạn văn bản gốc.
+      </p>
 
-<div class="story-beat">
-  <div class="story-beat-label">Act 1 — Mở đầu câu chuyện</div>
-  <p style="margin:0;">
-    Hãy tưởng tượng 9 giờ sáng của một BrSE: khách hàng vừa chốt trên cuộc gọi:
-    <em>“Khách muốn dashboard cập nhật mỗi 30 phút. Nam kiểm tra khả năng đáp ứng trước thứ Sáu. Chưa rõ retention period.”</em>
-    Ba tuần sau, khi developer hỏi “dashboard cần refresh bao lâu và dữ liệu lưu mấy năm?”, câu trả lời bị chôn vùi giữa 40 tin nhắn Teams, một trang Notion cũ và một ticket Jira chưa cập nhật.
-  </p>
-</div>
+      <p>
+        Tài liệu này phục vụ hai tình huống: <strong>BrSE, Project Coordinator hoặc Technical BA</strong> cần ghi nhận và duyệt quyết định dự án trên máy Windows hoặc web nội bộ; và <strong>kỹ sư</strong> cần dựng mã nguồn, kiểm chứng hệ thống hoặc mở rộng dịch vụ.
+      </p>
 
-<div class="stat-grid">
-  <div class="stat-card">
-    <div class="stat-value">78</div>
-    <div class="stat-label">Application API Routes (FastAPI)</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-value">38</div>
-    <div class="stat-label">Semantic Core Routes (Javalin/Jena)</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-value">179</div>
-    <div class="stat-label">Source Modules (Py + Java + Rust + TS)</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-value">461+ / 1568+</div>
-    <div class="stat-label">Classes &amp; Functions/Methods</div>
-  </div>
-</div>
+      <div class="cta-row">
+        <a class="btn-primary" href="./use.html#first-task">Bắt đầu tác vụ đầu tiên (Use) →</a>
+        <a class="btn-secondary" href="./build.html#run-from-clean">Dựng từ checkout sạch (Build) →</a>
+      </div>
 
-<h2 id="bai-toan-brse">1.1. Bài toán thực tế của BrSE &amp; Định vị Projecta</h2>
-<p>
-  <strong>Projecta</strong> là một nền tảng <em>Ontology-driven Project Intelligence</em> dành cho BrSE, Project Coordinator và Technical BA.
-  Mục tiêu của hệ thống không phải là tìm văn bản thô hay tóm tắt tự động, mà là duy trì một <strong>bộ nhớ dự án có cấu trúc, có bằng chứng truy ngược và có trạng thái xác thực rõ ràng</strong>:
-  Entity nào đang tồn tại? Requirement nào đã bị thay thế (<code>superseded</code>)? Task nào đang triển khai requirement nào? Question nào đang block task? Fact nào do con người xác nhận, và fact nào mới chỉ là đề xuất hoặc suy luận?
-</p>
+      <div class="path-grid">
+        <section class="path-card" aria-labelledby="path-use-title">
+          <div>
+            <div class="path-card-eyebrow">Business / Use</div>
+            <h2 id="path-use-title">Sử dụng &amp; Tác vụ đầu tiên</h2>
+            <p>
+              Hiểu bài toán Projecta giải quyết, ranh giới không làm, điều kiện cài đặt Windows 10/11 hoặc web nội bộ, và hoàn thành luồng Capture → Review đầu tiên.
+            </p>
+          </div>
+          <a class="path-card-action" href="./use.html">Mở lộ trình Sử dụng →</a>
+        </section>
 
-<div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Projecta LÀM (In Scope)</th>
-        <th>Projecta KHÔNG LÀM (Out of Scope)</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>Chuyển Quick Note &amp; nguồn dự án thành tri thức gắn <a href="./ontology.html">Ontology</a>, bằng chứng Unicode code-point và lịch sử biến đổi.</td>
-        <td>Không phải ứng dụng họp/ghi âm <em>transcript-first summarizer</em> tự đoán quyết định từ bản ghi cuộc họp.</td>
-      </tr>
-      <tr>
-        <td>Tách bạch tuyệt đối <a href="./ontology.html#uml-state-lifecycle">Candidate / Asserted / Inferred</a> thông qua <a href="./highlights.html#hl-semantic-core">SHACL fail-closed</a> và <a href="./highlights.html#hl-hitl">Append-only Receipt</a>.</td>
-        <td>Không cho phép LLM hay RAG vector similarity tự ghi vào tri thức chính thức (<em>authoritative truth</em>).</td>
-      </tr>
-      <tr>
-        <td>Cung cấp lớp điều phối thông minh liên kênh qua <a href="./modules.html#cat-connectors">Connector abstraction</a> (Manual, JsonMock, GitHub Public Issues).</td>
-        <td>Không thay thế Jira, Azure DevOps hay GitHub Issues làm hệ thống quản lý sprint.</td>
-      </tr>
-      <tr>
-        <td>Đóng gói hoàn chỉnh thành ứng dụng desktop một cửa sổ <a href="./operations.html#env-desktop">Tauri v2 (v1.0.0)</a> lẫn server <a href="./operations.html#env-compose">Docker Compose</a>.</td>
-        <td>Không phụ thuộc kết nối cloud hay bắt buộc cài đặt AI model để chạy các luồng nghiệp vụ cốt lõi.</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
+        <section class="path-card tech" aria-labelledby="path-build-title">
+          <div>
+            <div class="path-card-eyebrow">Technical / Build</div>
+            <h2 id="path-build-title">Kỹ thuật &amp; Phát triển</h2>
+            <p>
+              Nắm ranh giới 4 tầng, lần theo một request từ UI đến Fuseki/PostgreSQL, dựng Docker Compose sạch, chạy kiểm thử và tìm điểm sửa an toàn đầu tiên.
+            </p>
+          </div>
+          <a class="path-card-action" href="./build.html">Mở lộ trình Kỹ thuật →</a>
+        </section>
+      </div>
 
-<h2 id="buoc-ngoat-sprint12">1.2. Bước ngoặt thực chứng: Từ AI-First sang Evidence-First</h2>
-<p>
-  Một trong những câu chuyện kỹ thuật trung thực nhất của Projecta nằm ở lịch sử <strong>Sprint 12 → Sprint 13</strong>
-  (xem <a href="./highlights.html">Chương 3</a> và nhật ký quyết định <code>.agents/memory/decisions.md</code>).
-  Ban đầu, hệ thống thử nghiệm hướng <em>AI-first whole-document extraction</em>: đưa nguyên đoạn văn bản cho LLM để tự động trích xuất toàn bộ entity và quan hệ.
-</p>
-<p>
-  Khi đo nghiêm ngặt bằng các bộ kiểm thử <code>dense-hard v1–v4</code> với thước đo gánh nặng chỉnh sửa (<code>CorrectionBurden</code>), kết quả thực nghiệm cho thấy tỷ lệ câu đạt chuẩn không cần sửa quá thấp (<code>0.0417</code> trên utility gate v4), kèm theo các lỗi lệch biên trích dẫn và gán sai quan hệ. Thay vì làm đẹp số liệu hoặc nới lỏng chuẩn kiểm định, nhóm quyết định <strong>xoay trục kiến trúc</strong> vào ngày 2026-08-31:
-</p>
+      <h2 id="vi-du-chung">Một ví dụ thực tế xuyên suốt hai lộ trình</h2>
+      <p>
+        Cả hai lộ trình đều dùng chung một tình huống từ bộ kiểm thử <code>apps/api/tests/test_m2_e2e.py</code> để bạn đối chiếu trực tiếp kết quả nghiệp vụ với cơ chế bên dưới:
+      </p>
 
-<div class="callout success">
-  <div class="callout-title">Triết lý hiện hành: Evidence-First Assisted Authoring</div>
-  <ul style="margin-bottom:0;">
-    <li><strong>Đường thủ công (Zero-model path) là công dân hạng nhất:</strong> BrSE tạo <a href="./api.html#api-notes-capture">Structured Note</a>, chọn chính xác đoạn văn bản nguồn (<code>TextAnchor</code>) và xác nhận tri thức mà không cần gọi bất kỳ model nào.</li>
-    <li><strong>AI chỉ là Copilot cục bộ, theo yêu cầu (On-demand &amp; Bounded):</strong> Khi cần gợi ý, <a href="./modules.html#mod-apps-api-src-projecta-api-extraction-local-suggestions-py"><code>LocalSuggestionService</code></a> chỉ được gọi cho <strong>1 item / type / link / relation</strong> sau khi đã có bằng chứng nguồn, với giới hạn <code>5 lượt/user/ngày</code> và <code>25 lượt/project/ngày</code> qua Ollama loopback (<code>127.0.0.1:11434</code>).</li>
-    <li><strong>Không có tự động hóa ngầm:</strong> Không background extraction, không auto-approve, không bulk-materialize khi chưa có chữ ký xác nhận của con người.</li>
-  </ul>
-</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Bước</th>
+              <th>Đầu vào / Thao tác</th>
+              <th>Kết quả quan sát được</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Ghi chú nguồn</strong></td>
+              <td>Nhập <code>"Confirm address. Tax timeout."</code> và chọn 2 đoạn: <code>0..16</code> (<code>requirement</code>) và <code>17..29</code> (<code>risk</code>).</td>
+              <td>Note được lưu kèm offset Unicode chính xác; 2 ứng viên vào hàng đợi <em>Review Queue</em>, chưa tự động trở thành sự thật.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Kiểm tra &amp; Duyệt</strong></td>
+              <td>Xác thực SHACL, xác nhận đoạn 1 thành <code>Requirement</code>; thử ép đoạn 2 thành <code>Requirement</code> rồi từ chối đúng vai trò <code>risk</code>.</td>
+              <td>Đoạn 1 ghi nhận <code>decision: "confirmed"</code> và tạo tri thức mới; thử ép sai loại bị chặn với mã <code>409</code>; lý do từ chối đoạn 2 được lưu bất biến.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Truy vết ngược</strong></td>
+              <td>Mở chi tiết bằng chứng của <code>Requirement</code> vừa xác nhận.</td>
+              <td>Trả về đúng chuỗi nguồn <code>"Confirm address."</code> với <code>startOffset: 0</code>, <code>endOffset: 16</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-<h2 id="muoi-nguyen-tac">1.3. Mười thành phần bất biến &amp; Mô hình độ tin cậy (Trust Model)</h2>
-<p>
-  Theo <a href="./architecture.html">kiến trúc lõi</a>, 10 thành phần sau không bao giờ bị cắt bỏ dưới danh nghĩa “MVP”:
-  <strong>(1)</strong> Domain Ontology, <strong>(2)</strong> RDF Knowledge Graph, <strong>(3)</strong> Tách biệt Candidate/Asserted/Inferred,
-  <strong>(4)</strong> SHACL Validation, <strong>(5)</strong> Provenance, <strong>(6)</strong> Connector Abstraction,
-  <strong>(7)</strong> Project/Tenant Isolation, <strong>(8)</strong> Semantic Lifecycle, <strong>(9)</strong> Policy-controlled Action,
-  và <strong>(10)</strong> Operational Persistence.
-</p>
-<p>Mọi màn hình UI và truy vấn tổng hợp đều tuân theo thứ bậc tin cậy từ cao xuống thấp:</p>
-<pre><code>1. Human-confirmed assertion   (Xác nhận bởi con người + Append-only Receipt)
-2. Verified external state     (Trạng thái đã xác minh từ hệ thống ngoài qua Connector)
-3. Deterministic inference     (Suy luận tất định từ Jena Generic Rule Reasoner)
-4. Rule-validated candidate    (Ứng viên đã vượt qua SHACL shapes)
-5. LLM suggestion              (Đề xuất cục bộ từ mô hình ngôn ngữ — chưa phải sự thật)
-6. Embedding similarity        (Gợi ý ngữ cảnh — chỉ dùng hỗ trợ truy xuất)</code></pre>
+      <p>
+        Xem ý nghĩa nghiệp vụ tại <a href="./use.html#canonical-example">Góc nhìn Sử dụng</a> hoặc lần theo mã nguồn tại <a href="./build.html#canonical-example">Dấu vết Kỹ thuật</a>.
+      </p>
 
-<div class="link-strip">
-  <span style="font-size:12.5px;color:var(--text-muted);font-weight:600;">Liên kết nhanh:</span>
-  <a class="xref" href="./architecture.html#kien-truc-4-tang">Theo dõi 1 câu ghi chú đi qua hệ thống →</a>
-  <a class="xref" href="./highlights.html">Xem 7 quyết định kỹ thuật đắt giá →</a>
-  <a class="xref" href="./api.html#guided-tours">Thử Guided Story Tours →</a>
-</div>
+      <h2 id="pham-vi-va-dieu-kien">Phạm vi, trạng thái phát hành và điều kiện tiên quyết</h2>
+      <ul>
+        <li><strong>Desktop Windows <code>v1.0.0</code>:</strong> Phát hành công khai tại <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a> cho <strong>Windows 10 22H2 x64 (build 19045)</strong> và <strong>Windows 11 24H2+/25H2 x64 (build 26100+)</strong>. Cài đặt theo user (không cần quyền Admin), đóng gói sẵn dịch vụ cục bộ (không cần Docker/Python/Java rời).</li>
+        <li><strong>Cảnh báo xác thực chữ ký:</strong> Gói cập nhật có chữ ký <strong>Ed25519</strong> (<code>runtime-manifest.sig</code>), nhưng bộ cài chưa ký Authenticode (<code>NotSigned</code>) nên Windows SmartScreen có thể cảnh báo nhà phát hành chưa xác minh.</li>
+        <li><strong>Phát triển từ mã nguồn:</strong> Cần Docker Desktop và PowerShell 7 (<code>pwsh</code>) để dựng toàn bộ 4 tầng; hoặc Python <code>uv</code> + Node 22 để chạy kiểm thử unit/contract cục bộ.</li>
+        <li><strong>Ngoài phạm vi:</strong> Không thay thế công cụ quản lý sprint (Jira/GitHub Issues), không tự động cho AI ghi chân lý, chưa phát hành gói desktop cho macOS, Linux hoặc ARM64, và chưa công bố thông số RAM/disk tối thiểu đo đạc trên máy sạch hoàn toàn.</li>
+      </ul>
 
-      <nav class="chapter-nav" aria-label="Điều hướng giữa các chương">
-        <div></div>
-        <a class="chapter-link" href="./architecture.html"><span>Tiếp theo trong câu chuyện</span><strong>Chương 2: Kiến trúc &amp; Biểu đồ UML →</strong></a>
+      <h2 id="lien-ket-tham-chieu">Tài liệu tham chiếu và mã nguồn</h2>
+      <div class="link-strip">
+        <a class="xref" href="./api.html">API Reference &amp; Guided Tours</a>
+        <a class="xref" href="./ontology.html">Domain Ontology &amp; SHACL</a>
+        <a class="xref" href="./modules.html">Module &amp; Function Catalog</a>
+        <a class="xref" href="./architecture.html">Kiến trúc &amp; UML</a>
+        <a class="xref" href="./operations.html">Vận hành &amp; Đóng gói</a>
+        <a class="xref" href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">Release v1.0.0</a>
+        <a class="xref" href="https://github.com/triet4p/projecta/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
+      </div>
+
+      <nav class="chapter-nav" aria-label="Chọn lộ trình tiếp theo">
+        <a class="chapter-link" href="./use.html"><span>Lộ trình Business / Use</span><strong>Sử dụng &amp; Tác vụ đầu tiên →</strong></a>
+        <a class="chapter-link" href="./build.html"><span>Lộ trình Technical / Build</span><strong>Dựng, Kiểm chứng &amp; Sửa đầu tiên →</strong></a>
       </nav>
     </main>
 
@@ -182,8 +170,8 @@
       <div class="toc-title">Trong trang này</div>
       <ul id="tocList"></ul>
       <div class="toc-story-box">
-        <strong>Mắt xích trong câu chuyện</strong>
-        Chương 1 đặt bài toán bằng ví dụ thực tế của BrSE và giải thích vì sao Projecta chọn con đường Evidence-first thay vì chatbot/RAG thuần túy.
+        <strong>Chọn nhanh</strong>
+        Chọn <strong>Sử dụng</strong> nếu bạn vận hành Projecta trên Windows/Web, hoặc <strong>Kỹ thuật</strong> nếu bạn dựng, kiểm thử và mở rộng mã nguồn.
       </div>
     </aside>
   </div>
@@ -191,8 +179,8 @@
   <div id="searchModal" class="search-modal" hidden role="dialog" aria-modal="true" aria-label="Tìm kiếm tài liệu">
     <div class="search-dialog">
       <div class="search-dialog-head">
-        <span>🔎</span>
-        <input id="globalSearchInput" type="search" placeholder="Tìm endpoint (/v1/projects...), module, class, hàm, khái niệm..." />
+        <span aria-hidden="true">🔎</span>
+        <input id="globalSearchInput" type="search" placeholder="Tìm lộ trình, endpoint (/v1/projects...), module, class, khái niệm..." />
         <button type="button" class="theme-btn" onclick="document.getElementById('searchModal').hidden=true">Esc</button>
       </div>
       <div id="globalSearchResults" class="search-results"></div>
@@ -200,7 +188,6 @@
   </div>
 
   <script src="./assets/search-index.js"></script>
-
   <script src="./assets/app.js"></script>
 </body>
 </html>

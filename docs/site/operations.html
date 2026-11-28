@@ -11,27 +11,26 @@
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
   <header class="topbar">
     <div class="topbar-left">
-      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục">☰ Mục lục</button>
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục" aria-controls="siteSidebar">☰ Mục lục</button>
       <a class="brand" href="./index.html">
-        <span class="brand-mark">P</span>
+        <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
       <span class="version-pill">v1.0.0</span>
     </div>
-    <nav class="topbar-nav" aria-label="Điều hướng chương">
-      <a href="./index.html" class="">1. Tổng quan</a>
-<a href="./architecture.html" class="">2. Kiến trúc</a>
-<a href="./highlights.html" class="">3. Điểm hay</a>
-<a href="./ontology.html" class="">4. Ontology</a>
-<a href="./api.html" class="">5. API</a>
-<a href="./modules.html" class="">6. Modules</a>
-<a href="./operations.html" class="active">7. Vận hành</a>
+    <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
+      <a href="./index.html">Trang chủ</a>
+      <a href="./use.html">Sử dụng (Use)</a>
+      <a href="./build.html" class="active" aria-current="page">Kỹ thuật (Build)</a>
+      <a href="./api.html">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
       <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
-        <span>🔎</span>
+        <span aria-hidden="true">🔎</span>
         <span class="search-label">Tìm nhanh...</span>
         <kbd>Ctrl+K</kbd>
       </button>
@@ -40,28 +39,31 @@
   </header>
 
   <div class="layout">
-    <aside class="sidebar" aria-label="Mục lục tài liệu">
+    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
       <div class="sidebar-group">
-        <div class="sidebar-label">7 Chương Tài Liệu</div>
-        <a href="./index.html" class="" title="Câu chuyện BrSE &amp; Triết lý"><span>1. Khởi nguồn &amp; Tầm nhìn</span></a>
-<a href="./architecture.html" class="" title="4 tầng công nghệ &amp; Luồng sống"><span>2. Kiến trúc &amp; UML</span></a>
-<a href="./highlights.html" class="" title="7 quyết định kỹ thuật đắt giá"><span>3. Điểm hay &amp; Trade-offs</span></a>
-<a href="./ontology.html" class="" title="RDF, SHACL &amp; State Machine"><span>4. Domain Ontology</span></a>
-<a href="./api.html" class="" title="FastAPI, Semantic Core &amp; Protocol"><span>5. API Reference</span></a>
-<a href="./modules.html" class="" title="Catalog Python, Java, Rust, TS"><span>6. Module &amp; Function</span></a>
-<a href="./operations.html" class="active" title="Desktop, Compose &amp; Tiến hóa"><span>7. Vận hành &amp; GitHub Pages</span></a><div class="sub-links"><a href="#env-matrix">7.1. Ma trận 3 môi trường</a><a href="#desktop-install">7.2. Đóng gói Desktop v1.0.0</a><a href="#data-lifecycle">7.3. Portable Transfer &amp; Purge</a><a href="#evolution-governance">7.4. Quy trình mở rộng</a><a href="#gh-pages">7.5. Hosting trên GitHub Pages</a></div>
+        <div class="sidebar-label">Bắt đầu</div>
+        <a href="./index.html"><span>Tổng quan & Chọn lộ trình</span></a>
       </div>
       <div class="sidebar-group">
-        <div class="sidebar-label">Liên kết nhanh</div>
-        <a href="./architecture.html#uml-component-deployment"><span>UML Component &amp; Deploy</span></a>
-        <a href="./architecture.html#uml-seq-capture-assert"><span>UML Sequence: Capture → Assert</span></a>
-        <a href="./ontology.html#uml-class-ontology"><span>UML Class: Ontology</span></a>
-        <a href="./ontology.html#uml-state-lifecycle"><span>UML State Machine</span></a>
-        <a href="./api.html#guided-tours"><span>Guided Story Tours</span></a>
+        <div class="sidebar-label">Sử dụng (Business / Use)</div>
+        <a href="./use.html"><span>Sử dụng & Tác vụ đầu tiên</span></a>
       </div>
-    </aside>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
+        <a href="./build.html"><span>Dựng, Kiểm chứng & Sửa đầu tiên</span></a>
+        <a href="./architecture.html"><span>Kiến trúc & UML</span></a>
+        <a href="./highlights.html"><span>Đánh đổi kỹ thuật</span></a>
+        <a href="./operations.html" class="active" aria-current="page"><span>Vận hành & Đóng gói</span></a>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Tham chiếu (Reference)</div>
+        <a href="./ontology.html"><span>Domain Ontology & SHACL</span></a>
+        <a href="./api.html"><span>API Reference & Tours</span></a>
+        <a href="./modules.html"><span>Module & Function Catalog</span></a>
+      </div>
+    </nav>
 
-    <main class="content">
+    <main id="main-content" class="content">
       <div class="chapter-kicker">Chương 7 · Vận hành &amp; Tiến hóa</div>
       <h1>Vận hành, Đóng gói &amp; Hosting GitHub Pages</h1>
       <p class="lead">Cách Projecta chạy trên Windows Desktop v1.0.0 và Docker Compose, vòng đời dữ liệu an toàn và hướng dẫn triển khai trang tài liệu lên GitHub Pages.</p>
@@ -124,7 +126,7 @@
   <li><strong>Hệ điều hành hỗ trợ:</strong> Windows 10 22H2 x64 (build 19045) và Windows 11 24H2+/25H2 x64 (build 26100+). Các bản cũ hơn, 32-bit hoặc ARM64 bị từ chối với mã <code>PLATFORM_UNSUPPORTED</code>.</li>
   <li><strong>Cài đặt per-user (không yêu cầu quyền Admin):</strong> Binary nằm tại <code>%LOCALAPPDATA%\Programs\Projecta\1.0.0</code>, dữ liệu người dùng tách riêng tại <code>%LOCALAPPDATA%\Projecta</code> (giữ nguyên khi nâng cấp từ 0.7.1 hoặc khi gỡ cài đặt thông thường).</li>
   <li><strong>Prerequisites chính hãng:</strong> Kiểm tra trực tiếp WebView2 Evergreen GUID <code>{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}</code> (sàn <code>109.0.1518.78</code>) và Visual C++ x64 (<code>14.42.34438.0</code>); chỉ tải bộ cài chính thức từ Microsoft khi thiếu và có xác nhận của người dùng.</li>
-  <li><strong>Tin cậy bản cập nhật:</strong> Bắt buộc xác thực chữ ký <strong>Ed25519</strong> trên byte gốc của <code>runtime-manifest.json</code>. Chính sách phát hành miễn phí GitHub cho phép Authenticode ở trạng thái <code>NotSigned</code> (có cảnh báo SmartScreen minh bạch).</li>
+  <li><strong>Trạng thái phát hành &amp; tin cậy (v1.0.0):</strong> Phát hành công khai tại <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a>; chữ ký cập nhật <strong>Ed25519</strong> trên <code>runtime-manifest.json</code> là bắt buộc, còn Authenticode ở trạng thái <code>NotSigned</code> (có cảnh báo Windows SmartScreen). Chấp nhận nghiệm thu Windows 10/11 là owner-scoped trên VM; thông số RAM/disk tối thiểu trên máy sạch hoàn toàn chưa được đo đạc công bố.</li>
 </ul>
 
 <h2 id="data-lifecycle">7.3. Di chuyển (projecta-portable.v1) &amp; Xóa sạch (projecta-deletion.v1)</h2>
@@ -148,7 +150,7 @@
   <li><strong>Kiểm tra Release Contract:</strong> Chạy <code>python scripts/check_release_contract.py --tag v1.0.0</code> để kiểm tra đồng bộ phiên bản trên <code>VERSION</code>, <code>pyproject.toml</code>, <code>uv.lock</code>, <code>package.json</code>, <code>Cargo.toml</code>, <code>tauri.conf.json</code>, <code>pom.xml</code> và <code>CHANGELOG.md</code>.</li>
 </ol>
 
-<h2 id="gh-pages">7.5. Sẵn sàng host trên GitHub Pages (<code>https://triet4p.github.io</code>)</h2>
+<h2 id="gh-pages">7.5. Sẵn sàng host trên GitHub Pages (<code>https://triet4p.github.io/projecta/</code>)</h2>
 <p>Toàn bộ thư mục <code>docs/site/</code> được thiết kế tĩnh hoàn toàn để publish ngay lên GitHub Pages:</p>
 <ul>
   <li>Chứa file <code>.nojekyll</code> để GitHub Pages phục vụ trực tiếp HTML/CSS/JS nguyên bản.</li>

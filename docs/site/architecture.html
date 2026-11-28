@@ -11,27 +11,26 @@
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
   <header class="topbar">
     <div class="topbar-left">
-      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục">☰ Mục lục</button>
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục" aria-controls="siteSidebar">☰ Mục lục</button>
       <a class="brand" href="./index.html">
-        <span class="brand-mark">P</span>
+        <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
       <span class="version-pill">v1.0.0</span>
     </div>
-    <nav class="topbar-nav" aria-label="Điều hướng chương">
-      <a href="./index.html" class="">1. Tổng quan</a>
-<a href="./architecture.html" class="active">2. Kiến trúc</a>
-<a href="./highlights.html" class="">3. Điểm hay</a>
-<a href="./ontology.html" class="">4. Ontology</a>
-<a href="./api.html" class="">5. API</a>
-<a href="./modules.html" class="">6. Modules</a>
-<a href="./operations.html" class="">7. Vận hành</a>
+    <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
+      <a href="./index.html">Trang chủ</a>
+      <a href="./use.html">Sử dụng (Use)</a>
+      <a href="./build.html" class="active" aria-current="page">Kỹ thuật (Build)</a>
+      <a href="./api.html">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
       <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
-        <span>🔎</span>
+        <span aria-hidden="true">🔎</span>
         <span class="search-label">Tìm nhanh...</span>
         <kbd>Ctrl+K</kbd>
       </button>
@@ -40,28 +39,31 @@
   </header>
 
   <div class="layout">
-    <aside class="sidebar" aria-label="Mục lục tài liệu">
+    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
       <div class="sidebar-group">
-        <div class="sidebar-label">7 Chương Tài Liệu</div>
-        <a href="./index.html" class="" title="Câu chuyện BrSE &amp; Triết lý"><span>1. Khởi nguồn &amp; Tầm nhìn</span></a>
-<a href="./architecture.html" class="active" title="4 tầng công nghệ &amp; Luồng sống"><span>2. Kiến trúc &amp; UML</span></a><div class="sub-links"><a href="#kien-truc-4-tang">2.1. Kiến trúc 4 tầng &amp; Component</a><a href="#nam-named-graphs">2.2. Chiến lược 5 Named Graphs</a><a href="#ban-do-lien-module">2.3. Bản đồ liên-module &amp; Ma trận</a><a href="#sequence-diagrams">2.4. Ba UML Sequence Diagrams</a></div>
-<a href="./highlights.html" class="" title="7 quyết định kỹ thuật đắt giá"><span>3. Điểm hay &amp; Trade-offs</span></a>
-<a href="./ontology.html" class="" title="RDF, SHACL &amp; State Machine"><span>4. Domain Ontology</span></a>
-<a href="./api.html" class="" title="FastAPI, Semantic Core &amp; Protocol"><span>5. API Reference</span></a>
-<a href="./modules.html" class="" title="Catalog Python, Java, Rust, TS"><span>6. Module &amp; Function</span></a>
-<a href="./operations.html" class="" title="Desktop, Compose &amp; Tiến hóa"><span>7. Vận hành &amp; GitHub Pages</span></a>
+        <div class="sidebar-label">Bắt đầu</div>
+        <a href="./index.html"><span>Tổng quan & Chọn lộ trình</span></a>
       </div>
       <div class="sidebar-group">
-        <div class="sidebar-label">Liên kết nhanh</div>
-        <a href="./architecture.html#uml-component-deployment"><span>UML Component &amp; Deploy</span></a>
-        <a href="./architecture.html#uml-seq-capture-assert"><span>UML Sequence: Capture → Assert</span></a>
-        <a href="./ontology.html#uml-class-ontology"><span>UML Class: Ontology</span></a>
-        <a href="./ontology.html#uml-state-lifecycle"><span>UML State Machine</span></a>
-        <a href="./api.html#guided-tours"><span>Guided Story Tours</span></a>
+        <div class="sidebar-label">Sử dụng (Business / Use)</div>
+        <a href="./use.html"><span>Sử dụng & Tác vụ đầu tiên</span></a>
       </div>
-    </aside>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
+        <a href="./build.html"><span>Dựng, Kiểm chứng & Sửa đầu tiên</span></a>
+        <a href="./architecture.html" class="active" aria-current="page"><span>Kiến trúc & UML</span></a>
+        <a href="./highlights.html"><span>Đánh đổi kỹ thuật</span></a>
+        <a href="./operations.html"><span>Vận hành & Đóng gói</span></a>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Tham chiếu (Reference)</div>
+        <a href="./ontology.html"><span>Domain Ontology & SHACL</span></a>
+        <a href="./api.html"><span>API Reference & Tours</span></a>
+        <a href="./modules.html"><span>Module & Function Catalog</span></a>
+      </div>
+    </nav>
 
-    <main class="content">
+    <main id="main-content" class="content">
       <div class="chapter-kicker">Chương 2 · Kiến trúc &amp; Luồng thực thi</div>
       <h1>Kiến trúc hệ thống, Liên kết Module &amp; UML</h1>
       <p class="lead">Cách React/Tauri, Python FastAPI, Java Semantic Core và Fuseki/PostgreSQL phối hợp chặt chẽ qua các ranh giới kiểm soát nghiêm ngặt.</p>
@@ -69,7 +71,7 @@
 <div class="story-beat">
   <div class="story-beat-label">Act 2 — Một câu ghi chú đi qua 4 tầng công nghệ</div>
   <p style="margin:0;">
-    Quay lại câu ghi chú ở Chương 1: <em>“Khách muốn dashboard cập nhật mỗi 30 phút. Nam kiểm tra khả năng đáp ứng trước thứ Sáu. Chưa rõ retention period.”</em>
+    Quay lại <a href="./index.html#vi-du-chung">ví dụ câu ghi chú BrSE</a>: <em>“Khách muốn dashboard cập nhật mỗi 30 phút. Nam kiểm tra khả năng đáp ứng trước thứ Sáu. Chưa rõ retention period.”</em>
     Thay vì nằm im như văn bản thuần, câu này đi qua 4 cảnh rõ rệt:
     <strong>(1)</strong> Cửa sổ Tauri dựng stack local an toàn;
     <strong>(2)</strong> FastAPI chuẩn hóa text và cắt 3 <code>TextAnchor</code> theo Unicode code-point;
@@ -464,7 +466,7 @@
 
 
       <nav class="chapter-nav" aria-label="Điều hướng giữa các chương">
-        <a class="chapter-link" href="./index.html"><span>Chương trước</span><strong>← Chương 1: Khởi nguồn &amp; Tầm nhìn</strong></a>
+        <a class="chapter-link" href="./build.html"><span>Lộ trình Kỹ thuật</span><strong>← Dựng, Kiểm chứng &amp; Sửa đầu tiên</strong></a>
         <a class="chapter-link" href="./highlights.html"><span>Tiếp theo trong câu chuyện</span><strong>Chương 3: Các điểm hay &amp; Trade-offs →</strong></a>
       </nav>
     </main>
