@@ -2,9 +2,7 @@
 <p class="lede">Một offset chỉ có nghĩa khi biết nó đếm gì và thuộc bản văn nào. Projecta dùng khoảng code point trên nguồn chuẩn hóa, đồng thời lưu ánh xạ về chuỗi gốc và vùng chọn của trình duyệt.</p>
 <h2 id="walkthrough">Một thẻ thanh toán, ba cách đếm</h2>
 <p><a href="repo:apps/web/src/workflows.test.ts#L5-L16">Kiểm thử giao diện</a> dùng <code>Pay 💳 now</code>. Trình duyệt chọn biểu tượng tại UTF-16 <code>[4, 6)</code> vì nó chiếm hai code unit. <code>selectedTypedSegment</code> gửi đoạn <code>[4, 5)</code> theo code point và kết quả cắt phải đúng <code>💳</code>. Nếu truyền thẳng <code>[4, 6)</code> sang Python, đoạn sẽ chứa cả dấu cách sau emoji.</p>
-<p>Với chuỗi minh họa <code>A
-💳X</code>, chuẩn hóa thành <code>A
-💳X</code> trước khi neo. Ký tự <code>X</code> nằm ở <code>[3, 4)</code> theo code point chuẩn hóa, <code>[4, 5)</code> theo UTF-16 chuẩn hóa và <code>[7, 8)</code> theo byte UTF-8 của bản gốc. Ba khoảng hợp lệ cho cùng một ký tự, nhưng không được dùng thay nhau.</p>
+<p>Với chuỗi minh họa <code>A&#92;r&#92;n💳X</code>, chuẩn hóa CRLF thành LF để được <code>A&#92;n💳X</code> trước khi neo. Ký tự <code>X</code> nằm ở <code>[3, 4)</code> theo code point chuẩn hóa, <code>[4, 5)</code> theo UTF-16 chuẩn hóa và <code>[7, 8)</code> theo byte UTF-8 của bản gốc. Ba khoảng hợp lệ cho cùng một ký tự, nhưng không được dùng thay nhau.</p>
 <h2 id="invariant">Xác minh nội dung, không chỉ kiểm tra độ dài</h2>
 <ol>
 <li><a href="repo:apps/api/src/projecta_api/extraction/source_version.py">SourceVersion</a> xác định nội dung nguồn và bản chuẩn hóa. Server kiểm tra được mối liên hệ với nguồn đã ghi, thay vì tin payload của trình duyệt.</li>
