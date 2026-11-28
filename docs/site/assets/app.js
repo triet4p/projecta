@@ -76,34 +76,30 @@
       });
     }
 
-    // Build On-This-Page TOC (H2 default; H3 only when data-toc-depth="3")
+    // Build On-This-Page TOC (H2 only; never displace first task step on narrow viewports)
     const tocList = document.getElementById("tocList");
     const content = document.querySelector(".content");
     if (tocList && content) {
-      const includeH3 = content.getAttribute("data-toc-depth") === "3";
-      const selector = includeH3 ? "h2[id], h3[id]" : "h2[id]";
-      const headings = Array.from(content.querySelectorAll(selector));
-
+      const headings = Array.from(content.querySelectorAll("h2[id]"));
       headings.forEach((h) => {
         const li = document.createElement("li");
         const a = document.createElement("a");
         a.href = "#" + h.id;
         a.textContent = h.textContent.trim();
-        a.className = h.tagName === "H3" ? "toc-h3" : "toc-h2";
         li.appendChild(a);
         tocList.appendChild(li);
       });
 
-      // Narrow-screen disclosure directly under .lead
-      const lead = content.querySelector(".lead");
-      const h2Only = headings.filter((h) => h.tagName === "H2");
-      if (lead && h2Only.length >= 2 && !content.querySelector(".mobile-toc")) {
+      // Narrow-screen disclosure for long pages only; place after first section so it never displaces Step 1
+      const firstH2 = headings[0];
+      const secondH2 = headings[1];
+      if (headings.length >= 5 && secondH2 && !content.querySelector(".mobile-toc")) {
         const details = document.createElement("details");
         details.className = "mobile-toc";
         const summary = document.createElement("summary");
-        summary.textContent = `Trong trang này · ${h2Only.length} mục`;
+        summary.textContent = `Trong trang này · ${headings.length} mục`;
         const ul = document.createElement("ul");
-        h2Only.forEach((h) => {
+        headings.forEach((h) => {
           const li = document.createElement("li");
           const a = document.createElement("a");
           a.href = "#" + h.id;
@@ -113,7 +109,11 @@
         });
         details.appendChild(summary);
         details.appendChild(ul);
-        lead.insertAdjacentElement("afterend", details);
+        if (content.getAttribute("data-page-type") === "task" && secondH2) {
+          secondH2.insertAdjacentElement("beforebegin", details);
+        } else if (firstH2) {
+          firstH2.insertAdjacentElement("beforebegin", details);
+        }
       }
 
       const tocLinks = Array.from(tocList.querySelectorAll("a"));
@@ -158,7 +158,6 @@
       const panels = Array.from(group.querySelectorAll('[role="tabpanel"]'));
       if (!tabs.length || !panels.length) return;
 
-      // Remove fallback headings visually inside enhanced tabpanels while preserving accessible DOM
       panels.forEach((p) => {
         const fallback = p.querySelector(".tab-panel-heading");
         if (fallback) fallback.hidden = true;

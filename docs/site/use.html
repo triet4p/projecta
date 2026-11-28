@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sử dụng Projecta &amp; Hoàn thành tác vụ đầu tiên (Business / Use) — Projecta v1.0.0</title>
-  <meta name="description" content="Hướng dẫn cho BrSE, Project Coordinator và Technical BA: bài toán Projecta giải quyết, phạm vi không làm và từng bước hoàn thành luồng Capture đến Review." />
+  <title>Hoàn thành luồng ghi chú → duyệt đầu tiên (Business / Use) — Projecta</title>
+  <meta name="description" content="Hướng dẫn cho BrSE, Project Coordinator và Technical BA hoàn thành luồng Capture đến Review đầu tiên, hiểu bài toán Projecta giải quyết và giới hạn phạm vi." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
@@ -20,12 +20,12 @@
         <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
-      <span class="version-pill">v1.0.0</span>
+      <span class="version-meta">v1.0.0</span>
     </div>
     <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
       <a href="./index.html">Trang chủ</a>
-      <a href="./use.html" class="active" aria-current="page">Sử dụng (Use)</a>
-      <a href="./build.html">Kỹ thuật (Build)</a>
+      <a href="./use.html" class="active" aria-current="page">Sử dụng</a>
+      <a href="./build.html">Kỹ thuật</a>
       <a href="./api.html">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
@@ -46,7 +46,7 @@
       </div>
       <div class="sidebar-group">
         <div class="sidebar-label">Sử dụng (Business / Use)</div>
-        <a href="./use.html" class="active" aria-current="page"><span>Sử dụng &amp; Tác vụ đầu tiên</span></a>
+        <a href="./use.html" class="active" aria-current="page"><span>Tác vụ đầu tiên &amp; Quy trình</span></a>
       </div>
       <div class="sidebar-group">
         <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
@@ -63,80 +63,19 @@
       </div>
     </nav>
 
-    <main id="main-content" class="content">
-      <div class="chapter-kicker">Lộ trình Business / Use · Dành cho người vận hành dự án</div>
-      <h1>Quản lý tri thức dự án có bằng chứng từ ghi chú hằng ngày</h1>
+    <main id="main-content" class="content" data-page-type="task">
+      <div class="breadcrumb"><a href="./index.html">Tài liệu</a> / Sử dụng</div>
+      <h1>Hoàn thành luồng ghi chú → duyệt đầu tiên</h1>
       <p class="lead">
-        Trang này giúp BrSE, Project Coordinator và Technical BA cài đặt Projecta, hoàn thành luồng trích dẫn ghi chú đầu tiên, và nhận biết kết quả xác thực mà không cần đọc mã nguồn.
+        Dành cho BrSE, Project Coordinator và Technical BA trên Windows 10 22H2 / Windows 11 x64 hoặc bản Web nội bộ: ghi nhận đoạn trích dẫn nguồn, duyệt thành tri thức xác thực và kiểm tra truy vết mà không cần model AI.
       </p>
 
-      <h2 id="what-this-is-for">Hệ thống này giải quyết bài toán gì</h2>
-      <p>
-        Trong dự án phần mềm, yêu cầu mới, rủi ro kỹ thuật và câu hỏi chưa có đáp án thường nằm rải rác trong ghi chú cuộc họp và tin nhắn trao đổi. Khi thành viên mới hoặc developer hỏi lại quyết định cũ, người điều phối mất nhiều thời gian lục tìm và không chứng minh được câu chốt đến từ đoạn văn bản nào.
-      </p>
-      <p>
-        Projecta giữ nguyên văn bản ghi chú làm bằng chứng gốc (<strong>Source</strong>), tách mọi trích xuất mới thành ứng viên chờ duyệt (<strong>Candidate</strong>), và chỉ đưa vào tri thức chính thức (<strong>Asserted</strong>) sau khi con người đối chiếu và bấm xác nhận. Nhờ đó, bạn biết rõ mục nào đã chốt, mục nào mới là đề xuất, và câu trả lời nào còn thiếu bằng chứng.
-      </p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Projecta làm</th>
-              <th>Projecta không làm</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Lưu ghi chú có cấu trúc, neo trích dẫn theo từng đoạn văn bản chính xác và giữ lịch sử xác nhận bất biến.</td>
-              <td>Không tự động ghi âm/tóm tắt cuộc họp hay tự suy đoán quyết định thay cho người chịu trách nhiệm.</td>
-            </tr>
-            <tr>
-              <td>Cô lập dữ liệu theo từng dự án và phân biệt ứng viên chờ duyệt với tri thức đã xác nhận.</td>
-              <td>Không cho phép mô hình AI tự ý ghi trực tiếp vào tri thức chính thức của dự án.</td>
-            </tr>
-            <tr>
-              <td>Nhập dữ liệu sự kiện qua kết nối có kiểm soát (thủ công, JSON fixture, GitHub Public Issues ở chế độ chỉ đọc).</td>
-              <td>Không thay thế Jira, Azure DevOps hay GitHub Issues để theo dõi sprint hoặc phân công chi tiết.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 id="who-it-is-for">Ai nên dùng và cần chuẩn bị gì</h2>
-      <p>
-        Projecta phục vụ <strong>BrSE, Project Coordinator và Technical BA</strong> cần lưu trữ quyết định dự án có kiểm chứng trên máy cá nhân Windows hoặc môi trường web nội bộ của nhóm; và <strong>Tech Lead / Reviewer</strong> cần rà soát bằng chứng trước khi chốt yêu cầu.
-      </p>
-      <ul>
-        <li><strong>Môi trường được hỗ trợ (Desktop v1.0.0):</strong> Máy <strong>Windows 10 22H2 x64 (build 19045)</strong> hoặc <strong>Windows 11 24H2+/25H2 x64 (build 26100+)</strong>. Không cần quyền Admin, Docker, Python hay Java cài sẵn.</li>
-        <li><strong>Môi trường web nội bộ (khi dùng bản phát triển):</strong> Trình duyệt mở địa chỉ do đội kỹ thuật cấp (mặc định <code>http://localhost:3000</code> trên máy chạy Docker Compose).</li>
-        <li><strong>Quyền và kết nối:</strong> Luồng ghi chú và duyệt thủ công chạy hoàn toàn ngoại tuyến sau khi cài đặt xong; kết nối mạng chỉ cần nếu bạn muốn dùng gợi ý AI bên ngoài hoặc tải điều kiện tiên quyết từ Microsoft lúc cài lần đầu.</li>
-        <li><strong>Chưa phục vụ:</strong> Người dùng macOS, Linux desktop native, Windows 32-bit, ARM64, Windows 11 23H2 trở xuống, hoặc đội nhóm cần dịch vụ cloud đa người dùng dựng sẵn.</li>
-      </ul>
-
-      <h2 id="canonical-example">Xem kết quả thực tế qua ví dụ chuẩn</h2>
-      <p>
-        Ví dụ dưới đây dùng đúng dữ liệu mẫu từ bộ kiểm thử hành vi của hệ thống (<code>apps/api/tests/test_m2_e2e.py</code>), không thêm số liệu ước lượng:
-      </p>
-      <pre><code>Confirm address. Tax timeout.</code></pre>
-      <ol>
-        <li><strong>Ghi nhận bằng chứng:</strong> Trong màn hình <strong>Notes → Capture exact spans</strong>, người dùng bôi đen <code>"Confirm address."</code> (loại <code>requirement</code>) và <code>"Tax timeout."</code> (loại <code>risk</code>), rồi bấm gửi. Hệ thống tạo Note nguồn và 2 ứng viên chờ duyệt.</li>
-        <li><strong>Kiểm tra ranh giới loại tri thức:</strong> Trong <strong>Review Queue</strong>, ứng viên thứ nhất vượt qua kiểm tra hợp lệ và được xác nhận thành <code>Requirement</code>. Nếu thử xác nhận nhầm ứng viên <code>risk</code> thành <code>Requirement</code>, hệ thống chặn lại (mã lỗi <code>409</code>) thay vì làm sai nghĩa dữ liệu.</li>
-        <li><strong>Từ chối kèm lý do &amp; truy vết:</strong> Ứng viên thứ hai được từ chối với lý do <em>“Tracked as an operational risk, not a requirement.”</em> Khi mở mục <code>Requirement</code> vừa xác nhận, màn hình bằng chứng trỏ về đúng cụm <code>"Confirm address."</code> (vị trí ký tự <code>0..16</code>).</li>
-      </ol>
-      <p>
-        Nếu bạn muốn xem cách kỹ sư theo dõi dữ liệu này qua FastAPI, Semantic Core và Fuseki, xem <a href="./build.html#canonical-example">Dấu vết kỹ thuật của cùng ví dụ</a>.
-      </p>
-
-      <h2 id="first-task">Tác vụ hữu ích đầu tiên</h2>
-      <p>
-        Hoàn thành luồng ghi nhận một ghi chú mẫu, tách ứng viên và xác nhận tri thức trong vài phút mà không cần cấu hình mô hình AI.
-      </p>
+      <h2 id="first-task">1. Mở Projecta và hoàn thành tác vụ đầu tiên</h2>
 
       <div class="callout warning">
-        <div class="callout-title">Điều kiện chung trước khi chọn cách mở ứng dụng</div>
+        <div class="callout-title">Điều kiện chung trước khi bắt đầu</div>
         <p style="margin:0;">
-          Các bước thao tác bên trong ứng dụng là giống nhau giữa Desktop Windows và Web Compose. Trên Windows <code>v1.0.0</code>, bộ cài chưa có chữ ký Authenticode (<code>NotSigned</code>), nên Windows SmartScreen có thể hiện cảnh báo nhà phát hành; chỉ tiếp tục từ file tải trực tiếp tại <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a> và không tắt các cơ chế bảo vệ hệ thống của tổ chức.
+          Desktop hỗ trợ <strong>Windows 10 22H2 x64 (build 19045)</strong> và <strong>Windows 11 24H2+/25H2 x64 (build 26100+)</strong>; máy 32-bit, ARM64 hoặc bản cũ hơn bị từ chối với <code>PLATFORM_UNSUPPORTED</code>. Bộ cài <code>v1.0.0</code> chưa ký Authenticode (<code>NotSigned</code>) nên SmartScreen có thể cảnh báo nhà phát hành chưa xác minh.
         </p>
       </div>
 
@@ -149,40 +88,76 @@
         <div id="panel-desktop" class="tab-panel" role="tabpanel" aria-labelledby="tab-desktop" tabindex="0">
           <h3 class="tab-panel-heading">Cách A: Windows Desktop (v1.0.0)</h3>
           <ol style="margin-bottom:0;">
-            <li>Tải <code>Projecta-Setup-1.0.0.exe</code> từ <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">trang phát hành v1.0.0</a> và chạy cài đặt cho tài khoản hiện tại (cài vào <code>%LOCALAPPDATA%\Programs\Projecta\1.0.0</code>). Nếu thiếu WebView2 Evergreen hoặc Visual C++ x64, xác nhận tải và cài gói chính thức từ Microsoft.</li>
-            <li>Mở <strong>Projecta</strong>. Ở lần đầu, nhập tên workspace rồi bấm tạo; các dịch vụ cục bộ tự khởi động trong cùng một cửa sổ.</li>
+            <li>Tải <code>Projecta-Setup-1.0.0.exe</code> từ <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a> và cài đặt theo user (vào <code>%LOCALAPPDATA%\Programs\Projecta\1.0.0</code>; nếu thiếu WebView2 Evergreen hoặc Visual C++ x64, xác nhận chạy bộ cài chính thức từ Microsoft).</li>
+            <li>Mở <strong>Projecta</strong>, nhập tên workspace ở lần đầu rồi đợi cửa sổ chuyển vào màn hình <strong>Projects</strong>.</li>
           </ol>
         </div>
 
-        <div id="panel-compose" class="tab-panel" role="tabpanel" aria-labelledby="tab-compose" tabindex="0" hidden>
+        <div id="panel-compose" class="tab-panel" role="tabpanel" aria-labelledby="tab-compose" tabindex="0">
           <h3 class="tab-panel-heading">Cách B: Web nội bộ (Docker Compose)</h3>
           <ol style="margin-bottom:0;">
-            <li>Nhờ đội kỹ thuật chạy stack theo hướng dẫn <a href="./build.html#run-from-clean">Dựng từ checkout sạch</a> (hoặc tự chạy lệnh Compose dev nếu bạn có Docker Desktop).</li>
+            <li>Khởi động stack phát triển theo hướng dẫn <a href="./build.html#run-from-clean">Dựng từ checkout sạch</a> (yêu cầu Docker Desktop và <code>pwsh</code>).</li>
             <li>Mở trình duyệt tại <code>http://localhost:3000</code> khi toàn bộ container báo sẵn sàng.</li>
           </ol>
         </div>
       </div>
 
-      <p>Sau khi giao diện Projecta hiển thị, thực hiện lần lượt 6 bước sau:</p>
-
       <ol>
-        <li><strong>Chọn dự án làm việc:</strong> Tại màn hình <strong>Projects</strong>, chọn dự án hiện có (ví dụ <strong>Project Alpha</strong>). Header của workspace phải hiển thị đúng tên dự án đó.</li>
-        <li><strong>Mở đúng luồng ghi nhận trích dẫn:</strong> Vào mục <strong>Notes</strong> và chọn <strong>Capture exact spans</strong> (dùng cho đoạn văn bản cần neo chính xác vào nguồn; khác với <em>Note Composer</em> để soạn nhiều mục có thứ tự hoặc <em>Assisted import</em> để AI gợi ý bản nháp).</li>
-        <li><strong>Nhập nội dung và chọn hai đoạn:</strong> Dán <code>Confirm address. Tax timeout.</code> vào ô ghi chú. Bôi đen <code>Confirm address.</code>, chọn loại <code>requirement</code> và thêm đoạn; tiếp theo bôi đen <code>Tax timeout.</code>, chọn loại <code>risk</code> và thêm đoạn.</li>
-        <li><strong>Gửi capture:</strong> Bấm gửi. Tín hiệu thành công là danh sách ứng viên vừa tạo kèm nút <strong>Open Review Queue</strong>; bước này chưa ghi gì vào tri thức đã xác nhận.</li>
-        <li><strong>Đối chiếu và xác nhận tại Review Queue:</strong> Bấm <strong>Open Review Queue</strong>, kiểm tra đoạn văn bản được tô sáng khớp nguồn, bấm <strong>Validate</strong> để thấy kết quả hợp lệ, rồi bấm xác nhận cho <code>Confirm address.</code> và từ chối (kèm lý do) cho <code>Tax timeout.</code>.</li>
-        <li><strong>Kiểm tra kết quả ở Graph / Overview:</strong> Quay lại <strong>Project Overview</strong> hoặc mở <strong>Graph</strong>, chọn mục <code>Requirement</code> vừa xác nhận để xem trạng thái và đoạn bằng chứng gốc <code>0..16</code>.</li>
+        <li><strong>Chọn dự án:</strong> Tại <strong>Projects</strong>, mở <strong>Project Alpha</strong>. Thanh đầu workspace phải hiển thị đúng tên dự án đang chọn.</li>
+        <li><strong>Mở luồng trích dẫn chính xác:</strong> Vào <strong>Notes</strong> và chọn <strong>Capture exact spans</strong> (dùng khi cần neo nguyên văn đoạn nguồn; khác với <em>Note Composer</em> để soạn nhiều mục có thứ tự).</li>
+        <li><strong>Nhập mẫu và chọn hai đoạn:</strong> Dán <code>Confirm address. Tax timeout.</code> vào ô ghi chú. Bôi đen <code>Confirm address.</code>, chọn loại <code>requirement</code> rồi thêm đoạn; bôi đen <code>Tax timeout.</code>, chọn loại <code>risk</code> rồi thêm đoạn.</li>
+        <li><strong>Gửi capture:</strong> Bấm gửi. Hệ thống hiển thị danh sách ứng viên mới kèm nút <strong>Open Review Queue</strong> và chưa ghi gì vào tri thức chính thức.</li>
+        <li><strong>Kiểm tra và duyệt:</strong> Bấm <strong>Open Review Queue</strong>, đối chiếu đoạn văn bản được tô sáng, bấm <strong>Validate</strong> để xác nhận hợp lệ, rồi bấm xác nhận cho <code>Confirm address.</code> và từ chối (kèm lý do) cho <code>Tax timeout.</code>.</li>
+        <li><strong>Xác minh kết quả:</strong> Quay lại <strong>Project Overview</strong> hoặc mở <strong>Graph</strong>, chọn mục <code>Requirement</code> vừa xác nhận để thấy trạng thái đã duyệt và bằng chứng trỏ về đúng vị trí <code>0..16</code>.</li>
       </ol>
 
       <p>
-        <em>Mức độ kiểm chứng:</em> Các bước điều hướng và quy tắc chuyển đổi giữa Projects, Notes, Review Queue và Graph dựa trên đặc tả giao diện đã nghiệm thu trong Sprint 14–15 (<a href="https://github.com/triet4p/projecta/blob/main/docs/sprint-plans/sprint-14/user-journeys.md" target="_blank" rel="noopener">user-journeys.md</a>) và kết quả owner nghiệm thu cửa sổ desktop <code>v1.0.0</code> (<a href="https://github.com/triet4p/projecta/blob/main/docs/sprint-plans/sprint-15.md" target="_blank" rel="noopener">sprint-15.md</a>); bản thân bài kiểm thử tự động phía giao diện (<code>apps/web</code>) đã chạy pass 36/36 test trong checkout này.
+        <em>Mức độ kiểm chứng:</em> Các màn hình và hành vi trên khớp với đặc tả đã nghiệm thu ở Sprint 14–15 (<a href="https://github.com/triet4p/projecta/blob/main/docs/sprint-plans/sprint-14/user-journeys.md" target="_blank" rel="noopener">user-journeys.md</a>, <a href="https://github.com/triet4p/projecta/blob/main/docs/sprint-plans/sprint-15.md" target="_blank" rel="noopener">sprint-15.md</a>) và bộ kiểm thử UI <code>apps/web</code> (36/36 test pass trong checkout hiện tại).
       </p>
 
-      <h2 id="how-work-flows">Luồng công việc hằng ngày</h2>
+      <h2 id="canonical-example">2. Xem kết quả thực tế qua ví dụ chuẩn</h2>
       <p>
-        Ngoài tác vụ trích dẫn nhanh đầu tiên, nhóm dự án thường phối hợp theo bốn nhịp sau để giữ dữ liệu sạch giữa các buổi họp và sprint:
+        Đoạn văn bản <code>"Confirm address. Tax timeout."</code> được lấy trực tiếp từ bài kiểm thử đầu-cuối <code>apps/api/tests/test_m2_e2e.py</code>:
+      </p>
+      <ul>
+        <li><strong>Ứng viên 1 (<code>requirement</code>):</strong> Vượt qua SHACL validation và được người dùng xác nhận thành <code>Requirement</code>; truy vấn bằng chứng trả về <code>"Confirm address."</code> (<code>startOffset: 0</code>, <code>endOffset: 16</code>).</li>
+        <li><strong>Ứng viên 2 (<code>risk</code>):</strong> Nếu thử xác nhận nhầm <code>risk</code> thành <code>Requirement</code>, hệ thống chặn với mã <code>409</code> để giữ đúng ngữ nghĩa; khi từ chối kèm lý do <em>“Tracked as an operational risk, not a requirement.”</em>, lịch sử kiểm toán lưu nguyên vẹn.</li>
+      </ul>
+      <p>
+        Xem luồng xử lý của ví dụ này ở mức API và lưu trữ tại <a href="./build.html#canonical-example">Dấu vết kỹ thuật của cùng ví dụ</a>.
       </p>
 
+      <h2 id="what-this-is-for">3. Bài toán Projecta giải quyết và phạm vi</h2>
+      <p>
+        Trong dự án phần mềm, yêu cầu và rủi ro thường bị chôn vùi giữa các luồng chat, ghi chú họp và ticket chưa đồng bộ. Projecta giữ nguyên ghi chú gốc (<strong>Source</strong>), tách ứng viên mới (<strong>Candidate</strong>), và chỉ đưa vào tri thức chính thức (<strong>Asserted</strong>) sau khi con người xác nhận.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Projecta làm</th>
+              <th>Projecta không làm</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Lưu ghi chú có cấu trúc, neo trích dẫn Unicode chính xác và lưu biên nhận duyệt bất biến.</td>
+              <td>Không tự ghi âm/tóm tắt cuộc họp hay tự chốt quyết định thay cho người phụ trách.</td>
+            </tr>
+            <tr>
+              <td>Cô lập dữ liệu theo từng dự án và phân tách rõ ứng viên chưa duyệt với tri thức chính thức.</td>
+              <td>Không cho phép AI tự ý ghi trực tiếp vào tri thức chính thức của dự án.</td>
+            </tr>
+            <tr>
+              <td>Hỗ trợ nhập sự kiện có kiểm soát (thủ công, JSON fixture, GitHub Public Issues chỉ đọc).</td>
+              <td>Không thay thế Jira, Azure DevOps hay GitHub Issues để quản lý sprint.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="how-work-flows">4. Luồng công việc hằng ngày</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -197,42 +172,39 @@
             <tr>
               <td>Sau cuộc họp chốt spec</td>
               <td>BrSE / BA</td>
-              <td>Dùng <strong>Note Composer</strong> (hoặc <strong>Assisted import</strong> để nhận gợi ý có thể sửa) → <strong>Save draft</strong> → <strong>Commit Note</strong>.</td>
+              <td>Dùng <strong>Note Composer</strong> (hoặc <strong>Assisted import</strong> để sửa gợi ý) → <strong>Save draft</strong> → <strong>Commit Note</strong>.</td>
               <td>Bản nháp riêng khi đang sửa; Note nguồn bất biến kèm offset sau khi commit.</td>
             </tr>
             <tr>
-              <td>Chốt yêu cầu hoặc từ chối đề xuất</td>
+              <td>Duyệt ứng viên chờ xử lý</td>
               <td>BrSE / Tech Lead</td>
-              <td>Mở <strong>Review Queue</strong>, kiểm tra bằng chứng nguồn, chỉnh sửa nếu cần rồi Validate → Confirm / Reject.</td>
-              <td>Biên nhận quyết định append-only; mục được Confirm chuyển sang tri thức chính thức.</td>
+              <td>Mở <strong>Review Queue</strong>, xem đoạn nguồn tô sáng, chạy Validate → Confirm / Reject.</td>
+              <td>Biên nhận quyết định append-only; mục Confirm chuyển sang tri thức chính thức.</td>
             </tr>
             <tr>
-              <td>Kiểm tra rủi ro hoặc mục bị chặn</td>
+              <td>Tra cứu rủi ro &amp; phụ thuộc</td>
               <td>Project Coordinator</td>
-              <td>Mở <strong>Graph</strong> hoặc <strong>Knowledge</strong> để lọc loại mục, xem trạng thái vòng đời và bằng chứng.</td>
-              <td>Chế độ xem chỉ đọc theo từng dự án; không tự thay đổi tri thức.</td>
+              <td>Mở <strong>Graph</strong> hoặc <strong>Knowledge</strong> để lọc loại mục, xem trạng thái và bằng chứng.</td>
+              <td>Chế độ xem chỉ đọc theo từng dự án; không tự sửa tri thức.</td>
             </tr>
             <tr>
-              <td>Bàn giao dự án sang máy khác</td>
+              <td>Chuyển dữ liệu sang máy khác</td>
               <td>Project Owner</td>
               <td>Xuất gói <code>.projecta</code> (Portable Export) và nhập ở máy đích qua file picker.</td>
-              <td>Giữ nguyên 5 đồ thị RDF, bằng chứng và biên nhận; không mang theo khóa bí mật DPAPI của máy cũ.</td>
+              <td>Giữ 5 đồ thị RDF, bằng chứng và biên nhận; không chép khóa DPAPI của máy cũ.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2 id="what-changes">Điều gì thay đổi và dấu hiệu thành công</h2>
-      <p>
-        Trước khi dùng Projecta, quyết định dự án nằm lẫn trong lịch sử chat và không phân biệt được đâu là câu nói nháp, đâu là yêu cầu đã chốt. Sau khi áp dụng quy trình trên, mỗi mục tri thức đều đi kèm:
-      </p>
+      <h2 id="what-changes">5. Điều gì thay đổi và dấu hiệu thành công</h2>
       <ul>
-        <li><strong>Biên nhận quyết định rõ ràng:</strong> Mỗi lần Confirm, Reject hoặc Abstain tạo một bản ghi có người duyệt và thời điểm.</li>
-        <li><strong>Truy ngược đúng nguồn gốc:</strong> Bấm vào bất kỳ nút nào trên <strong>Project Overview</strong> hoặc <strong>Graph</strong> đều mở lại được đúng đoạn văn bản gốc và vị trí trong ghi chú.</li>
-        <li><strong>Cô lập tuyệt đối giữa các dự án:</strong> Dùng <strong>Change project</strong> để đổi dự án mà không bao giờ lẫn dữ liệu hay bản nháp chưa lưu của dự án trước.</li>
+        <li><strong>Biên nhận quyết định rõ ràng:</strong> Mỗi lần Confirm, Reject hoặc Abstain lưu một bản ghi có người duyệt và thời điểm.</li>
+        <li><strong>Truy ngược đúng đoạn nguồn:</strong> Mở bất kỳ mục nào từ <strong>Project Overview</strong> hoặc <strong>Graph</strong> đều dẫn lại đúng văn bản gốc và vị trí ký tự.</li>
+        <li><strong>Đổi dự án an toàn:</strong> Thao tác <strong>Change project</strong> xóa sạch bối cảnh tạm của dự án trước, không bao giờ trộn dữ liệu giữa hai dự án.</li>
       </ul>
 
-      <h2 id="when-it-does-not-fit">Khi nào không phù hợp hoặc gặp lỗi</h2>
+      <h2 id="when-it-does-not-fit">6. Khi nào không phù hợp hoặc gặp lỗi</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -244,44 +216,44 @@
           </thead>
           <tbody>
             <tr>
-              <td>Ứng dụng từ chối mở với mã <code>PLATFORM_UNSUPPORTED</code></td>
+              <td>Từ chối mở với mã <code>PLATFORM_UNSUPPORTED</code></td>
               <td>Máy chạy Windows 11 23H2 trở xuống, Windows 10 cũ hơn 22H2, 32-bit hoặc ARM64.</td>
-              <td>Chuyển sang Windows 10 22H2 x64 (19045+) hoặc Windows 11 24H2+ x64, hoặc nhờ kỹ sư chạy bản Web qua Docker Compose.</td>
+              <td>Dùng Windows 10 22H2 x64 (19045+) hoặc Windows 11 24H2+ x64, hoặc chạy bản Web qua Docker Compose.</td>
             </tr>
             <tr>
-              <td>Windows SmartScreen cảnh báo khi chạy bộ cài</td>
-              <td>Bản miễn phí <code>v1.0.0</code> chưa ký Authenticode (<code>NotSigned</code>).</td>
-              <td>Đối chiếu mã SHA-256 trên trang Release <code>v1.0.0</code>; nếu chính sách IT tổ chức chặn, liên hệ quản trị viên thay vì tắt phần mềm diệt virus.</td>
+              <td>SmartScreen cảnh báo khi cài đặt</td>
+              <td>Bản phát hành miễn phí <code>v1.0.0</code> chưa ký Authenticode (<code>NotSigned</code>).</td>
+              <td>Đối chiếu mã SHA-256 trên trang Release <code>v1.0.0</code>; liên hệ quản trị viên nếu chính sách máy chặn.</td>
             </tr>
             <tr>
-              <td>Thông báo <code>PROJECT_SELECTION_REQUIRED</code> hoặc dữ liệu cũ</td>
-              <td>Phiên chọn dự án vừa bị đổi hoặc hết hạn.</td>
-              <td>Bấm <strong>Change project</strong> để quay lại <strong>Projects</strong> và chọn lại đúng dự án.</td>
+              <td>Lỗi <code>PROJECT_SELECTION_REQUIRED</code></td>
+              <td>Phiên chọn dự án vừa hết hạn hoặc thay đổi.</td>
+              <td>Bấm <strong>Change project</strong> để quay về <strong>Projects</strong> và chọn lại dự án.</td>
             </tr>
             <tr>
-              <td><em>Assisted import</em> trả về thông báo từ chối (abstention)</td>
-              <td>Đoạn văn bản không đủ rõ để tạo gợi ý an toàn hoặc vượt ngưỡng giới hạn.</td>
-              <td>Đây là hành vi an toàn dự kiến; đọc lý do hiển thị và chuyển sang tạo mục thủ công trong <strong>Note Composer</strong>.</td>
+              <td><em>Assisted import</em> trả về abstention</td>
+              <td>Nội dung chưa đủ rõ để đề xuất an toàn hoặc vượt ngưỡng giới hạn.</td>
+              <td>Đọc lý do hiển thị và nhập thủ công qua <strong>Note Composer</strong>.</td>
             </tr>
             <tr>
-              <td>Gửi yêu cầu báo lỗi dịch vụ kèm <code>requestId</code></td>
-              <td>Một dịch vụ nền cục bộ chưa sẵn sàng hoặc gặp sự cố.</td>
-              <td>Mở màn hình <strong>Diagnostics</strong> (trên Desktop mở màn hình quản lý workspace) để xem mã lỗi và chụp lại <code>requestId</code> gửi đội kỹ thuật; không bấm thử lại liên tục khi nguyên nhân chưa rõ.</td>
+              <td>Lỗi dịch vụ kèm <code>requestId</code></td>
+              <td>Một dịch vụ nền cục bộ chưa sẵn sàng.</td>
+              <td>Mở <strong>Diagnostics</strong> để lấy mã lỗi và <code>requestId</code> gửi đội kỹ thuật.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2 id="where-to-go-next">Bước tiếp theo</h2>
+      <h2 id="where-to-go-next">7. Bước tiếp theo</h2>
       <ul>
-        <li><strong>Tải bộ cài và đọc ghi chú phát hành:</strong> <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a>.</li>
-        <li><strong>Tìm hiểu cách nâng cấp từ 0.7.1, sao lưu và chuyển gói <code>.projecta</code>:</strong> <a href="./operations.html#desktop-install">Vận hành &amp; Đóng gói</a>.</li>
-        <li><strong>Chuyển sang góc nhìn kỹ thuật:</strong> <a href="./build.html">Lộ trình Technical / Build</a> trình bày ranh giới hệ thống, luồng dữ liệu đầu-cuối, cách chạy từ checkout sạch, kiểm chứng thiết lập và điểm mở rộng an toàn.</li>
-        <li><strong>Báo lỗi hoặc góp ý tài liệu:</strong> Mở issue tại <a href="https://github.com/triet4p/projecta/issues" target="_blank" rel="noopener">triet4p/projecta Issues</a> kèm phiên bản (<code>v1.0.0</code>), hệ điều hành và <code>requestId</code> (không đính kèm nội dung nhạy cảm hay khóa bí mật).</li>
+        <li><strong>Tải bộ cài và checksum:</strong> <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a>.</li>
+        <li><strong>Nâng cấp từ 0.7.1, sao lưu và chuyển gói <code>.projecta</code>:</strong> <a href="./operations.html#desktop-install">Vận hành &amp; Đóng gói</a>.</li>
+        <li><strong>Lộ trình Kỹ thuật (Technical / Build):</strong> <a href="./build.html">Dựng từ checkout sạch, kiểm chứng thiết lập, kiến trúc 4 tầng và điểm sửa an toàn</a>.</li>
+        <li><strong>Báo lỗi hoặc góp ý:</strong> Mở issue tại <a href="https://github.com/triet4p/projecta/issues" target="_blank" rel="noopener">triet4p/projecta Issues</a> kèm phiên bản, hệ điều hành và <code>requestId</code>.</li>
       </ul>
 
       <nav class="chapter-nav" aria-label="Điều hướng tiếp theo">
-        <a class="chapter-link" href="./index.html"><span>Quay lại</span><strong>← Trang chủ &amp; Chọn lộ trình</strong></a>
+        <a class="chapter-link" href="./index.html"><span>Quay lại</span><strong>← Trang chủ</strong></a>
         <a class="chapter-link" href="./build.html"><span>Lộ trình Technical / Build</span><strong>Kỹ thuật: Dựng &amp; Kiểm chứng →</strong></a>
       </nav>
     </main>
@@ -289,10 +261,6 @@
     <aside class="toc" aria-label="Trong trang này">
       <div class="toc-title">Trong trang này</div>
       <ul id="tocList"></ul>
-      <div class="toc-story-box">
-        <strong>Tóm tắt lộ trình Use</strong>
-        Cài đặt hoặc mở Web → chọn dự án → Capture exact spans → Validate &amp; Confirm trong Review Queue → truy vết bằng chứng gốc.
-      </div>
     </aside>
   </div>
 

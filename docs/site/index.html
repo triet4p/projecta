@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Projecta — Tài liệu sử dụng và phát triển (v1.0.0)</title>
+  <title>Projecta — Tài liệu sử dụng và phát triển</title>
   <meta name="description" content="Biến ghi chú dự án của BrSE thành tri thức có cấu trúc, gắn bằng chứng trích xuất chính xác và tách bạch ứng viên chờ duyệt với sự thật đã xác nhận." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
@@ -15,17 +15,16 @@
 
   <header class="topbar">
     <div class="topbar-left">
-      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục" aria-controls="siteSidebar">☰ Mục lục</button>
       <a class="brand" href="./index.html">
         <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
-      <span class="version-pill">v1.0.0</span>
+      <span class="version-meta">v1.0.0</span>
     </div>
     <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
       <a href="./index.html" class="active" aria-current="page">Trang chủ</a>
-      <a href="./use.html">Sử dụng (Use)</a>
-      <a href="./build.html">Kỹ thuật (Build)</a>
+      <a href="./use.html">Sử dụng</a>
+      <a href="./build.html">Kỹ thuật</a>
       <a href="./api.html">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
@@ -38,74 +37,30 @@
     </div>
   </header>
 
-  <div class="layout">
-    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
-      <div class="sidebar-group">
-        <div class="sidebar-label">Bắt đầu</div>
-        <a href="./index.html" class="active" aria-current="page"><span>Tổng quan &amp; Chọn lộ trình</span></a>
-      </div>
-      <div class="sidebar-group">
-        <div class="sidebar-label">Sử dụng (Business / Use)</div>
-        <a href="./use.html"><span>Sử dụng &amp; Tác vụ đầu tiên</span></a>
-      </div>
-      <div class="sidebar-group">
-        <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
-        <a href="./build.html"><span>Dựng, Kiểm chứng &amp; Sửa đầu tiên</span></a>
-        <a href="./architecture.html"><span>Kiến trúc &amp; UML</span></a>
-        <a href="./highlights.html"><span>Đánh đổi kỹ thuật</span></a>
-        <a href="./operations.html"><span>Vận hành &amp; Đóng gói</span></a>
-      </div>
-      <div class="sidebar-group">
-        <div class="sidebar-label">Tham chiếu (Reference)</div>
-        <a href="./ontology.html"><span>Domain Ontology &amp; SHACL</span></a>
-        <a href="./api.html"><span>API Reference &amp; Tours</span></a>
-        <a href="./modules.html"><span>Module &amp; Function Catalog</span></a>
-      </div>
-    </nav>
-
+  <div class="layout layout-landing">
     <main id="main-content" class="content">
-      <div class="chapter-kicker">Projecta v1.0.0 · Hai lộ trình tài liệu độc lập</div>
       <h1>Biến ghi chú dự án thành tri thức có bằng chứng truy vết</h1>
       <p class="lead">
-        Projecta giúp đội dự án lưu ghi chú nguồn, tách ứng viên chờ duyệt khỏi sự thật đã xác nhận, và truy ngược mọi yêu cầu hay rủi ro về đúng đoạn văn bản gốc.
+        Projecta lưu ghi chú nguồn của đội dự án, tách ứng viên chờ duyệt khỏi sự thật đã xác nhận, và truy ngược mọi yêu cầu hay rủi ro về đúng đoạn văn bản gốc.
+      </p>
+      <p>
+        Dành cho <strong>BrSE, Project Coordinator hoặc Technical BA</strong> ghi nhận và duyệt quyết định dự án trên Windows hoặc web nội bộ; và <strong>kỹ sư</strong> dựng, kiểm chứng hoặc mở rộng hệ thống.
       </p>
 
-      <p>
-        Tài liệu này phục vụ hai tình huống: <strong>BrSE, Project Coordinator hoặc Technical BA</strong> cần ghi nhận và duyệt quyết định dự án trên máy Windows hoặc web nội bộ; và <strong>kỹ sư</strong> cần dựng mã nguồn, kiểm chứng hệ thống hoặc mở rộng dịch vụ.
-      </p>
-
-      <div class="cta-row">
-        <a class="btn-primary" href="./use.html#first-task">Bắt đầu tác vụ đầu tiên (Use) →</a>
-        <a class="btn-secondary" href="./build.html#run-from-clean">Dựng từ checkout sạch (Build) →</a>
+      <div class="landing-starts" role="navigation" aria-label="Hai lộ trình tài liệu chính">
+        <a class="start-row" href="./use.html">
+          <span class="start-row-title">Sử dụng (Business / Use): Hoàn thành luồng ghi chú → duyệt đầu tiên →</span>
+          <span class="start-row-desc">Bài toán giải quyết, phạm vi không bao gồm, cài đặt Windows Desktop v1.0.0 hoặc Web, và 6 bước tạo bằng chứng đầu tiên.</span>
+        </a>
+        <a class="start-row" href="./build.html">
+          <span class="start-row-title">Kỹ thuật (Technical / Build): Dựng môi trường sạch và lần theo một luồng →</span>
+          <span class="start-row-desc">Dựng Docker Compose, chạy kiểm chứng cục bộ, lần theo một request qua 4 tầng và thử thay đổi nhỏ an toàn đầu tiên.</span>
+        </a>
       </div>
 
-      <div class="path-grid">
-        <section class="path-card" aria-labelledby="path-use-title">
-          <div>
-            <div class="path-card-eyebrow">Business / Use</div>
-            <h2 id="path-use-title">Sử dụng &amp; Tác vụ đầu tiên</h2>
-            <p>
-              Hiểu bài toán Projecta giải quyết, ranh giới không làm, điều kiện cài đặt Windows 10/11 hoặc web nội bộ, và hoàn thành luồng Capture → Review đầu tiên.
-            </p>
-          </div>
-          <a class="path-card-action" href="./use.html">Mở lộ trình Sử dụng →</a>
-        </section>
-
-        <section class="path-card tech" aria-labelledby="path-build-title">
-          <div>
-            <div class="path-card-eyebrow">Technical / Build</div>
-            <h2 id="path-build-title">Kỹ thuật &amp; Phát triển</h2>
-            <p>
-              Nắm ranh giới 4 tầng, lần theo một request từ UI đến Fuseki/PostgreSQL, dựng Docker Compose sạch, chạy kiểm thử và tìm điểm sửa an toàn đầu tiên.
-            </p>
-          </div>
-          <a class="path-card-action" href="./build.html">Mở lộ trình Kỹ thuật →</a>
-        </section>
-      </div>
-
-      <h2 id="vi-du-chung">Một ví dụ thực tế xuyên suốt hai lộ trình</h2>
+      <h2 id="vi-du-chung">Ví dụ thực tế dùng chung cho cả hai lộ trình</h2>
       <p>
-        Cả hai lộ trình đều dùng chung một tình huống từ bộ kiểm thử <code>apps/api/tests/test_m2_e2e.py</code> để bạn đối chiếu trực tiếp kết quả nghiệp vụ với cơ chế bên dưới:
+        Cả hai lộ trình đều dùng cùng một đoạn đầu vào từ bộ kiểm thử hành vi <code>apps/api/tests/test_m2_e2e.py</code> để đối chiếu trực tiếp kết quả sử dụng với cơ chế bên dưới:
       </p>
 
       <div class="table-wrap">
@@ -143,37 +98,23 @@
 
       <h2 id="pham-vi-va-dieu-kien">Phạm vi, trạng thái phát hành và điều kiện tiên quyết</h2>
       <ul>
-        <li><strong>Desktop Windows <code>v1.0.0</code>:</strong> Phát hành công khai tại <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a> cho <strong>Windows 10 22H2 x64 (build 19045)</strong> và <strong>Windows 11 24H2+/25H2 x64 (build 26100+)</strong>. Cài đặt theo user (không cần quyền Admin), đóng gói sẵn dịch vụ cục bộ (không cần Docker/Python/Java rời).</li>
-        <li><strong>Cảnh báo xác thực chữ ký:</strong> Gói cập nhật có chữ ký <strong>Ed25519</strong> (<code>runtime-manifest.sig</code>), nhưng bộ cài chưa ký Authenticode (<code>NotSigned</code>) nên Windows SmartScreen có thể cảnh báo nhà phát hành chưa xác minh.</li>
-        <li><strong>Phát triển từ mã nguồn:</strong> Cần Docker Desktop và PowerShell 7 (<code>pwsh</code>) để dựng toàn bộ 4 tầng; hoặc Python <code>uv</code> + Node 22 để chạy kiểm thử unit/contract cục bộ.</li>
-        <li><strong>Ngoài phạm vi:</strong> Không thay thế công cụ quản lý sprint (Jira/GitHub Issues), không tự động cho AI ghi chân lý, chưa phát hành gói desktop cho macOS, Linux hoặc ARM64, và chưa công bố thông số RAM/disk tối thiểu đo đạc trên máy sạch hoàn toàn.</li>
+        <li><strong>Desktop Windows v1.0.0:</strong> Phát hành công khai tại <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a> cho <strong>Windows 10 22H2 x64 (build 19045)</strong> và <strong>Windows 11 24H2+/25H2 x64 (build 26100+)</strong>. Cài đặt theo user, không cần quyền Admin hay cài sẵn Docker/Python/Java.</li>
+        <li><strong>Cảnh báo xác thực:</strong> Gói cập nhật có chữ ký <strong>Ed25519</strong> (<code>runtime-manifest.sig</code>), nhưng bộ cài chưa ký Authenticode (<code>NotSigned</code>) nên Windows SmartScreen có thể cảnh báo nhà phát hành chưa xác minh.</li>
+        <li><strong>Phát triển từ mã nguồn:</strong> Cần Docker Desktop và PowerShell 7 (<code>pwsh</code>) để chạy toàn bộ 4 tầng; hoặc Python <code>uv</code> + Node 22 để chạy kiểm thử unit/contract cục bộ.</li>
+        <li><strong>Ngoài phạm vi:</strong> Không thay thế công cụ quản lý sprint (Jira/GitHub Issues), không cho phép AI tự ghi chân lý, chưa phát hành gói desktop cho macOS, Linux hoặc ARM64, và chưa công bố thông số RAM/disk tối thiểu đo đạc trên máy sạch hoàn toàn.</li>
       </ul>
 
-      <h2 id="lien-ket-tham-chieu">Tài liệu tham chiếu và mã nguồn</h2>
-      <div class="link-strip">
-        <a class="xref" href="./api.html">API Reference &amp; Guided Tours</a>
-        <a class="xref" href="./ontology.html">Domain Ontology &amp; SHACL</a>
-        <a class="xref" href="./modules.html">Module &amp; Function Catalog</a>
-        <a class="xref" href="./architecture.html">Kiến trúc &amp; UML</a>
-        <a class="xref" href="./operations.html">Vận hành &amp; Đóng gói</a>
-        <a class="xref" href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">Release v1.0.0</a>
-        <a class="xref" href="https://github.com/triet4p/projecta/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
-      </div>
-
-      <nav class="chapter-nav" aria-label="Chọn lộ trình tiếp theo">
-        <a class="chapter-link" href="./use.html"><span>Lộ trình Business / Use</span><strong>Sử dụng &amp; Tác vụ đầu tiên →</strong></a>
-        <a class="chapter-link" href="./build.html"><span>Lộ trình Technical / Build</span><strong>Dựng, Kiểm chứng &amp; Sửa đầu tiên →</strong></a>
-      </nav>
+      <h2 id="lien-ket-tham-chieu">Tham chiếu và mã nguồn</h2>
+      <p>
+        <a href="./architecture.html">Kiến trúc &amp; UML</a> ·
+        <a href="./highlights.html">Đánh đổi kỹ thuật</a> ·
+        <a href="./ontology.html">Domain Ontology &amp; SHACL</a> ·
+        <a href="./api.html">API Reference &amp; Tours</a> ·
+        <a href="./modules.html">Module &amp; Function Catalog</a> ·
+        <a href="./operations.html">Vận hành &amp; Đóng gói</a> ·
+        <a href="https://github.com/triet4p/projecta/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
+      </p>
     </main>
-
-    <aside class="toc" aria-label="Trong trang này">
-      <div class="toc-title">Trong trang này</div>
-      <ul id="tocList"></ul>
-      <div class="toc-story-box">
-        <strong>Chọn nhanh</strong>
-        Chọn <strong>Sử dụng</strong> nếu bạn vận hành Projecta trên Windows/Web, hoặc <strong>Kỹ thuật</strong> nếu bạn dựng, kiểm thử và mở rộng mã nguồn.
-      </div>
-    </aside>
   </div>
 
   <div id="searchModal" class="search-modal" hidden role="dialog" aria-modal="true" aria-label="Tìm kiếm tài liệu">

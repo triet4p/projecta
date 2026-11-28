@@ -20,12 +20,12 @@
         <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
-      <span class="version-pill">v1.0.0</span>
+      <span class="version-meta">v1.0.0</span>
     </div>
     <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
       <a href="./index.html">Trang chủ</a>
-      <a href="./use.html">Sử dụng (Use)</a>
-      <a href="./build.html" class="active" aria-current="page">Kỹ thuật (Build)</a>
+      <a href="./use.html">Sử dụng</a>
+      <a href="./build.html" class="active" aria-current="page">Kỹ thuật</a>
       <a href="./api.html">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
@@ -46,7 +46,7 @@
       </div>
       <div class="sidebar-group">
         <div class="sidebar-label">Sử dụng (Business / Use)</div>
-        <a href="./use.html"><span>Sử dụng & Tác vụ đầu tiên</span></a>
+        <a href="./use.html"><span>Tác vụ đầu tiên & Quy trình</span></a>
       </div>
       <div class="sidebar-group">
         <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
@@ -64,14 +64,14 @@
     </nav>
 
     <main id="main-content" class="content">
-      <div class="chapter-kicker">Chương 2 · Kiến trúc &amp; Luồng thực thi</div>
+      <div class="breadcrumb"><a href="./index.html">Tài liệu</a> / <a href="./build.html">Kỹ thuật</a></div>
       <h1>Kiến trúc hệ thống, Liên kết Module &amp; UML</h1>
       <p class="lead">Cách React/Tauri, Python FastAPI, Java Semantic Core và Fuseki/PostgreSQL phối hợp chặt chẽ qua các ranh giới kiểm soát nghiêm ngặt.</p>
 
 <div class="story-beat">
   <div class="story-beat-label">Act 2 — Một câu ghi chú đi qua 4 tầng công nghệ</div>
   <p style="margin:0;">
-    Quay lại <a href="./index.html#vi-du-chung">ví dụ câu ghi chú BrSE</a>: <em>“Khách muốn dashboard cập nhật mỗi 30 phút. Nam kiểm tra khả năng đáp ứng trước thứ Sáu. Chưa rõ retention period.”</em>
+    Ví dụ minh họa hành trình của một câu ghi chú BrSE qua 4 tầng: <em>“Khách muốn dashboard cập nhật mỗi 30 phút. Nam kiểm tra khả năng đáp ứng trước thứ Sáu. Chưa rõ retention period.”</em>
     Thay vì nằm im như văn bản thuần, câu này đi qua 4 cảnh rõ rệt:
     <strong>(1)</strong> Cửa sổ Tauri dựng stack local an toàn;
     <strong>(2)</strong> FastAPI chuẩn hóa text và cắt 3 <code>TextAnchor</code> theo Unicode code-point;
@@ -474,10 +474,6 @@
     <aside class="toc" aria-label="Trong trang này">
       <div class="toc-title">Trong trang này</div>
       <ul id="tocList"></ul>
-      <div class="toc-story-box">
-        <strong>Mắt xích trong câu chuyện</strong>
-        Chương 2 cho thấy câu ghi chú ở Chương 1 đi qua từng lớp code như thế nào — là bản đồ nối thẳng sang các quyết định thiết kế ở Chương 3.
-      </div>
     </aside>
   </div>
 

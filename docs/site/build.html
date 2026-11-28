@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Dựng, Kiểm chứng &amp; Mở rộng Projecta (Technical / Build) — Projecta v1.0.0</title>
-  <meta name="description" content="Hướng dẫn kỹ sư: ranh giới 4 tầng, dấu vết ví dụ chuẩn đầu-cuối, chạy từ checkout sạch với Docker Compose, kiểm chứng thiết lập và điểm sửa an toàn đầu tiên." />
+  <title>Projecta — Dựng, Kiểm chứng &amp; Mở rộng (Technical / Build)</title>
+  <meta name="description" content="Hướng dẫn kỹ sư dựng Projecta từ checkout sạch, kiểm chứng thiết lập, lần theo ví dụ chuẩn qua 4 tầng và thực hiện thay đổi nhỏ an toàn đầu tiên." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
@@ -20,12 +20,12 @@
         <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
-      <span class="version-pill">v1.0.0</span>
+      <span class="version-meta">v1.0.0</span>
     </div>
     <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
       <a href="./index.html">Trang chủ</a>
-      <a href="./use.html">Sử dụng (Use)</a>
-      <a href="./build.html" class="active" aria-current="page">Kỹ thuật (Build)</a>
+      <a href="./use.html">Sử dụng</a>
+      <a href="./build.html" class="active" aria-current="page">Kỹ thuật</a>
       <a href="./api.html">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
@@ -46,7 +46,7 @@
       </div>
       <div class="sidebar-group">
         <div class="sidebar-label">Sử dụng (Business / Use)</div>
-        <a href="./use.html"><span>Sử dụng &amp; Tác vụ đầu tiên</span></a>
+        <a href="./use.html"><span>Tác vụ đầu tiên &amp; Quy trình</span></a>
       </div>
       <div class="sidebar-group">
         <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
@@ -63,29 +63,90 @@
       </div>
     </nav>
 
-    <main id="main-content" class="content">
-      <div class="chapter-kicker">Lộ trình Technical / Build · Dành cho kỹ sư &amp; maintainer</div>
-      <h1>Projecta — Ranh giới hệ thống, Dựng môi trường &amp; Điểm mở rộng</h1>
+    <main id="main-content" class="content" data-page-type="task">
+      <div class="breadcrumb"><a href="./index.html">Tài liệu</a> / Kỹ thuật</div>
+      <h1>Projecta — Dựng, Kiểm chứng &amp; Mở rộng</h1>
       <p class="lead">
-        Tài liệu này giúp kỹ sư nắm ranh giới các thành phần, lần theo một request từ UI xuống Fuseki/PostgreSQL, chạy kiểm thử trên môi trường sạch và thực hiện thay đổi nhỏ an toàn đầu tiên.
+        Dựng Projecta v1.0.0 từ checkout sạch bằng Docker Compose, chạy bộ kiểm chứng cục bộ, lần theo luồng từ React SPA tới Semantic Core/Fuseki và thử thay đổi an toàn đầu tiên.
       </p>
 
-      <div class="cta-row">
-        <a class="btn-primary" href="#run-from-clean">Nhảy tới Dựng từ checkout sạch ↓</a>
-        <a class="btn-secondary" href="#verify-setup">Kiểm chứng thiết lập ↓</a>
+      <h2 id="run-from-clean">1. Dựng và chạy từ checkout sạch</h2>
+      <p>
+        Môi trường phát triển đầy đủ chạy qua <code>compose.yaml</code> và <code>compose.dev.yaml</code>. Cần cài sẵn <strong>Docker Desktop</strong> và <strong>PowerShell 7 (<code>pwsh</code>)</strong>; kiểm thử đơn vị cục bộ cần thêm <strong>Python <code>uv</code></strong> và <strong>Node 22</strong>.
+      </p>
+
+      <pre><code>git clone https://github.com/triet4p/projecta.git
+cd projecta
+if (-not (Test-Path -LiteralPath ".env")) {
+  Copy-Item -LiteralPath ".env.example" -Destination ".env"
+}
+pwsh -NoProfile -File ./scripts/setup-local-env.ps1
+docker compose --env-file .env -f compose.yaml -f compose.dev.yaml --profile web config --quiet
+if ($LASTEXITCODE -ne 0) { throw "Docker Compose configuration is invalid." }
+docker compose --env-file .env -f compose.yaml -f compose.dev.yaml --profile web up --build</code></pre>
+
+      <p>
+        Khi các container khỏe mạnh, mở <code>http://localhost:3000</code> (Web UI) hoặc kiểm tra <code>http://localhost:8000/health/ready</code>. Dừng và giữ dữ liệu bằng <code>docker compose -f compose.yaml -f compose.dev.yaml --profile web down</code>.
+      </p>
+
+      <div class="callout warning">
+        <div class="callout-title">Giới hạn kiểm chứng Docker tại phiên tài liệu hóa</div>
+        <p style="margin:0;">
+          Các lệnh <code>docker compose</code> trên được trích trực tiếp từ <code>compose.yaml</code>, <code>compose.dev.yaml</code> và <code>scripts/setup-local-env.ps1</code>. Máy Windows dùng để cập nhật tài liệu này không cài Docker daemon nên luồng Compose đầy đủ và <code>ontology-test</code> chưa được thực thi trực tiếp.
+        </p>
       </div>
 
-      <h2 id="overview-and-boundaries">Tổng quan và ranh giới hệ thống</h2>
+      <h2 id="verify-setup">2. Kiểm chứng thiết lập trước khi tin cậy</h2>
       <p>
-        Projecta phát hành <code>v1.0.0</code> dưới dạng mã nguồn mở (Apache 2.0) gồm bốn tầng trách nhiệm tách biệt. Trình duyệt và Desktop shell chỉ nói chuyện với Application API qua REST định kiểu và opaque handles; mọi thao tác ghi RDF phải đi qua Semantic Core để kiểm tra SHACL fail-closed.
+        Chạy ngay các lệnh kiểm tra hẹp (không cần Docker) để xác minh release contract, logic Unicode offset, API hợp đồng và giao diện React:
       </p>
 
+      <pre><code>$env:PROJECTA_EVIDENCE_ROOT = "$PWD\.tmp-evidence"
+$env:PROJECTA_API_RUNTIME_MODE = "headless"
+python scripts/check_release_contract.py --tag v1.0.0
+uv run --project apps/api pytest apps/api/tests/test_text_anchor.py apps/api/tests/test_structured_note_api.py apps/api/tests/test_manual_capture_review.py -q
+npm --prefix apps/web test
+Remove-Item -Recurse -Force "$PWD\.tmp-evidence" -ErrorAction SilentlyContinue</code></pre>
+
+      <p><strong>Kết quả quan sát thực tế trên Windows (2026-11-28, nhánh <code>main</code> sau tag <code>v1.0.0</code>):</strong></p>
+      <ul>
+        <li><code>python scripts/check_release_contract.py --tag v1.0.0</code> → <code>Release contract verified for v1.0.0.</code></li>
+        <li><code>pytest</code> 3 file trọng tâm → <code>28 passed</code> (22 + 6 cases; dùng port Semantic Core giả lập cho kiểm thử đơn vị, bỏ qua kiểm thử cần Fuseki thật).</li>
+        <li><code>npm --prefix apps/web test</code> (<code>vitest run</code>) → <code>Test Files 9 passed (9)</code>, <code>Tests 36 passed (36)</code>.</li>
+      </ul>
+
+      <p><strong>Kiểm thử đầy đủ khi có Docker / CI:</strong> chạy <code>docker compose run --build --rm ontology-test</code> (kiểm tra RDF/SHACL qua <code>scripts/validate_ontology.py</code>), <code>uv run ruff check .</code>, <code>uv run pyright</code>, <code>uv run pytest -q</code> trong <code>apps/api</code>, và <code>npm run check:api-drift</code> trong <code>apps/web</code>.</p>
+
+      <h2 id="first-change">3. Thay đổi nhỏ an toàn đầu tiên</h2>
+      <p>
+        Vị trí an toàn nhất để thử vòng lặp sửa-kiểm chứng mà không chạm hợp đồng phát hành hay ontology là hàm quy đổi vị trí chuỗi Unicode giữa UTF-16 (trình duyệt) và Unicode code-point (backend):
+      </p>
+      <ol>
+        <li>Mở <code>apps/web/src/workflows.test.ts</code> (hoặc <code>apps/api/tests/test_text_anchor.py</code> phía Python).</li>
+        <li>Thêm một test case với chuỗi tiếng Việt có dấu kết hợp hoặc emoji (ví dụ <code>"Xác nhận 🚀 ngay"</code>) để kiểm tra <code>startOffset</code> / <code>endOffset</code> của <code>selectedTypedSegment</code>.</li>
+        <li>Chạy lại <code>npm --prefix apps/web test</code> (hoặc <code>uv run --project apps/api pytest apps/api/tests/test_text_anchor.py -q</code>) và quan sát số lượng test pass tăng thêm 1.</li>
+        <li>Hoàn tác sau khi thử xong bằng <code>git checkout -- apps/web/src/workflows.test.ts</code>.</li>
+      </ol>
+
+      <h2 id="canonical-example">4. Dấu vết ví dụ chuẩn qua từng lớp</h2>
+      <p>
+        Theo dõi cùng chuỗi đầu vào <code>"Confirm address. Tax timeout."</code> ở <a href="./use.html#canonical-example">góc nhìn Sử dụng</a> qua các file xử lý thực tế (đối chiếu với <code>apps/api/tests/test_m2_e2e.py</code>):
+      </p>
+      <ol>
+        <li><strong>Client (<code>apps/web/src/screens/CaptureScreen.tsx</code>):</strong> Chuẩn hóa xuống dòng và gọi <code>selectedTypedSegment</code> trong <code>apps/web/src/workflows.ts</code> để đổi selection sang Unicode code-point (<code>0..16</code> <code>requirement</code>, <code>17..29</code> <code>risk</code>), gửi <code>POST /v1/quick-notes</code> kèm <code>Idempotency-Key</code>.</li>
+        <li><strong>Application API (<code>apps/api/src/projecta_api/routes.py:2366</code>):</strong> Handler <code>capture()</code> nhận ngữ cảnh dự án từ middleware phía server, gọi <code>HttpSemanticCoreClient.capture(...)</code> và trả <code>201</code> (hoặc <code>200</code> nếu replay cùng key + payload).</li>
+        <li><strong>Semantic Core (<code>services/semantic-core/.../QuickNoteCaptureService.java</code>):</strong> Xác thực SHACL qua <code>CaptureValidator</code> và ghi nguyên tử vào 3 named graphs: <code>/sources</code>, <code>/candidates</code> và <code>/provenance</code>.</li>
+        <li><strong>Review &amp; Promote (<code>apps/api/src/projecta_api/extraction/review_receipts.py</code>):</strong> <code>POST /v1/candidates/{id}/validations</code> trả <code>conforms: true</code>. Khi <code>POST /v1/candidates/{id}/confirmations</code> hợp lệ, API ghi <code>ReviewDecisionReceipt</code> append-only vào PostgreSQL (trigger ở migration <code>0011</code> chặn <code>UPDATE</code>/<code>DELETE</code>) rồi promote sang <code>/asserted</code>; ép <code>risk</code> thành <code>Requirement</code> bị chặn với HTTP <code>409</code>.</li>
+        <li><strong>Truy vấn bằng chứng (<code>GET /v1/knowledge-items/{assertedItemId}/evidence</code>):</strong> Trả về <code>sourceText: "Confirm address."</code>, <code>startOffset: 0</code>, <code>endOffset: 16</code>.</li>
+      </ol>
+
+      <h2 id="overview-and-boundaries">5. Ranh giới hệ thống</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Thành phần</th>
-              <th>Thư mục nguồn</th>
+              <th>Thư mục</th>
               <th>Công nghệ &amp; Vai trò</th>
               <th>Ranh giới sở hữu</th>
             </tr>
@@ -95,18 +156,18 @@
               <td><strong>Web &amp; Desktop Client</strong></td>
               <td><code>apps/web</code>, <code>apps/desktop</code></td>
               <td>React 19 / TypeScript SPA; Tauri v2 host (<code>withGlobalTauri: false</code>, capability rỗng).</td>
-              <td>Không nhận RDF IRI thô, không gọi thẳng Fuseki hoặc PostgreSQL.</td>
+              <td>Không nhận RDF IRI thô, không gọi thẳng Fuseki hay PostgreSQL.</td>
             </tr>
             <tr>
               <td><strong>Application API</strong></td>
               <td><code>apps/api</code></td>
-              <td>Python 3.12 / FastAPI (<code>projecta-api</code>): chuẩn hóa Note, <code>TextAnchor</code>, review receipts, connectors, portable transfer, purge.</td>
+              <td>Python 3.12 / FastAPI (<code>projecta-api</code>): chuẩn hóa Note, <code>TextAnchor</code>, receipts, connectors, portable/purge.</td>
               <td>Giữ context/authorization phía server; gọi Semantic Core qua HTTP nội bộ.</td>
             </tr>
             <tr>
               <td><strong>Semantic Core</strong></td>
               <td><code>services/semantic-core</code></td>
-              <td>Java 21 / Javalin / Apache Jena: kiểm tra SHACL theo version, cập nhật 5 named graphs, suy luận M4.</td>
+              <td>Java 21 / Javalin / Apache Jena: kiểm tra SHACL fail-closed theo version, cập nhật 5 named graphs, suy luận M4.</td>
               <td>Cổng ghi ngữ nghĩa duy nhất; tải trực tiếp <code>ontology/*.ttl</code>.</td>
             </tr>
             <tr>
@@ -119,119 +180,7 @@
         </table>
       </div>
 
-      <h2 id="canonical-example">Dấu vết ví dụ chuẩn qua từng lớp</h2>
-      <p>
-        Sử dụng cùng chuỗi đầu vào <code>"Confirm address. Tax timeout."</code> ở <a href="./use.html#canonical-example">góc nhìn Sử dụng</a>, request đi qua chuỗi file sau (đối chiếu trực tiếp với <code>apps/api/tests/test_m2_e2e.py</code>):
-      </p>
-      <ol>
-        <li><strong>Client chọn đoạn (<code>apps/web/src/screens/CaptureScreen.tsx</code>):</strong> Khi người dùng chọn <code>"Confirm address."</code> (loại <code>requirement</code>) và <code>"Tax timeout."</code> (loại <code>risk</code>), hàm <code>selectedTypedSegment</code> trong <code>apps/web/src/workflows.ts</code> quy đổi chỉ số UTF-16 của DOM sang Unicode code-point (<code>0..16</code>, <code>17..29</code>) và gửi <code>POST /v1/quick-notes</code> kèm <code>Idempotency-Key</code>.</li>
-        <li><strong>Application API nhận và chuyển tiếp (<code>apps/api/src/projecta_api/routes.py:2366</code>):</strong> Handler <code>capture()</code> lấy ngữ cảnh dự án do middleware phía server gán (<code>context.project_id</code>), gọi <code>HttpSemanticCoreClient.capture(...)</code> và giữ nguyên mã phản hồi idempotency (<code>201</code> lần đầu, <code>200</code> khi phát lại cùng key + body).</li>
-        <li><strong>Semantic Core ghi nguyên tử (<code>services/semantic-core/.../QuickNoteCaptureService.java</code>):</strong> Chuẩn hóa xuống dòng, xác thực qua <code>CaptureValidator</code> (SHACL) rồi thực thi một giao dịch SPARQL <code>INSERT</code> đồng thời lên ba named graphs của dự án: <code>/sources</code>, <code>/candidates</code> và <code>/provenance</code>.</li>
-        <li><strong>Review &amp; Promote (<code>apps/api/src/projecta_api/extraction/review_receipts.py</code>):</strong> Lời gọi <code>POST /v1/candidates/{id}/validations</code> trả về <code>conforms: true</code>. Khi <code>POST /v1/candidates/{id}/confirmations</code> khớp kiểu <code>Requirement</code>, API ghi biên nhận bất biến vào PostgreSQL (trigger ở migration <code>0011</code> chặn <code>UPDATE</code>/<code>DELETE</code>) trước khi Semantic Core chuyển ứng viên sang <code>/asserted</code>; thử xác nhận nhầm <code>risk</code> thành <code>Requirement</code> bị từ chối với HTTP <code>409</code>.</li>
-        <li><strong>Truy vấn bằng chứng (<code>GET /v1/knowledge-items/{assertedItemId}/evidence</code>):</strong> Trả về <code>sourceText: "Confirm address."</code>, <code>startOffset: 0</code>, <code>endOffset: 16</code>.</li>
-      </ol>
-
-      <h2 id="run-from-clean">Dựng và chạy từ checkout sạch</h2>
-      <p>
-        Đường chạy chuẩn cho môi trường phát triển đầy đủ là Docker Compose. Bạn không cần cài Java 21 hay Fuseki lên máy chủ nếu chạy qua container.
-      </p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Điều kiện</th>
-              <th>Giá trị hỗ trợ</th>
-              <th>Vai trò</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Docker Desktop + Compose</td>
-              <td>Compose v2 (dùng <code>compose.yaml</code> + <code>compose.dev.yaml</code>)</td>
-              <td>Chạy toàn stack <code>connector-postgres</code>, <code>fuseki</code>, <code>semantic-core</code>, <code>api</code>, <code>web</code>.</td>
-            </tr>
-            <tr>
-              <td>PowerShell 7 (<code>pwsh</code>)</td>
-              <td><code>pwsh</code> (Windows / Linux)</td>
-              <td>Chạy <code>scripts/setup-local-env.ps1</code> sinh secret cục bộ vào <code>.env</code>.</td>
-            </tr>
-            <tr>
-              <td>Python <code>uv</code> &amp; Node.js</td>
-              <td>Python 3.12+ với <code>uv</code>; Node 22 (<code>apps/web</code>)</td>
-              <td>Chạy unit/contract test nhanh không cần container.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p><strong>Khởi động stack web phát triển từ thư mục gốc repository:</strong></p>
-      <pre><code>git clone https://github.com/triet4p/projecta.git
-cd projecta
-if (-not (Test-Path -LiteralPath ".env")) {
-  Copy-Item -LiteralPath ".env.example" -Destination ".env"
-}
-pwsh -NoProfile -File ./scripts/setup-local-env.ps1
-docker compose --env-file .env -f compose.yaml -f compose.dev.yaml --profile web config --quiet
-if ($LASTEXITCODE -ne 0) { throw "Docker Compose configuration is invalid." }
-docker compose --env-file .env -f compose.yaml -f compose.dev.yaml --profile web up --build</code></pre>
-
-      <p>
-        Khi các service báo healthy, mở <code>http://localhost:3000</code> (Web UI) hoặc kiểm tra API tại <code>http://localhost:8000/health/ready</code>. Để dừng và giữ dữ liệu: <code>docker compose -f compose.yaml -f compose.dev.yaml --profile web down</code> (thêm <code>--volumes --remove-orphans</code> để xóa sạch volume).
-      </p>
-
-      <div class="callout warning">
-        <div class="callout-title">Giới hạn kiểm chứng Docker trên môi trường hiện tại</div>
-        <p style="margin:0;">
-          Các lệnh <code>docker compose</code> ở trên được đối chiếu trực tiếp từ <code>compose.yaml</code>, <code>compose.dev.yaml</code>, <code>scripts/setup-local-env.ps1</code> và cấu hình CI của repo. Máy Windows dùng để cập nhật tài liệu này không cài Docker daemon nên khối lệnh Compose và <code>ontology-test</code> chưa được thực thi trực tiếp tại phiên này.
-        </p>
-      </div>
-
-      <h2 id="verify-setup">Kiểm chứng thiết lập trước khi tin cậy</h2>
-      <p>
-        Chạy trước các lệnh kiểm tra hẹp (không cần Docker) để chứng minh Python API tests, Web tests và release contract đều khớp nhau trên checkout hiện tại:
-      </p>
-      <pre><code>$env:PROJECTA_EVIDENCE_ROOT = "$PWD\.tmp-evidence"
-$env:PROJECTA_API_RUNTIME_MODE = "headless"
-python scripts/check_release_contract.py --tag v1.0.0
-uv run --project apps/api pytest apps/api/tests/test_text_anchor.py apps/api/tests/test_structured_note_api.py apps/api/tests/test_manual_capture_review.py -q
-npm --prefix apps/web test
-Remove-Item -Recurse -Force "$PWD\.tmp-evidence" -ErrorAction SilentlyContinue</code></pre>
-
-      <p><strong>Kết quả quan sát thực tế trên Windows (2026-11-28, commit gốc v1.0.0):</strong></p>
-      <ul>
-        <li><code>python scripts/check_release_contract.py --tag v1.0.0</code> → <code>Release contract verified for v1.0.0.</code></li>
-        <li><code>pytest</code> 3 file trọng tâm (22 + 6 cases) → <code>28 passed</code> (dùng mock/port Semantic Core trong bộ test đơn vị; bỏ qua phần cần Fuseki thật).</li>
-        <li><code>npm --prefix apps/web test</code> (<code>vitest run</code>) → <code>Test Files 9 passed (9)</code>, <code>Tests 36 passed (36)</code>.</li>
-      </ul>
-
-      <p><strong>Bộ kiểm thử đầy đủ (khi có đủ Docker / Maven / CI):</strong></p>
-      <ul>
-        <li>Toàn bộ suite API &amp; static analysis trong <code>apps/api/</code>: <code>uv sync --locked --all-groups</code>, <code>uv run ruff check .</code>, <code>uv run pyright</code>, <code>uv run pytest -q</code>.</li>
-        <li>Kiểm tra Ontology &amp; SHACL: <code>docker compose run --build --rm ontology-test</code> (gọi <code>scripts/validate_ontology.py</code> trong image Jena 6.2.0).</li>
-        <li>Chống trôi hợp đồng API giữa FastAPI và TypeScript trong <code>apps/web/</code>: <code>npm run check:api-drift</code>.</li>
-      </ul>
-
-      <h2 id="first-change">Thay đổi nhỏ an toàn đầu tiên</h2>
-      <p>
-        Điểm nối an toàn nhất để kiểm chứng vòng lặp sửa-chạy mà không ảnh hưởng contract hay ontology là quy đổi vị trí chuỗi Unicode giữa trình duyệt (UTF-16) và backend (Unicode code-point):
-      </p>
-      <ol>
-        <li>Mở <code>apps/web/src/workflows.test.ts</code> (hoặc <code>apps/api/tests/test_text_anchor.py</code> phía Python).</li>
-        <li>Thêm một test case mới kiểm tra chuỗi tiếng Việt có dấu kết hợp hoặc emoji (ví dụ <code>"Xác nhận 🚀 ngay"</code>) và đối chiếu <code>startOffset</code>/<code>endOffset</code> do <code>selectedTypedSegment</code> trả về.</li>
-        <li>Chạy lại <code>npm --prefix apps/web test</code> (hoặc <code>uv run --project apps/api pytest apps/api/tests/test_text_anchor.py -q</code>) để xác nhận bộ test tăng thêm 1 case pass.</li>
-        <li>Hoàn tác khi thử nghiệm xong bằng <code>git checkout -- apps/web/src/workflows.test.ts</code>.</li>
-      </ol>
-
-      <h2 id="how-it-flows">Luồng thực thi tổng quát</h2>
-      <p>
-        Ngoài luồng Capture → Review ở trên, mọi màn hình đều đi qua cùng mẫu thiết kế: client gửi handle mờ gắn với revision hiện tại của dự án; FastAPI giải mã handle thông qua context do middleware server sở hữu (<code>LocalExperienceContextMiddleware</code> ở local/desktop hoặc session cookie Keycloak ở production); Semantic Core trả projection giới hạn kích thước (mặc định 50 node / 100 edge ở Graph) hoặc chạy suy luận M4 tất định từ <code>ontology/rules/m4-rules.ttl</code>.
-      </p>
-      <p>
-        Xem sơ đồ Component, 5 Named Graphs và 3 UML Sequence Diagram chi tiết tại <a href="./architecture.html">Kiến trúc &amp; UML</a>.
-      </p>
-
-      <h2 id="decisions-and-tradeoffs">Quyết định kiến trúc cần bảo toàn</h2>
+      <h2 id="decisions-and-tradeoffs">6. Quyết định kiến trúc cần bảo toàn</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -243,30 +192,30 @@ Remove-Item -Recurse -Force "$PWD\.tmp-evidence" -ErrorAction SilentlyContinue</
           </thead>
           <tbody>
             <tr>
-              <td>Tách Python FastAPI và Java Semantic Core (Apache Jena)</td>
-              <td>Giữ cổng SHACL fail-closed thống nhất theo từng version ontology mà không cho API ghi SPARQL tự do.</td>
+              <td>Tách Python FastAPI và Java Semantic Core</td>
+              <td>Giữ cổng SHACL fail-closed theo version ontology, không cho API ghi SPARQL tự do.</td>
               <td>Chỉ đổi nếu hợp nhất được runtime SHACL + TDB2 + M4 rules tương đương.</td>
             </tr>
             <tr>
-              <td>Dùng RDF Reification (<code>rdf:Statement</code>) thay vì RDF-star</td>
-              <td>Giữ nguyên query trực tiếp ở <code>/asserted</code> và chạy SHACL native trên metadata thời gian/nguồn gốc.</td>
-              <td>Đánh giá lại khi RDF-star + SHACL quoted-triple thành chuẩn ổn định đồng bộ trên Jena.</td>
+              <td>Dùng RDF Reification (<code>rdf:Statement</code>) thay RDF-star</td>
+              <td>Giữ query trực tiếp ở <code>/asserted</code> và chạy SHACL native trên metadata thời gian/nguồn gốc.</td>
+              <td>Đánh giá lại khi RDF-star + SHACL quoted-triple ổn định đồng bộ trên Jena.</td>
             </tr>
             <tr>
-              <td>Evidence-first thay vì AI trích xuất toàn tài liệu</td>
-              <td>Thử nghiệm Sprint 12 <code>dense-hard v4</code> cho tỷ lệ giữ nguyên <code>0.0417</code>; AI chỉ được gợi ý bounded theo yêu cầu.</td>
+              <td>Evidence-first thay AI trích xuất toàn tài liệu</td>
+              <td>Thử nghiệm Sprint 12 <code>dense-hard v4</code> cho tỷ lệ giữ nguyên <code>0.0417</code>; AI chỉ gợi ý bounded theo yêu cầu.</td>
               <td>Mọi hướng auto-extraction mới cần packet đánh giá độc lập theo tiêu chí Sprint 12–13.</td>
             </tr>
             <tr>
               <td>Journal-forward deletion &amp; Live catalog refresh</td>
-              <td>Không hứa rollback nửa vời giữa 5 kho dữ liệu; chỉ ghi <code>journal.json</code> sau khi các kiểm tra từ chối đã qua.</td>
-              <td>Xem chi tiết đánh đổi ở <a href="./highlights.html">7 Đánh đổi kỹ thuật</a> và <code>.agents/memory/decisions.md</code>.</td>
+              <td>Không hứa rollback nửa vời giữa 5 kho; chỉ ghi <code>journal.json</code> sau khi các kiểm tra từ chối đã qua.</td>
+              <td>Xem chi tiết tại <a href="./highlights.html">Đánh đổi kỹ thuật</a> và <code>.agents/memory/decisions.md</code>.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2 id="failure-modes">Lỗi thường gặp và chẩn đoán</h2>
+      <h2 id="failure-modes">7. Lỗi thường gặp và chẩn đoán</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -278,36 +227,37 @@ Remove-Item -Recurse -Force "$PWD\.tmp-evidence" -ErrorAction SilentlyContinue</
           </thead>
           <tbody>
             <tr>
-              <td><code>connector-migrate</code> lỗi PostgreSQL <code>password authentication failed</code></td>
+              <td><code>connector-migrate</code> lỗi <code>password authentication failed</code></td>
               <td>Xem log PostgreSQL có dòng <code>Skipping initialization</code>.</td>
-              <td>Volume PostgreSQL cũ được khởi tạo bằng mật khẩu <code>.env</code> khác. Dừng stack (không xóa volume) và chạy project Compose tên mới (<code>docker compose -p projecta-fresh ...</code>) hoặc khôi phục đúng mật khẩu cũ.</td>
+              <td>Volume PostgreSQL cũ dùng mật khẩu <code>.env</code> khác. Dừng stack (không xóa volume) và chạy project tên mới (<code>docker compose -p projecta-fresh ...</code>).</td>
             </tr>
             <tr>
               <td>API local trả <code>LOOPBACK_BOUNDARY_REJECTED</code></td>
-              <td>Kiểm tra header <code>Host</code> và <code>Origin</code> của request gửi vào cổng loopback.</td>
+              <td>Kiểm tra header <code>Host</code> và <code>Origin</code>.</td>
               <td>Middleware chặn truy cập ngoài loopback hoặc DNS rebinding; chỉ gọi từ origin sở hữu.</td>
             </tr>
             <tr>
-              <td><code>PORT_IN_USE</code> khi khởi động bản Desktop</td>
+              <td><code>PORT_IN_USE</code> trên Desktop</td>
               <td>Kiểm tra các cổng cố định <code>15432</code>, <code>18303</code>, <code>18080</code>, <code>18732</code>.</td>
-              <td>Projecta không tự đổi cổng để tránh split-brain TDB2; giải phóng tiến trình chiếm cổng hoặc dừng instance đang chạy.</td>
+              <td>Projecta không tự đổi cổng để tránh split-brain TDB2; dừng tiến trình chiếm cổng hoặc instance đang chạy.</td>
             </tr>
             <tr>
-              <td><code>CANDIDATE_EDIT_CONFLICT</code> hoặc <code>409</code> khi xác nhận</td>
+              <td><code>CANDIDATE_EDIT_CONFLICT</code> hoặc <code>409</code></td>
               <td>Kiểm tra <code>correctionRevision</code> và <code>entityType</code> gửi lên.</td>
-              <td>Tải lại chi tiết ứng viên để lấy revision mới nhất và đảm bảo loại entity khớp với segment đã chọn.</td>
+              <td>Tải lại ứng viên lấy revision mới và đảm bảo loại entity khớp với segment nguồn.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2 id="reference-and-next">Tham chiếu và bước tiếp theo</h2>
+      <h2 id="reference-and-next">8. Tham chiếu và bước tiếp theo</h2>
       <ul>
-        <li><strong>Hợp đồng API &amp; Protocol:</strong> <a href="./api.html">API Reference &amp; Guided Tours</a> (78 Application API routes, 38 Semantic Core routes, <code>projecta-bootstrap://</code>).</li>
+        <li><strong>Kiến trúc &amp; UML:</strong> <a href="./architecture.html">Component, 5 Named Graphs &amp; Sequence Diagrams</a>.</li>
+        <li><strong>Hợp đồng API &amp; Guided Tours:</strong> <a href="./api.html">API Reference</a> (78 FastAPI routes, 38 Semantic Core routes, <code>projecta-bootstrap://</code>).</li>
         <li><strong>Từ vựng &amp; ràng buộc SHACL:</strong> <a href="./ontology.html">Domain Ontology &amp; SHACL</a>.</li>
         <li><strong>Bản đồ mã nguồn:</strong> <a href="./modules.html">Module &amp; Function Catalog</a>.</li>
-        <li><strong>Vận hành &amp; đóng gói Windows:</strong> <a href="./operations.html">Vận hành &amp; Đóng gói</a> và runbook <code>docs/runbooks/sprint-8-operations.md</code>.</li>
-        <li><strong>Lộ trình sử dụng cho BrSE/người vận hành:</strong> <a href="./use.html">Business / Use</a>.</li>
+        <li><strong>Vận hành &amp; Đóng gói:</strong> <a href="./operations.html">Desktop, Compose &amp; GitHub Pages</a>.</li>
+        <li><strong>Góc nhìn Người dùng / BrSE:</strong> <a href="./use.html">Lộ trình Business / Use</a>.</li>
       </ul>
 
       <nav class="chapter-nav" aria-label="Điều hướng tiếp theo">
@@ -319,10 +269,6 @@ Remove-Item -Recurse -Force "$PWD\.tmp-evidence" -ErrorAction SilentlyContinue</
     <aside class="toc" aria-label="Trong trang này">
       <div class="toc-title">Trong trang này</div>
       <ul id="tocList"></ul>
-      <div class="toc-story-box">
-        <strong>Tóm tắt lộ trình Build</strong>
-        4 tầng tách biệt → theo dõi <code>POST /v1/quick-notes</code> → dựng Docker Compose dev → chạy test hẹp <code>check_release_contract</code> + <code>pytest</code> + <code>vitest</code>.
-      </div>
     </aside>
   </div>
 
