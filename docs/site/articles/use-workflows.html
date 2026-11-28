@@ -1,0 +1,24 @@
+<h1>Projecta nằm ở đâu trong công việc?</h1>
+<p class="lede">Dùng Projecta để giữ bằng chứng của điều dự án biết, không để thay công cụ giao việc. Một ticket có thể ghi việc ai phải làm; Projecta giữ câu nào dẫn đến việc đó và ai đã xác nhận.</p>
+<h2 id="handoff">Trước và sau cuộc họp</h2>
+<p>Trước cuộc họp, người điều phối tra những yêu cầu đã xác nhận và câu hỏi còn mở. Trong cuộc họp, người ghi chép giữ lại đoạn nguồn thay vì chuyển ngay mọi câu thành task. Sau cuộc họp, người có đủ ngữ cảnh đối chiếu và quyết định từng ứng viên. Khi chuyển giao cho đội triển khai, gửi mục đã xác nhận kèm đoạn nguồn, không chỉ gửi tiêu đề do bạn đặt lại.</p>
+<p>Ví dụ: khách hàng nói «Cần xác nhận địa chỉ trước khi thanh toán», rồi kỹ sư nói «API thuế vẫn hay hết thời gian chờ». Câu thứ nhất có thể thành yêu cầu; câu thứ hai là dấu hiệu rủi ro, không phải một yêu cầu về API. Nếu người đọc gặp cả hai trên Graph, họ phải nhìn được nguồn và trạng thái khác nhau.</p>
+<h2 id="states">Bốn loại thông tin không thay thế được nhau</h2>
+<div class="table"><table><thead><tr><th>Thông tin</th><th>Ví dụ</th><th>Khi dùng</th></tr></thead><tbody>
+<tr><th>Ghi chú nguồn</th><td>Câu chữ xác nhận địa chỉ</td><td>Dẫn nguyên văn, kể cả khi nó chưa được chốt.</td></tr>
+<tr><th>Ứng viên</th><td>Đoạn nguồn được gắn loại yêu cầu</td><td>Đưa vào hàng đợi để đối chiếu; không trích như sự thật đã xác nhận.</td></tr>
+<tr><th>Mục đã xác nhận</th><td>Yêu cầu được người duyệt xác nhận</td><td>Bàn giao cho người triển khai và mở lại bằng chứng khi có khác biệt.</td></tr>
+<tr><th>Kết quả suy luận</th><td>Câu hỏi mở đang chặn một task</td><td>Dùng để điều tra; xem các mục đầu vào, quy tắc và độ mới.</td></tr>
+</tbody></table></div>
+<h2 id="choose">Chọn việc cần làm</h2>
+<ul>
+<li><a href="use.html#first-task">Trích nguyên văn từ ghi chú có sẵn</a> khi tác giả cần giữ đúng câu chữ và dấu câu.</li>
+<li><a href="compose.html">Soạn và lưu nháp</a> khi bạn đang tự viết các đầu mục của một biên bản.</li>
+<li><a href="assisted-authoring.html">Dùng gợi ý AI</a> nếu đã được phép gửi dữ liệu cho một provider và có người kiểm tra đề xuất.</li>
+<li><a href="review.html">Duyệt, sửa hoặc hoãn một ứng viên</a> trước khi chuyển thông tin ra ngoài nhóm.</li>
+<li><a href="lookup.html">Tìm bằng chứng và đọc cảnh báo suy luận</a> khi một câu trả lời chưa đủ để ra quyết định.</li>
+<li><a href="connections.html">Đưa GitHub Issues công khai vào hàng đợi</a> mà không cho connector ghi ngược trở lại GitHub.</li>
+<li><a href="transfer.html">Chuyển dự án sang máy khác hoặc xóa bản cục bộ</a> sau khi hiểu rõ gói chuyển chứa gì.</li>
+</ul>
+<h2 id="outside">Việc vẫn làm ở công cụ khác</h2>
+<p>Tiếp tục giao việc và theo dõi sprint ở Jira, Azure DevOps hoặc GitHub. Bản 1.0.0 không có đồng bộ đa máy thời gian thực, không tự gửi lời xác nhận thay người và không biến mọi nội dung AI đề xuất thành dữ liệu chính thức. <a href="use-limits.html#support">Gửi câu hỏi về phạm vi hỗ trợ</a> nếu một trong những việc này là điều kiện bắt buộc.</p>

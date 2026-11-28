@@ -1,6 +1,0 @@
-flowchart LR
-  Source["Source (/sources)\nGhi chú & đoạn trích gốc"] -->|"Capture / Commit"| Candidate["Candidate (/candidates)\nỨng viên chờ duyệt"]
-  Candidate -->|"Validate (SHACL)"| Review["Review Queue\nCon người kiểm tra"]
-  Review -->|"Confirm + Receipt"| Asserted["Asserted (/asserted)\nTri thức chính thức"]
-  Review -->|"Reject / Abstain"| Audit["Provenance (/provenance)\nLý do & biên nhận bất biến"]
-  Asserted -->|"Rebuild M4"| Inferred["Inferred (/inferred)\nSuy luận phụ thuộc & rủi ro"]

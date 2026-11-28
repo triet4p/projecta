@@ -1,0 +1,13 @@
+<h1>Lấy GitHub Issues công khai để người dùng duyệt</h1>
+<p class="lede">Dùng connector chỉ đọc để đưa vấn đề từ một kho công khai vào một dự án. Một lần đồng bộ thành công chưa phải một lần duyệt thành công.</p>
+<h2 id="before">Trước khi tạo kết nối</h2>
+<p>Chọn dự án đích và nhờ quản trị viên cấp setup handle ngắn hạn cho đúng một repo công khai. Cần quyền cài và chạy connector của dự án; gặp <code>CONNECTOR_FORBIDDEN</code>, hỏi người quản lý quyền thay vì điền token. Teams là thử nghiệm; <code>json-mock</code> dùng fixture do server phê duyệt, không kết nối kho GitHub thật.</p>
+<h2 id="run">Chạy và đối chiếu với nguồn</h2>
+<ol>
+<li>Mở <strong>Connections → GitHub Public Issues · live</strong>, dán handle vào <strong>Public repository setup handle</strong> và bấm <strong>Install GitHub Public Issues</strong>. Không nhập URL hoặc credential. Kết nối mới ban đầu là <strong>Disabled</strong>.</li>
+<li>Chọn <strong>Enable</strong> trên đúng dòng và xác nhận, sau đó bấm <strong>Run sync</strong>. Đọc cột <strong>Last run</strong> và số event. <strong>Enabled</strong> là trạng thái cài đặt, không phải kết quả của lần chạy.</li>
+<li>Khi có dữ liệu nhập, dùng <strong>Open Review Queue</strong> nếu xuất hiện. Chọn một ứng viên và đối chiếu nội dung với issue công khai tương ứng. Connector không đăng bình luận, sửa issue hay biến issue thành yêu cầu chính thức.</li>
+</ol>
+<h2 id="retry">Khi lần chạy bị lỗi hoặc chỉ có một phần dữ liệu</h2>
+<p><strong>No new events</strong> có thể là kết quả bình thường. <strong>Completed with limits</strong> không có nghĩa đã đọc đủ 30 ngày đầu; run bị giới hạn không tiến cursor như thể đã đọc xong. Khi lỗi có <strong>Retry</strong>, xử lý nguyên nhân rồi thử lại ở lần lỗi, không cài lại connector. Xem <a href="repo:docs/use-cases/github-public-issues.md#bounds-and-first-run-policy">giới hạn dữ liệu và lookback</a> để phân biệt thiếu quyền, rate limit và lịch sử nằm ngoài phạm vi.</p>
+<p>Quy trình đối chiếu từ hợp đồng; chưa chạy một lần đồng bộ GitHub mới cho bản tài liệu này. Xem <a href="connector-flow.html">trạng thái và dữ liệu connector lưu ở đâu</a>.</p>

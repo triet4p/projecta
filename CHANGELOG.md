@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Corrected the Windows getting-started guide: manual approval records a
+  source-bound review receipt without creating a Requirement in Graph. The
+  documentation now distinguishes this path from headless M2 confirmation.
+
 ## [1.0.0] - 2026-10-15
 
 ### Added

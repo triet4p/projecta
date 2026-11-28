@@ -1,0 +1,18 @@
+<h1>Kiểm tra một câu trả lời bằng nguồn gốc</h1>
+<p class="lede">Tra yêu cầu hoặc điểm nghẽn trong phạm vi dự án đang mở. Khi kết quả dùng dữ liệu suy luận hoặc không đầy đủ, tìm mục đầu vào trước khi chuyển nó thành kết luận.</p>
+<h2 id="graph">Tìm yêu cầu khi đã biết nhãn</h2>
+<ol>
+<li>Mở <strong>Graph</strong> trong dự án có dữ liệu. Đặt <strong>Domain type</strong> là <code>Requirement</code> và <strong>State</strong> là <code>asserted</code> khi cần yêu cầu đã xác nhận. Nếu dự án chỉ có <a href="use.html#canonical-example">bài tập thủ công</a>, đừng chờ một Requirement mới: tìm nguồn và biên nhận trong <strong>Review Queue</strong>.</li>
+<li>Với một mục đã có trong Graph, bấm nút của nó hoặc <strong>Open detail</strong> trong bảng đồng hành. Mở phần bằng chứng và đối chiếu câu gốc, không chỉ nhãn. Một mục có thể có nhãn viết lại nhưng vẫn phải trỏ vào đúng đoạn.</li>
+<li>Nếu thấy cả ứng viên và mục đã xác nhận, xác định cái nào bạn định trích. Đừng coi hai nút có cùng từ khóa là hai quyết định đã chốt.</li>
+</ol>
+<h2 id="qa">Đặt một câu hỏi có phạm vi</h2>
+<p class="note">Trong lần thử gói Windows 1.0.0, Q&amp;A báo <samp>The API success response correlation is invalid.</samp>, không hiển thị câu trả lời. Đây không phải kết quả «không có yêu cầu». Tra dữ liệu qua <a href="#graph">Graph</a> và báo kèm Request ID nếu cần dùng Q&amp;A.</p>
+<ol>
+<li>Mở <strong>Q&amp;A</strong>. Điền <code>What are the current requirements?</code> vào ô <strong>Question</strong>, giữ <strong>Fact limit</strong> mặc định rồi bấm <strong>Ask question</strong>. Bộ phân loại không hiểu mọi cách hỏi tiếng Việt.</li>
+<li>Đọc <strong>Facts</strong> cùng <strong>Citations and derivation</strong>. Trong dự án mới chỉ làm bài tập thủ công, việc không có Requirement mới là đúng; không lấy biên nhận rủi ro hay yêu cầu thay cho một fact đã xác nhận.</li>
+<li>Để điều tra điểm nghẽn, hỏi <code>What is blocking checkout?</code> khi dự án có dữ liệu thích hợp. Mở các thực thể và quan hệ đầu vào mà kết quả suy luận chỉ ra.</li>
+</ol>
+<h2 id="interpret">Đọc các dấu hiệu không chắc chắn</h2>
+<p><code>partial</code> hoặc <code>abstained</code> nghĩa là câu trả lời không đủ để kết luận. Graph có thể báo projection <code>stale</code>; bấm <strong>Refresh</strong> để yêu cầu phiên bản hiện tại. Q&amp;A có thể từ chối trước khi trả fact nếu dữ liệu suy luận đã cũ. Nếu lỗi còn, báo người vận hành theo <a href="inference-revisions.html">hướng dẫn về revision</a>. «Không có kết quả» khác với «đã chứng minh không có điểm nghẽn».</p>
+<p>Đối chiếu <a href="repo:docs/use-cases/project-context-question.md">các intent M4</a> và <a href="retrieval-flow.html#correlation">điểm bắt đầu chẩn đoán lỗi Q&amp;A</a>.</p>

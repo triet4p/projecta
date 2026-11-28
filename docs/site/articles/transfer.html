@@ -1,0 +1,23 @@
+<h1>Chuyển một dự án sang máy khác</h1>
+<p class="lede">Dùng gói <code>.projecta</code> để di chuyển một dự án, không sao chép cả thư mục ứng dụng hoặc khóa của tài khoản Windows.</p>
+<h2 id="export">Xuất và bảo quản gói</h2>
+<ol>
+<li>Trong <strong>Project Overview</strong> trên máy nguồn, chọn đúng dự án rồi bấm <strong>Export project</strong>. Đọc cảnh báo và chỉ xác nhận ủy quyền khi bạn được phép chuyển cả ghi chú gốc và lịch sử duyệt.</li>
+<li>Tích xác nhận trong hộp thoại <strong>Export this project?</strong> rồi bấm <strong>Download archive</strong>. Nếu chưa được phép chuyển toàn bộ nội dung, bấm <strong>Cancel</strong>.</li>
+<li>Đợi tệp <code>.projecta</code> được tạo; mở thư mục tải xuống và kiểm tra tên gói. Gói có dữ liệu dạng không mã hóa. Hãy chọn kênh chuyển được phép và giới hạn người nhận; mã SHA-256 không làm gói trở thành dữ liệu bí mật hay chứng minh ai tạo gói.</li>
+<li>Biết trước điều gì không đi theo: khóa DPAPI, mật khẩu và phiên đăng nhập. Connector ở máy đích không tự khôi phục credential và không tự bật để chạy.</li>
+</ol>
+<h2 id="import">Xem trước, áp dụng, đối chiếu</h2>
+<ol>
+<li>Trên máy đích, mở <strong>Projects → Import a project package</strong>, chọn tệp rồi bấm <strong>Review package</strong>. Đọc tên, nguồn và <strong>Destination</strong>. Gói đã nhập đúng một lần sẽ được nhận diện; xung đột đích không hiện nút apply.</li>
+<li>Đánh dấu xác nhận quyền rồi bấm <strong>Apply import</strong>. Sau thông báo <samp>Project import complete</samp>, tự mở dự án trong danh sách; hệ thống không tự chọn thay bạn. Không phải khởi động lại trong đường thành công.</li>
+<li>Đối chiếu một ghi chú, một mục đã duyệt và bằng chứng của nó với máy nguồn. Nếu connector là phần thiết yếu, kiểm tra lại cấu hình và quyền trước khi chủ động bật.</li>
+</ol>
+<h2 id="delete">Chỉ xóa bản cục bộ sau khi đã đối chiếu</h2>
+<p class="note">Xóa dự án là vĩnh viễn trên máy đó. Không dùng thao tác này để thử khả năng nhập hoặc thay cho bản sao lưu.</p>
+<ol>
+<li>Ở <strong>Projects</strong>, chọn <strong>Delete project</strong> trên đúng dòng, đọc phần xem trước, nhập đúng tên hoặc ID rồi bấm <strong>Delete permanently</strong> nếu chắc chắn.</li>
+<li>Sau khi hoàn tất, kiểm tra danh mục: dự án đích không còn, các dự án khác vẫn có. Nếu vừa xóa dự án cuối, danh mục rỗng là kết quả hợp lệ. Gói đã lưu bên ngoài và các bản sao lưu toàn ứng dụng không tự bị xóa.</li>
+<li>Nếu lỗi báo đang bận hoặc cần phục hồi, ghi mã chẩn đoán. Không sửa journal hay xóa thư mục dữ liệu bằng tay.</li>
+</ol>
+<p>Đối chiếu từ <a href="repo:apps/web/src/screens/ProjectsScreen.tsx">màn hình Projects</a> và <a href="repo:apps/web/src/screens/ProjectOverviewScreen.tsx">màn hình Project Overview</a>; chưa chuyển dữ liệu thật khi viết tài liệu. Xem <a href="portable-flow.html">ranh giới đồng nhất và khôi phục</a> nếu bạn bảo trì luồng này.</p>

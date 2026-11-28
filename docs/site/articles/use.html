@@ -1,0 +1,27 @@
+<h1>Duyệt ghi chú đầu tiên</h1>
+<p class="lede">Cài Projecta trên Windows, trích một yêu cầu và một rủi ro, rồi ghi quyết định kèm bằng chứng cho từng đoạn. Không cần cấu hình AI.</p>
+<h2 id="install">Cài và mở ứng dụng</h2>
+<ol>
+<li>Tải <code>Projecta-Setup-1.0.0.exe</code> từ <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0">bản phát hành 1.0.0</a>. Dùng Windows 10 22H2 hoặc Windows 11 24H2 trở lên, x64. Nếu máy công ty chặn bộ cài chưa ký Authenticode, xác minh nguồn tải với IT; xem <a href="use-limits.html#install">lỗi cài đặt</a>.</li>
+<li>Chạy bộ cài cho tài khoản hiện tại. Nếu thiếu WebView2 Evergreen hoặc Visual C++ x64, ứng dụng hỏi trước khi chạy trình cài chính thức của Microsoft. Không cần cài Docker, Python hay Java riêng cho bản này.</li>
+<li>Mở <strong>Projecta</strong> từ Start Menu. Ở lần đầu, đặt tên workspace nếu được hỏi và chờ dịch vụ nền khởi động. Tiếp tục khi thấy <strong>Projects</strong>. Chọn một dự án được phép ghi thử và bấm <strong>Open project</strong>; không dùng biên bản thật.</li>
+</ol>
+<p>Nếu đã có phiên bản Web phát triển đang chạy, bắt đầu từ <strong>Projects</strong>. Bản Web này chạy cùng backend cục bộ, không có bản SaaS tại địa chỉ tài liệu.</p>
+<h2 id="first-task">Lưu hai đoạn cần duyệt</h2>
+<ol>
+<li>Trong dự án, mở <strong>Notes</strong> rồi chọn <strong>Capture exact spans</strong>. Cách này dùng khi cần dẫn lại nguyên văn, không phải viết lại nội dung cho hay hơn.</li>
+<li id="canonical-example">Dán nguyên dòng dưới vào <strong>Source note</strong>. Mẫu tiếng Anh được giữ nguyên để đối chiếu với <a href="repo:apps/api/tests/test_m2_e2e.py">kiểm thử đầu-cuối</a>.
+<pre><code>Confirm address. Tax timeout.</code></pre></li>
+<li>Bôi đen <code>Confirm address.</code> gồm dấu chấm, chọn <code>requirement</code> và bấm <strong>Add selected span</strong>. Làm lại với <code>Tax timeout.</code> và loại <code>risk</code>. Không chọn khoảng trắng nằm giữa hai câu.</li>
+<li>Bấm <strong>Capture note</strong>. Bạn cần thấy <samp>Capture succeeded. 2 candidates returned for review.</samp> và nút <strong>Open Review Queue</strong>. Ghi chú đã được lưu, nhưng chưa có quyết định duyệt.</li>
+</ol>
+<figure><a href="assets/capture-spans.webp"><img src="assets/capture-spans.webp" width="1111" height="200" loading="lazy" alt="Hai vùng đã chọn: Confirm address. là requirement tại 0–16; Tax timeout. là risk tại 17–29."></a><figcaption>Web UI bản 1.0.0 trên Windows, 29/11/2026. <a href="assets/capture-spans.webp">Mở ảnh đầy đủ</a>.</figcaption></figure>
+<h2 id="decide">Ghi một phê duyệt và một từ chối</h2>
+<ol>
+<li>Bấm nút <strong>Open Review Queue</strong> đầu tiên. Hai nút có thể cùng nhãn trạng thái, nên xác nhận mục đã chọn là <code>Confirm address.</code> và đoạn tô sáng là 0–16. Chờ chi tiết tải xong rồi bấm <strong>Validate selected candidate</strong>. <samp>Validation passed</samp> chưa phải quyết định nghiệp vụ.</li>
+<li>Bấm <strong>Record manual approval</strong>. Kiểm tra màn hình hiện biên nhận. Ở bản 1.0.0, đường chọn đoạn thủ công ghi quyết định nhưng <strong>không tạo Requirement trong Graph</strong>. Thông báo về việc chặn materialization là ranh giới của luồng, không phải lỗi phải thử lại.</li>
+<li>Chọn ứng viên <code>risk</code> trong hàng đợi. Đối chiếu <code>Tax timeout.</code>, nhập lý do, chẳng hạn <code>Tracked as an operational risk, not a requirement.</code>, và bấm <strong>Record rejection receipt</strong>. Xác minh thấy biên nhận từ chối, không phải một Requirement thứ hai.</li>
+</ol>
+<p class="note">Đã chạy trên Windows với gói phát hành 1.0.0 và workspace mới, dùng Web UI tại loopback. Màn hình trả một biên nhận phê duyệt và một biên nhận từ chối. Không chạy lại bộ cài NSIS trên máy Windows sạch. <a href="repo:apps/api/tests/test_manual_capture_review.py#L303-L362">Kiểm thử duyệt thủ công</a> kiểm tra biên nhận và chặn materialization; <a href="repo:apps/api/tests/test_m2_e2e.py">kiểm thử M2</a> dùng cùng văn bản nhưng đi qua API headless riêng để tạo Requirement.</p>
+<h2 id="next">Sau bài tập</h2>
+<p><a href="compose.html">Soạn biên bản nhiều mục</a> nếu bạn đang viết từ đầu; <a href="review.html">xem quy tắc duyệt</a> nếu đang phải xử lý ứng viên từ người khác. Kỹ sư có thể <a href="capture-flow.html">lần theo cùng ghi chú qua UI, API và kho dữ liệu</a>.</p>

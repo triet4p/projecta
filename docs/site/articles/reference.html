@@ -1,0 +1,25 @@
+<h1>API, cấu hình và mã lỗi</h1>
+<p class="lede">Đây là điểm tìm hợp đồng và nơi triển khai, không phải một bản sao OpenAPI. Tất cả liên kết mã nguồn trong site neo vào tag <code>v1.0.0</code>.</p>
+<h2 id="contract">Hợp đồng Application API</h2>
+<p><a href="repo:docs/architecture/application-api.sprint7.openapi.json">Snapshot OpenAPI</a> chứa đường gọi, request và response. Mã client sinh từ snapshot ở Web. Khi chủ động đổi hợp đồng public, cập nhật snapshot/client bằng lệnh của repo và chạy kiểm tra drift; không chỉ sửa file TypeScript sinh sẵn.</p>
+<pre><code>npm --prefix apps/web run generate:api
+npm --prefix apps/web run check:api-drift</code></pre>
+<div class="table"><table><thead><tr><th>Tìm gì?</th><th>Điểm đọc hợp đồng</th><th>Luồng giải thích</th></tr></thead><tbody>
+<tr><td>Readiness, nhận diện và chọn dự án</td><td><code>/health/ready</code>, <code>/v1/auth/session</code>, <code>/v1/projects/selection</code></td><td><a href="architecture.html#boundaries">Ranh giới thẩm quyền</a></td></tr>
+<tr><td>Capture và duyệt</td><td><code>/v1/quick-notes</code>, <code>/v1/projects/{handle}/candidates/…</code></td><td><a href="capture-flow.html">Luồng yêu cầu</a> và <a href="review-receipts.html">biên nhận</a></td></tr>
+<tr><td>Q&amp;A, Graph</td><td><code>/v1/project-context/answers</code>, Graph Projection API</td><td><a href="retrieval-flow.html">Luồng đọc</a> · <a href="repo:docs/architecture/graph-projection-api.md">hợp đồng Graph</a></td></tr>
+<tr><td>Installation và run</td><td><a href="repo:apps/api/src/projecta_api/connectors/public_api.py">Connector routes</a></td><td><a href="connector-flow.html">Đồng bộ</a></td></tr>
+<tr><td>Import, export, xóa dự án</td><td>Nhóm Portable/Deletion trong snapshot</td><td><a href="portable-flow.html">Áp dụng và phục hồi</a></td></tr>
+</tbody></table></div>
+<h2 id="config">Đọc đúng cấu hình cho môi trường của bạn</h2>
+<ul><li><code>PROJECTA_API_RUNTIME_MODE</code>: <code>headless</code> cho kiểm thử hoặc môi trường dùng context được cấp, <code>experience</code> cho đường local, <code>production</code> yêu cầu triển khai thẩm quyền production. Không chuyển mode để làm mất cảnh báo.</li><li><code>PROJECTA_API_TRUSTED_CONTEXT_SECRET</code> và <code>PROJECTA_API_SECRET_STORE_MASTER_KEY</code> do môi trường chủ sở hữu. Không đưa cho trình duyệt hoặc dán vào issue. Xem <a href="repo:.env.example">.env.example</a> cho tên biến, không dùng nó làm kho credential.</li><li><code>PROJECTA_LOCAL_SUGGESTION_MODEL</code> điều khiển gợi ý cục bộ tùy chọn; không cần cho luồng nhập và duyệt thủ công. Kiểm tra <a href="repo:apps/api/src/projecta_api/config.py">config.py</a> và tác động runtime trước khi đổi.</li></ul>
+<h2 id="errors">Các mã hay gặp cùng trạng thái khác nhau</h2>
+<table><thead><tr><th>Mã</th><th>Câu hỏi cần hỏi</th></tr></thead><tbody>
+<tr><td><code>PROJECT_SELECTION_REQUIRED</code></td><td>Catalog hoặc lựa chọn có đổi không? Mở lại dự án.</td></tr>
+<tr><td><code>NOTE_DRAFT_CONFLICT</code></td><td>Revision của bản nháp có mới hơn tab đang mở không?</td></tr>
+<tr><td><code>REVIEW_RECEIPT_STALE</code></td><td>Biên nhận định ghi trên source version, revision và vùng trích nào?</td></tr>
+<tr><td><code>MATERIALIZATION_NOT_AUTHORIZED</code></td><td>Đang ở nhánh manual receipt hay nhánh xác nhận Requirement?</td></tr>
+<tr><td><code>IDEMPOTENCY_KEY_REUSED</code></td><td>Có đổi payload nhưng vẫn gửi cùng key không?</td></tr>
+<tr><td><code>STALE_PROJECTION</code></td><td>Kết quả suy luận dựng từ revision nào?</td></tr>
+</tbody></table>
+<p><a href="repo:docs/architecture/error-taxonomy.md">Phân loại lỗi đầy đủ</a> giải thích kiểu phản hồi; <a href="use-limits.html#support">hướng dẫn báo lỗi</a> nêu thông tin nào an toàn để gửi.</p>

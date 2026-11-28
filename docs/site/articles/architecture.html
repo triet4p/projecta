@@ -1,0 +1,23 @@
+<h1>Ai sở hữu quyết định, dữ liệu và trạng thái?</h1>
+<p class="lede">Web và Desktop dùng cùng giao diện, nhưng không có quyền ghi thẳng vào kho tri thức. Lần theo quyền ghi của từng tầng trước khi sửa một luồng đi qua nhiều dịch vụ.</p>
+<h2 id="boundaries">Ranh giới khi chạy ứng dụng</h2>
+<figure><a href="diagrams/runtime-map.svg"><img src="diagrams/runtime-map.svg" width="360" height="312" alt="React gọi FastAPI; FastAPI ghi trạng thái vận hành và chuyển lệnh ngữ nghĩa sang Java; Java là đường ghi RDF vào Fuseki."></a><figcaption>Projecta 1.0.0 · đường gọi và quyền ghi. <a href="repo:apps/api/src/projecta_api/main.py">API</a> · <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/SemanticCoreApplication.java">Semantic Core</a>.</figcaption></figure>
+<h3>Giao diện không chọn quyền</h3>
+<p>React và vỏ Tauri hiển thị dữ liệu theo dự án đang chọn. Giá trị công khai là định danh gián tiếp (handle), không phải IRI của RDF hoặc định danh tin cậy do trình duyệt tự đặt. API nhận ngữ cảnh từ middleware của môi trường đang chạy. Khi danh mục thay đổi sau import/delete, phải làm mới lựa chọn thay vì đoán dự án mới.</p>
+<h3>API điều phối, Semantic Core thực thi hợp đồng ngữ nghĩa</h3>
+<p>FastAPI xử lý phiên, revision, thao tác với nháp, biên nhận và lệnh qua client có kiểu. Java/Jena dịch thao tác ngữ nghĩa thành kiểm tra SHACL và cập nhật RDF có điều kiện. Thay đổi nút tại React không thay đổi hợp đồng này; kiểm tra ở UI để hướng dẫn người dùng, kiểm tra tại tầng có thẩm quyền để bảo toàn dữ liệu.</p>
+<h2 id="ownership">Mỗi kho có câu hỏi riêng</h2>
+<div class="table"><table><thead><tr><th>Nếu cần biết…</th><th>Xem kho nào</th><th>Không được suy ra</th></tr></thead><tbody>
+<tr><td>Nội dung nào đã xác nhận? Từ nguồn nào?</td><td>Fuseki TDB2: các named graph theo dự án</td><td>Một ứng viên hoặc suy luận không phải điều đã duyệt.</td></tr>
+<tr><td>Ai đã đưa ra quyết định? Một lần chạy connector đang ở đâu?</td><td>PostgreSQL: biên nhận, lịch sử vận hành connector, thành viên/phiên ở chế độ tương ứng</td><td>Biên nhận tồn tại không thay kết quả đọc graph khi hai kho chưa đồng bộ.</td></tr>
+<tr><td>Bản nháp hay bản chỉnh sửa nào mới nhất?</td><td>SQLite: phiên bản vận hành cục bộ, gợi ý và cấu hình liên quan</td><td>Nháp không phải ghi chú đã commit; sửa nhãn không sửa nguyên văn nguồn.</td></tr>
+<tr><td>Các byte nguồn còn khớp nội dung đã nhập?</td><td>Thư mục evidence có địa chỉ theo nội dung</td><td>Mã băm xác minh nội dung, không cấp quyền đọc.</td></tr>
+</tbody></table></div>
+<h2 id="flows">Mở đúng luồng khi cần sửa</h2>
+<ul><li><a href="capture-flow.html">Từ vùng chọn đến yêu cầu đã xác nhận</a> — Note, Candidate, validation, quyết định và trích dẫn.</li>
+<li><a href="retrieval-flow.html">Từ câu hỏi đến trích dẫn</a> — intent, truy vấn giới hạn, kết quả suy luận và độ mới.</li>
+<li><a href="connector-flow.html">Từ lần đồng bộ đến nguồn nhập</a> — quyền, cursor, dữ liệu bằng chứng và retry.</li>
+<li><a href="portable-flow.html">Nhập hoặc xóa ở nhiều kho</a> — xem trước, khóa ghi, cập nhật danh mục và journal.</li>
+<li><a href="operations.html">Khởi động và chẩn đoán desktop</a> — Tauri sở hữu tiến trình nào và đọc tín hiệu nào.</li></ul>
+<h2 id="failure">Đặt câu hỏi theo triệu chứng</h2>
+<p>Không thấy ứng viên: bắt đầu ở dự án đang chọn, trạng thái gửi và kho nguồn. Có biên nhận nhưng Graph chưa đổi: lần theo nhánh xác nhận, không sửa UI để giấu trạng thái. Có cảnh báo suy luận cũ: đối chiếu revision của dữ liệu đã xác nhận, không xóa toàn bộ kho. Xem <a href="patterns.html">các bất biến cần giữ khi sửa</a>.</p>

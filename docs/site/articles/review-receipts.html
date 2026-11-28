@@ -1,0 +1,17 @@
+<h1>Ghi biên nhận không đồng nghĩa tạo tri thức</h1>
+<p class="lede">Đường duyệt một ứng viên có neo nguồn và đường xác nhận Requirement không phải hai bước liên tiếp của cùng một transaction. Projecta 1.0.0 cố ý giữ chúng tách biệt.</p>
+<h2 id="two-paths">Đọc đúng loại quyết định</h2>
+<p>Trong luồng Quick Note M2, API chuyển lệnh <code>confirmations</code> tới Semantic Core để ghi Requirement và provenance. <a href="repo:apps/api/src/projecta_api/routes.py#L2114-L2153">Route theo dự án</a> đọc bản chỉnh sửa trước khi chuyển lệnh. Nếu ứng viên là manual capture theo hợp đồng nguồn có neo, route từ chối với <code>MATERIALIZATION_NOT_AUTHORIZED</code>. Đây không phải lỗi PostgreSQL chưa đồng bộ Fuseki.</p>
+<p>Đối với ứng viên manual capture này, <a href="repo:apps/api/src/projecta_api/routes.py#L1127-L1223">approve_manual_candidate</a> dùng <code>manual-approvals</code>: kiểm tra quyền, validation, revision nguồn và digest của đoạn gốc, rồi gọi dịch vụ ghi biên nhận. Response chứa <code>receipt.decision = confirm</code> và <code>materializationState = blocked</code>. Dấu hiệu thành công của nhánh này là biên nhận được lưu; Graph không nhất thiết có một nút mới.</p>
+<h2 id="worked">Ba yêu cầu cần phân biệt</h2>
+<div class="table"><table><thead><tr><th>Yêu cầu</th><th>Trả về</th><th>Điều bất biến</th></tr></thead><tbody>
+<tr><td>Duyệt bằng revision nguồn cũ</td><td><code>409 REVIEW_RECEIPT_STALE</code></td><td>Không thêm biên nhận. Mở lại nguồn trước khi quyết định.</td></tr>
+<tr><td>Duyệt đúng nguồn và quyền</td><td><code>201</code>, biên nhận mới, materialize vẫn bị khóa</td><td>Không ghi asserted chỉ vì lưu được quyết định.</td></tr>
+<tr><td>Lặp yêu cầu giống hệt, cùng key</td><td><code>200</code>, <code>outcome = replayed</code></td><td>Digest biên nhận không đổi. Không thêm một quyết định thứ hai.</td></tr>
+</tbody></table></div>
+<p>Cả ba nhánh nằm trong <a href="repo:apps/api/tests/test_manual_capture_review.py#L303-L362">kiểm thử API dùng harness</a>. <a href="repo:apps/api/tests/test_review_receipts.py#L109-L135">Kiểm thử receipt riêng</a> bổ sung trường hợp dùng lại key cho nội dung khác. Không dùng mã 409 chung để suy ra lỗi giống nhau; đọc trường <code>code</code>.</p>
+<h2 id="immutability">Vì sao không cập nhật đè bản ghi?</h2>
+<p>Biên nhận đại diện cho ai đã quyết định, về phiên bản nguồn nào, và hành động gì. <a href="repo:apps/api/src/projecta_api/extraction/review_receipts.py">ReviewReceiptService</a> liên kết lịch sử bằng digest; tầng PostgreSQL kiểm tra tính chỉ-ghi-thêm trong <a href="repo:apps/api/tests/test_review_receipts_postgres_integration.py">kiểm thử tích hợp</a>. Nếu chỉ ghi hàng cuối cùng, sau một lần sửa người đọc sẽ không phân biệt được người ban đầu duyệt cái gì.</p>
+<p>Khi client mất phản hồi, tra lại trạng thái và dùng cơ chế replay của cùng thao tác. Không tạo bản ghi bù bằng SQL hay tự cập nhật Graph. Nếu muốn thay đổi quyền materialize, đó là thay đổi hợp đồng và thẩm quyền, không phải đơn giản mở nút ẩn.</p>
+<h2 id="reuse">Dùng lại khi có hai thẩm quyền khác nhau</h2>
+<p>Phù hợp khi hệ thống cần vừa kiểm toán quyết định, vừa giới hạn quyền tạo kết quả chính thức: ví dụ duyệt tài liệu nhưng chưa được phát hành. Giá là thêm lịch sử, khóa idempotency và trạng thái UI phải mô tả đúng. Với form nội bộ chỉ lưu một giá trị trong một kho và không cần kiểm toán, đừng tách hai đường chỉ để có thêm bảng. Nếu một sản phẩm thật sự cần hai thao tác ghi cam kết cùng nhau, tài liệu phải mô tả cơ chế đồng nhất của chính sản phẩm đó; không suy ra từ mẫu này.</p>

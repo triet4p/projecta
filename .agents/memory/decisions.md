@@ -1218,3 +1218,10 @@ opaque and cannot infer them from display labels.
 **Reason:** The observed packaged process tree has Tauri launch the PyInstaller bootloader, which directly launches the manager worker that publishes `managerPid`; checking job membership, exact parent, and exact image resolves this identity without weakening the already approved process-ownership boundary.
 **Consequences:** No arbitrary descendant or unrelated same-image process may establish ownership. This clarifies packaged identity only; it does not change manifest verification, trust-anchor, or manager-stop policy.
 
+## [2026-11-29] Publish the docs with a shared static reading shell
+
+**Decision:** Author static HTML article fragments and render them with one Python standard-library build step for GitHub Pages.
+**Alternatives considered:** Continue hand-copying full page shells; migrate the existing site to a docs framework.
+**Reason:** The previous full pages duplicated navigation and diverged on links and setup instructions. Fragments preserve static output and public page paths while sharing navigation, section search and link validation without a package-install step.
+**Consequences:** Edit `docs/site/articles/` and the shared shell, not generated `build/docs-site/`; GitHub Pages must build before uploading. Reader navigation and content work without JavaScript; section search uses local JavaScript.
+

@@ -1,0 +1,20 @@
+<h1>Cài đặt, nâng cấp và xử lý sự cố</h1>
+<p class="lede">Dùng triệu chứng để chọn bước tiếp theo, thay vì thử lại cả quy trình hoặc xóa dữ liệu ứng dụng.</p>
+<h2 id="install">Khi ứng dụng chưa mở được</h2>
+<div class="table"><table><thead><tr><th>Triệu chứng</th><th>Kiểm tra trước</th><th>Bước tiếp theo</th></tr></thead><tbody>
+<tr><td><code>PLATFORM_UNSUPPORTED</code></td><td>Phiên bản Windows và kiến trúc</td><td>Dùng Windows 10 22H2 hoặc Windows 11 24H2+ x64. Không có gói Desktop cho ARM64, macOS hoặc Linux.</td></tr>
+<tr><td>SmartScreen báo chưa xác minh</td><td>Đúng bộ cài tải từ Release 1.0.0?</td><td>Đối chiếu nguồn và mã băm công bố nếu có, làm theo chính sách IT. Chữ ký Ed25519 của gói cập nhật không thay chữ ký Authenticode.</td></tr>
+<tr><td>Thiếu WebView2 hoặc Visual C++</td><td>Lời nhắc của bộ cài</td><td>Chấp thuận trình cài chính thức nếu chính sách cho phép; nếu phải khởi động lại, làm theo lời nhắc trước khi mở lại.</td></tr>
+<tr><td><code>PORT_IN_USE</code></td><td>Ứng dụng đã mở chưa? Tiến trình nào giữ cổng?</td><td>Đóng phiên trùng hoặc nhờ kỹ sư kiểm tra. Không dừng một tiến trình chưa nhận diện và không đổi cổng tùy ý.</td></tr>
+</tbody></table></div>
+<h2 id="workspace">Khi đang làm việc</h2>
+<ul>
+<li><code>PROJECT_SELECTION_REQUIRED</code>: dùng <strong>Change project</strong> và mở lại dự án. Nếu vừa nhập hoặc xóa dự án, danh mục đã thay đổi.</li>
+<li><code>NOTE_DRAFT_CONFLICT</code>: tải bản đang lưu, đối chiếu trước khi lưu lại. Xem <a href="compose.html#conflict">cách giữ phần chỉnh sửa của bạn</a>.</li>
+<li>AI không đề xuất hoặc gọi model lỗi: tiếp tục thủ công. <code>abstained</code> không phải một mục được chấp nhận và không cần thử lại để dùng app.</li>
+</ul>
+<h2 id="upgrade">Nâng cấp trên cùng máy không giống chuyển máy</h2>
+<p>Trên cùng tài khoản Windows, chương trình nằm dưới <code>%LOCALAPPDATA%&#92;Programs&#92;Projecta</code>, dữ liệu dưới <code>%LOCALAPPDATA%&#92;Projecta</code>. Quy trình nâng cấp 0.7.1 → 1.0.0 giữ dữ liệu và khóa người dùng. Gỡ phần mềm thông thường không tự xóa thư mục dữ liệu. Sao lưu trước thay đổi quan trọng.</p>
+<p>Đổi máy hoặc đổi tài khoản Windows thì dùng <a href="transfer.html">gói xuất/nhập dự án</a>. Không chép riêng <code>launcher.dpapi</code> rồi giả định máy khác đọc được.</p>
+<h2 id="support">Khi cần báo lỗi</h2>
+<p>Mở <strong>Diagnostics</strong> nếu vào được, ghi lại bản Projecta, phiên bản/kiến trúc Windows, thao tác cuối, mã lỗi và <code>requestId</code> nếu có. <a href="https://github.com/triet4p/projecta/issues">Gửi issue</a> với dữ liệu mẫu hoặc đã che; không công khai biên bản, thông tin khách hàng, tệp xuất hay credential. Chưa có công bố yêu cầu RAM/đĩa đã đo trên máy sạch; không dùng cấu hình của một máy dev để suy ra mức tối thiểu.</p>

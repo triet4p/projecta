@@ -1,0 +1,21 @@
+<h1>Ranh giới dữ liệu RDF và kiểm tra SHACL</h1>
+<p class="lede">Bắt đầu từ câu hỏi «điều gì đã được xác nhận?». Câu trả lời không thể là mọi thứ từng xuất hiện trong dữ liệu của dự án.</p>
+<h2 id="named-graphs">Năm đồ thị, năm vai trò khi đọc</h2>
+<div class="table"><table><thead><tr><th>Đồ thị</th><th>Ý nghĩa và lưu ý khi truy xuất</th></tr></thead><tbody>
+<tr><th><code>/sources</code></th><td>Ghi chú, đầu mục và nguồn; đọc để thấy nguyên văn.</td></tr>
+<tr><th><code>/candidates</code></th><td>Đề xuất và trạng thái duyệt; không trộn vào truy vấn hiện trạng đã chốt.</td></tr>
+<tr><th><code>/asserted</code></th><td>Tri thức được tạo qua đường có thẩm quyền; yêu cầu cũ có thể đã được thay thế.</td></tr>
+<tr><th><code>/inferred</code></th><td>Dữ liệu dẫn xuất theo quy tắc. Đọc kèm nguồn và <a href="inference-revisions.html">revision</a>.</td></tr>
+<tr><th><code>/provenance</code></th><td>Liên hệ giữa dữ kiện, nguồn và hoạt động xử lý; theo vết thay vì nhân bản ghi chú như nhãn mới.</td></tr>
+</tbody></table></div>
+<p><a href="repo:docs/ontology/named-graph-contract.md">Hợp đồng named graph</a> ghi chi tiết miền và cách tách theo dự án. Đồ thị là ranh giới cho câu truy vấn; nó không tự thay kiểm tra quyền của API/Java.</p>
+<h2 id="example">Một triple là dữ kiện; ngày hiệu lực là ngữ cảnh</h2>
+<p>Ví dụ một Requirement xuất hiện trong <code>/asserted</code>. Quan hệ về nguồn và thời hạn không được diễn đạt bằng cách đổi lời gốc. Projecta dùng đại diện <code>rdf:Statement</code> ở provenance để kèm metadata cho assertion trong các đường cần giữ lịch sử. Nếu triple và đại diện của nó lệch nhau, truy vấn hiện trạng và truy vấn lịch sử có thể kể hai câu chuyện khác nhau.</p>
+<p>Đổi mô hình chỉ vì RDF-star viết ngắn hơn sẽ đụng khả năng kiểm tra SHACL và tương thích truy vấn. Xem <a href="repo:docs/ontology/assertion-representation-benchmark.md">so sánh các lựa chọn</a> và <a href="repo:ontology/shapes/temporal-shapes.ttl">shape kiểm tra thời gian và quan hệ</a>.</p>
+<h2 id="change">Trước khi thêm một lớp hoặc quan hệ</h2>
+<ol>
+<li>Viết câu hỏi nghiệp vụ mà từ vựng hiện có không trả lời được. Kiểm tra có thể dùng lại lớp hoặc quan hệ hiện hành trước khi thêm.</li>
+<li>Chỉ rõ entity được tạo ở đồ thị nào, ai được phép ghi và validation nào phải từ chối đặt sai chỗ. Ví dụ test âm phải phân biệt một Candidate hợp lệ ở <code>/candidates</code> với cùng Candidate bị ghi nhầm sang <code>/asserted</code>.</li>
+<li>Lần theo truy vấn, projection và fixture bị ảnh hưởng. Đọc <a href="repo:ontology/shapes/isolation-shapes.ttl">SHACL isolation</a>, <a href="repo:ontology/rules/m4-rules.ttl">M4 rules</a> và yêu cầu phê duyệt trong <a href="repo:AGENTS.md">quy tắc repo</a>. Không đổi schema dựa vào riêng giao diện.</li>
+</ol>
+<p>Đọc <a href="capture-flow.html">luồng capture</a> nếu cần biết chính xác khi nào có dữ liệu trong mỗi đồ thị. Dùng <a href="reference.html#contract">OpenAPI</a> nếu chỉ đang viết client; không lộ tên nội bộ của đồ thị ra client.</p>
