@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mẫu thiết kế &amp; Quyết định cần bảo toàn (Kỹ thuật) — Projecta</title>
+  <meta name="description" content="Các bất biến kiến trúc trong Projecta: cổng SHACL fail-closed, 5 named graphs + rdf:Statement, TextAnchor code-point, tay cầm mờ, ranh giới Tauri một cửa sổ và evidence-first." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở danh mục trang" aria-controls="siteSidebar">Menu</button>
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>Projecta Docs</span>
+      </a>
+      <span class="version-meta">v1.0.0</span>
+    </div>
+    <nav class="topbar-nav" aria-label="Lộ trình đọc">
+      <a href="./use.html">Sử dụng</a>
+      <a href="./build.html" class="active" aria-current="page">Kỹ thuật</a>
+      <a href="./reference.html" class="topbar-ref">Tham chiếu</a>
+    </nav>
+    <div class="topbar-actions">
+      <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-label">Tìm nhanh...</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button id="themeToggle" class="theme-btn" type="button">Sáng</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
+      <div class="sidebar-group">
+        <div class="sidebar-label">Lộ trình Kỹ thuật</div>
+        <a href="./build.html">Dựng &amp; Kiểm chứng</a>
+        <a href="./build-change.html">Thay đổi hành vi đầu tiên</a>
+        <a href="./architecture.html">Kiến trúc &amp; Luồng xử lý</a>
+        <a href="./patterns.html" class="active" aria-current="page">Mẫu thiết kế &amp; Quyết định</a>
+        <a href="./operations.html">Vận hành &amp; Đóng gói</a>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Chuyển hướng</div>
+        <a href="./index.html">← Trang chủ</a>
+        <a href="./use.html">Sang lộ trình Sử dụng →</a>
+        <a href="./reference.html">Tham chiếu API &amp; Ontology</a>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content">
+      <div class="breadcrumb"><a href="./index.html">Trang chủ</a> / <a href="./build.html">Kỹ thuật</a> / Mẫu thiết kế &amp; Quyết định</div>
+      <h1>Mẫu thiết kế &amp; Quyết định cần bảo toàn</h1>
+      <p class="lead">
+        Mỗi bất biến bên dưới chặn một dạng lỗi cụ thể đã được ghi nhận trong lịch sử thiết kế tại <a href="https://github.com/triet4p/projecta/blob/main/.agents/memory/decisions.md" target="_blank" rel="noopener"><code>.agents/memory/decisions.md</code></a>. Khi mở rộng hệ thống, cần giữ nguyên các ranh giới thực thi này trừ khi có quyết định kiến trúc mới.
+      </p>
+
+      <h2 id="shacl-boundary">Cổng ngữ nghĩa fail-closed (Python API + Java Semantic Core)</h2>
+      <p>
+        <strong>Lỗi bị chặn:</strong> Nếu cho Python FastAPI phát hành SPARQL Update trực tiếp xuống Fuseki, chỉ một lỗi nhỏ ở tầng điều phối hoặc dữ liệu trích xuất lỗi có thể ghi lọt ứng viên chưa duyệt vào <code>/asserted</code> hoặc làm rò rỉ dữ liệu giữa các dự án.
+      </p>
+      <ul>
+        <li><strong>Bất biến:</strong> <code>services/semantic-core</code> (Java 21 / Javalin / Jena 6.2.0) là cổng ghi RDF duy nhất. Mọi mutation đi qua kiểm tra SHACL fail-closed theo đúng phiên bản ontology (<code>0.1.0</code>–<code>0.4.0</code>) trước khi gửi SPARQL Update có điều kiện xuống TDB2.</li>
+        <li><strong>Nơi thực thi &amp; kiểm chứng:</strong> <code>SemanticCoreApplication.java</code>, <code>RemoteCandidateValidationService.java</code>, <code>QuickNoteCaptureService.java</code>; bài test <code>CandidateValidationServiceTest.java</code> và <code>apps/api/tests/test_m2_e2e.py</code>.</li>
+        <li><strong>Chi phí &amp; điều kiện xem xét lại:</strong> Phải duy trì thêm một dịch vụ JVM. Chỉ hợp nhất khi runtime Python có thể chạy cùng SHACL engine, TDB2 writer và luật suy luận M4 tương đương (quyết định <code>2026-07-29</code>).</li>
+      </ul>
+
+      <h2 id="named-graphs-reification">Cô lập 5 Named Graphs &amp; Provenance bằng rdf:Statement</h2>
+      <p>
+        <strong>Lỗi bị chặn:</strong> Trộn ghi chú thô, đề xuất AI và sự thật đã chốt trong cùng một đồ thị khiến câu truy vấn trả về tin đồn chưa duyệt; đồng thời dùng RDF-star (<code>&lt;&lt; s p o &gt;&gt;</code>) không tương thích SHACL target gốc, còn Assertion Node trung gian lại làm gãy các truy vấn v0.1.
+      </p>
+      <ul>
+        <li><strong>Bất biến:</strong> Mỗi project có đúng 5 named graphs do <code>GraphIriRouter.java</code> định tuyến (<code>/sources/</code>, <code>/candidates/</code>, <code>/asserted/</code>, <code>/inferred/</code>, <code>/provenance/</code>). Metadata thời gian và duyệt (<code>validFrom</code>, <code>validTo</code>, <code>prov:wasAssociatedWith</code>) gắn vào thực thể <code>rdf:Statement</code> nằm trong <code>/provenance/</code> thay vì làm xáo trộn triple gốc ở <code>/asserted/</code>.</li>
+        <li><strong>Nơi thực thi &amp; kiểm chứng:</strong> <code>ontology/shapes/isolation-shapes.ttl</code>, <code>temporal-shapes.ttl</code> (<code>ReificationConsistencyShape</code> phát hiện trôi giữa triple gốc và bản reified), <code>SemanticCoreApplication</code> và script kiểm tra CI <code>scripts/validate_ontology.py</code>.</li>
+        <li><strong>Chi phí &amp; điều kiện xem xét lại:</strong> Triple xuất hiện ở cả <code>/asserted/</code> và <code>rdf:object</code> trong <code>/provenance/</code>. Xem xét lại RDF-star khi chuẩn W3C và SHACL quoted-triple ổn định đồng bộ trên Apache Jena (quyết định <code>2026-07-28</code>).</li>
+      </ul>
+
+      <h2 id="text-anchor">Tọa độ TextAnchor theo Unicode code-point (text-anchor.v1)</h2>
+      <p>
+        <strong>Lỗi bị chặn:</strong> JavaScript đếm chuỗi theo UTF-16 code units (emoji như <code>🚀</code> dài 2 đơn vị), Python đếm theo Unicode code-point, còn Windows gửi xuống dòng <code>CRLF</code> (2 ký tự) thay vì <code>LF</code>. Nếu gửi thẳng offset thô của trình duyệt lên server, trích dẫn tiếng Việt có dấu kết hợp hoặc emoji sẽ bị lệch vị trí.
+      </p>
+      <ul>
+        <li><strong>Bất biến:</strong> Chuẩn hóa <code>\r\n</code> / <code>\r</code> thành <code>\n</code> trước khi tính toán. Tọa độ chính (<code>startOffset</code>, <code>endOffset</code>) luôn là zero-based half-open Unicode code-point trên chuỗi chuẩn hóa, đồng thời <code>TextAnchor</code> lưu kèm <code>quoteDigest</code> (SHA-256) và từ chối fail-closed (<code>AMBIGUOUS_REPEATED_QUOTE</code>, <code>EXACT_QUOTE_MISMATCH</code>, <code>SOURCE_STALE</code>) nếu bị lệch.</li>
+        <li><strong>Nơi thực thi &amp; kiểm chứng:</strong> <code>apps/web/src/workflows.ts</code> (<code>utf16OffsetToCodePoint</code>, <code>selectedTypedSegment</code>), <code>apps/api/src/projecta_api/extraction/text_anchor.py</code> (<code>resolve_text_anchor</code>, <code>verify_text_anchor</code>); test <code>apps/web/src/workflows.test.ts</code> và <code>apps/api/tests/test_text_anchor.py</code>.</li>
+      </ul>
+
+      <h2 id="opaque-handles-context">Tay cầm mờ gắn revision &amp; Ngữ cảnh do server sở hữu</h2>
+      <p>
+        <strong>Lỗi bị chặn:</strong> Nếu trình duyệt gửi trực tiếp <code>projectId</code>, RDF IRI hay header tin cậy lên API, một trang web lạ hoặc tab cũ có thể làm rò dữ liệu giữa các dự án hoặc ghi nhầm vào dự án cũ sau khi người dùng đã chuyển dự án.
+      </p>
+      <ul>
+        <li><strong>Bất biến:</strong> Browser chỉ nhận và gửi các tay cầm mờ (<code>project-h-…</code>, <code>note-h-…</code>, <code>candidate-h-…</code>, <code>node-h-…</code>) gắn với <code>catalogRevision</code> / <code>selectionRevision</code>. Middleware phía server (<code>context.py</code>) xóa mọi header chọn dự án do client tự gửi; ở chế độ local loopback, <code>LoopbackBoundaryMiddleware</code> (<code>loopback_boundary.py</code>) từ chối <code>Host</code> không phải loopback hoặc <code>Origin</code> lạ bằng <code>403 LOOPBACK_BOUNDARY_REJECTED</code>.</li>
+        <li><strong>Nơi thực thi &amp; kiểm chứng:</strong> <code>apps/api/src/projecta_api/context.py</code>, <code>project_workspace.py</code>, <code>services/semantic-core/.../OpaqueIds.java</code>; test <code>test_loopback_boundary.py</code> và <code>test_project_workspace.py</code>.</li>
+      </ul>
+
+      <h2 id="tauri-and-journal-forward">Tauri một cửa sổ &amp; Đột biến danh mục sống / Xóa tiến tới</h2>
+      <p>
+        <strong>Lỗi bị chặn:</strong> Mở WebView có quyền IPC rộng khiến nội dung web có nguy cơ gọi lệnh hệ thống; khởi động lại toàn bộ 4 service khi import/delete gây lỗi <code>503</code> trên trình duyệt; và hứa hẹn "rollback" giữa 5 kho lưu trữ khác loại (Fuseki, PostgreSQL, SQLite, Evidence, Registry) dễ tạo trạng thái nửa vời khi mất điện.
+      </p>
+      <ul>
+        <li><strong>Bất biến Desktop:</strong> <code>apps/desktop</code> cấu hình <code>withGlobalTauri: false</code>, capability rỗng, chặn mọi cửa sổ phụ và chỉ cho phép điều hướng giữa <code>projecta-bootstrap://localhost/</code> với origin loopback sở hữu. Child process <code>ProjectaLocal.exe</code> bị ràng buộc trong Win32 Job Object <code>KILL_ON_JOB_CLOSE</code> và xác thực danh tính bằng <code>runtimeId</code> + <code>managerPid</code> (<code>lifecycle.rs</code>, <code>lib.rs</code>).</li>
+        <li><strong>Bất biến Import/Delete:</strong> Nhập (<code>portable_import.py</code>) và xóa (<code>project_deletion.py</code>) chạy trong <code>maintenance_epoch</code> của <code>ProjectWriteFence</code>, làm mới danh mục trực tiếp trong API (<code>restartRequired: false</code>). Riêng xóa dự án: mọi kiểm tra từ chối chạy <em>trước</em> khi ghi <code>data/deletion/journal.json</code>; một khi journal đã ghi, khởi động lại sẽ hoàn tất xóa tiến tới (<em>forward completion</em>), không tạo bản sao lưu ngầm và không hứa hoàn tác (quyết định <code>2026-10-08</code>).</li>
+      </ul>
+
+      <h2 id="evidence-first-single-attempt">Evidence-first authoring &amp; Quy tắc 1 lần thử cho AI</h2>
+      <p>
+        <strong>Lỗi bị chặn:</strong> Đánh giá thực nghiệm <code>dense-hard v4</code> ở Sprint 12 ghi nhận trích xuất tự động toàn tài liệu chỉ đạt tỷ lệ giữ nguyên <code>0.0417</code> (1/24) kèm 8 assertion không an toàn, gây gánh nặng sửa lỗi cho con người; còn việc tự động retry ngầm khi gọi LLM làm che giấu lỗi cấu hình hoặc phát sinh chi phí trùng lặp.
+      </p>
+      <ul>
+        <li><strong>Bất biến:</strong> Con người chủ động nhập hoặc đánh dấu đoạn nguồn trước; AI chỉ là gợi ý tùy chọn, giới hạn phạm vi (<code>PROJECTA_LLM_*</code> hoặc Ollama loopback <code>127.0.0.1:11434</code> — tắt hoàn toàn trong production). Luồng tương tác chạy chế độ <code>interactive-single-attempt</code> (<code>maxAttempts=1</code>): lỗi mạng, timeout hoặc sai schema trả về <code>application/problem+json</code> kèm <code>X-Request-Id</code> để người dùng chủ động bấm thử lại hoặc nhập tay (quyết định <code>2026-08-31</code> &amp; <code>2026-09-28</code>).</li>
+        <li><strong>Nơi thực thi &amp; kiểm chứng:</strong> <code>apps/api/src/projecta_api/extraction/local_suggestions.py</code>, <code>apps/api/tests/test_local_suggestions.py</code>, <code>apps/api/tests/test_llm_resilience.py</code>.</li>
+      </ul>
+
+      <nav class="page-nav" aria-label="Điều hướng tiếp theo">
+        <a class="page-nav-link" href="./architecture.html">
+          <span>Trước đó</span>
+          <strong>← Kiến trúc &amp; Luồng xử lý</strong>
+        </a>
+        <a class="page-nav-link" href="./operations.html">
+          <span>Tiếp theo</span>
+          <strong>Vận hành &amp; Đóng gói →</strong>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc" aria-label="Trong trang này">
+      <div class="toc-title">Trong trang này</div>
+      <ul id="tocList"></ul>
+    </aside>
+  </div>
+
+  <div id="searchModal" class="search-modal" hidden role="dialog" aria-modal="true" aria-label="Tìm kiếm tài liệu">
+    <div class="search-dialog">
+      <div class="search-dialog-head">
+        <input id="globalSearchInput" type="search" placeholder="Tìm hướng dẫn, lỗi, API (/v1/...), thuật ngữ..." />
+        <button id="closeSearchBtn" type="button" class="theme-btn">Esc</button>
+      </div>
+      <div id="globalSearchResults" class="search-results"></div>
+    </div>
+  </div>
+
+  <script src="./assets/search-index.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

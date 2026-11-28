@@ -1,4 +1,4 @@
-/* Projecta Documentation Interactive Runtime (zero dependencies, relative-path safe for GitHub Pages) */
+/* Projecta Documentation Interactive Runtime (zero external dependencies) */
 
 (function () {
   const THEME_KEY = "projecta-docs-theme";
@@ -17,7 +17,8 @@
     document.documentElement.setAttribute("data-theme", theme);
     const btn = document.getElementById("themeToggle");
     if (btn) {
-      btn.textContent = theme === "dark" ? "🌙 Tối" : "☀ Sáng";
+      btn.textContent = theme === "dark" ? "Tối" : "Sáng";
+      btn.setAttribute("aria-label", theme === "dark" ? "Chuyển sang nền sáng" : "Chuyển sang nền tối");
       btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
     }
   }
@@ -39,9 +40,9 @@
       });
     }
 
-    // Mobile sidebar drawer with accessible state & Escape handling
+    // Mobile sidebar drawer with focus trap and Escape handling
     const menuBtn = document.getElementById("menuToggle");
-    const sidebar = document.querySelector(".sidebar");
+    const sidebar = document.getElementById("siteSidebar");
     function setDrawer(open) {
       if (!sidebar || !menuBtn) return;
       sidebar.classList.toggle("open", open);
@@ -76,11 +77,11 @@
       });
     }
 
-    // Build On-This-Page TOC (H2 only; never displace first task step on narrow viewports)
+    // In-page TOC (H2 only; never displaces Step 1 on narrow screens)
     const tocList = document.getElementById("tocList");
     const content = document.querySelector(".content");
     if (tocList && content) {
-      const headings = Array.from(content.querySelectorAll("h2[id]"));
+      const headings = Array.from(content.querySelectorAll("h2[id]")).slice(0, 12);
       headings.forEach((h) => {
         const li = document.createElement("li");
         const a = document.createElement("a");
@@ -90,14 +91,13 @@
         tocList.appendChild(li);
       });
 
-      // Narrow-screen disclosure for long pages only; place after first section so it never displaces Step 1
       const firstH2 = headings[0];
       const secondH2 = headings[1];
-      if (headings.length >= 5 && secondH2 && !content.querySelector(".mobile-toc")) {
+      if (headings.length >= 4 && secondH2 && !content.querySelector(".mobile-toc")) {
         const details = document.createElement("details");
         details.className = "mobile-toc";
         const summary = document.createElement("summary");
-        summary.textContent = `Trong trang này · ${headings.length} mục`;
+        summary.textContent = `Trong trang này (${headings.length} mục)`;
         const ul = document.createElement("ul");
         headings.forEach((h) => {
           const li = document.createElement("li");
@@ -144,13 +144,13 @@
               }
             });
           },
-          { rootMargin: "-70px 0px -70% 0px", threshold: 0.01 }
+          { rootMargin: "-72px 0px -70% 0px", threshold: 0.01 }
         );
         headings.forEach((h) => obs.observe(h));
       }
     }
 
-    // Accessible Tabs with URL state (?surface=<id>) and keyboard navigation
+    // Accessible Tabs with URL state (?surface=...) and Arrow/Home/End navigation
     const tabGroups = Array.from(document.querySelectorAll("[data-tabs]"));
     tabGroups.forEach((group) => {
       const paramName = group.getAttribute("data-tab-param") || "tab";
@@ -211,6 +211,7 @@
     const searchInput = document.getElementById("globalSearchInput");
     const searchResults = document.getElementById("globalSearchResults");
     const openSearchBtn = document.getElementById("openSearchBtn");
+    const closeSearchBtn = document.getElementById("closeSearchBtn");
 
     function renderSearch(query) {
       if (!searchResults) return;
@@ -224,8 +225,8 @@
                 item.meta.toLowerCase().includes(q) ||
                 item.keywords.toLowerCase().includes(q)
             )
-            .slice(0, 40)
-        : items.slice(0, 18);
+            .slice(0, 25)
+        : items.slice(0, 12);
 
       searchResults.innerHTML = "";
       if (!filtered.length) {
@@ -265,6 +266,7 @@
     }
 
     if (openSearchBtn) openSearchBtn.addEventListener("click", openSearch);
+    if (closeSearchBtn) closeSearchBtn.addEventListener("click", closeSearch);
     if (modal) {
       modal.addEventListener("click", (e) => {
         if (e.target === modal) closeSearch();
@@ -286,81 +288,30 @@
       }
     });
 
-    // Local filter bars on api.html and modules.html
-    const filterInput = document.getElementById("catalogFilterInput");
-    const filterKind = document.getElementById("catalogFilterKind");
-    const filterLayer = document.getElementById("catalogFilterLayer");
-    const filterCount = document.getElementById("catalogFilterCount");
-
-    function applyCatalogFilter() {
-      const cards = Array.from(document.querySelectorAll("[data-filterable]"));
-      if (!cards.length) return;
+    // Reference table row filtering
+    const filterInput = document.getElementById("refFilterInput");
+    const filterLayer = document.getElementById("refFilterGroup");
+    const filterCount = document.getElementById("refFilterCount");
+    function applyRefFilter() {
+      const rows = Array.from(document.querySelectorAll("[data-ref-row]"));
+      if (!rows.length) return;
       const q = (filterInput ? filterInput.value : "").trim().toLowerCase();
-      const kind = filterKind ? filterKind.value : "all";
-      const layer = filterLayer ? filterLayer.value : "all";
+      const grp = filterLayer ? filterLayer.value : "all";
       let visible = 0;
-
-      cards.forEach((el) => {
-        const hay = (el.getAttribute("data-search") || el.textContent || "").toLowerCase();
-        const elKind = el.getAttribute("data-kind") || "";
-        const elLayer = el.getAttribute("data-layer") || "";
-        const okQ = !q || hay.includes(q);
-        const okK = kind === "all" || elKind === kind;
-        const okL = layer === "all" || elLayer === layer;
-        const show = okQ && okK && okL;
-        el.style.display = show ? "" : "none";
+      rows.forEach((row) => {
+        const hay = (row.getAttribute("data-search") || row.textContent || "").toLowerCase();
+        const rowGrp = row.getAttribute("data-group") || "";
+        const show = (!q || hay.includes(q)) && (grp === "all" || rowGrp === grp);
+        row.hidden = !show;
+        row.style.display = show ? "" : "none";
         if (show) visible += 1;
       });
       if (filterCount) {
-        filterCount.textContent = `Hiển thị ${visible} / ${cards.length} mục`;
+        filterCount.textContent = `Hiển thị ${visible} / ${rows.length} mục`;
       }
     }
-
-    if (filterInput) filterInput.addEventListener("input", applyCatalogFilter);
-    if (filterKind) filterKind.addEventListener("change", applyCatalogFilter);
-    if (filterLayer) filterLayer.addEventListener("change", applyCatalogFilter);
-    applyCatalogFilter();
-
-    // Guided Story Tours
-    const tourButtons = Array.from(document.querySelectorAll("[data-tour-btn]"));
-    const tourDetail = document.getElementById("tourDetail");
-    const TOURS = window.PROJECTA_TOURS || {};
-
-    tourButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-tour-btn");
-        const already = btn.classList.contains("active");
-        tourButtons.forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".highlight-item").forEach((el) => {
-          el.classList.remove("highlight-item");
-        });
-        if (already) {
-          if (tourDetail) tourDetail.innerHTML = "";
-          return;
-        }
-        btn.classList.add("active");
-        const tour = TOURS[id];
-        if (!tour) return;
-        if (tourDetail) {
-          const stepsHtml = tour.steps
-            .map(
-              (s, i) =>
-                `<li><strong>Bước ${i + 1}:</strong> <a href="${s.href}">${s.label}</a> — ${s.note}</li>`
-            )
-            .join("");
-          tourDetail.innerHTML = `<p style="margin:6px 0 8px;">${tour.summary}</p><ol style="margin:0;padding-left:20px;">${stepsHtml}</ol>`;
-        }
-        (tour.ids || []).forEach((domId) => {
-          const target = document.getElementById(domId);
-          if (target) target.classList.add("highlight-item");
-        });
-      });
-    });
-
-    // Highlight anchor target on load
-    if (window.location.hash) {
-      const target = document.getElementById(window.location.hash.slice(1));
-      if (target) target.classList.add("highlight-item");
-    }
+    if (filterInput) filterInput.addEventListener("input", applyRefFilter);
+    if (filterLayer) filterLayer.addEventListener("change", applyRefFilter);
+    applyRefFilter();
   });
 })();

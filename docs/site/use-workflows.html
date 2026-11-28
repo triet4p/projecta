@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quy trình hằng ngày (Sử dụng) — Projecta</title>
+  <meta name="description" content="Hướng dẫn chi tiết 5 quy trình hằng ngày trong Projecta: Note Composer và Assisted import, Review Queue, Graph và Q&A, Connections, và chuyển/xóa dự án." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở danh mục trang" aria-controls="siteSidebar">Menu</button>
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>Projecta Docs</span>
+      </a>
+      <span class="version-meta">v1.0.0</span>
+    </div>
+    <nav class="topbar-nav" aria-label="Lộ trình đọc">
+      <a href="./use.html" class="active" aria-current="page">Sử dụng</a>
+      <a href="./build.html">Kỹ thuật</a>
+      <a href="./reference.html" class="topbar-ref">Tham chiếu</a>
+    </nav>
+    <div class="topbar-actions">
+      <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-label">Tìm nhanh...</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button id="themeToggle" class="theme-btn" type="button">Sáng</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
+      <div class="sidebar-group">
+        <div class="sidebar-label">Lộ trình Sử dụng</div>
+        <a href="./use.html">Bắt đầu &amp; Tác vụ đầu tiên</a>
+        <a href="./use-workflows.html" class="active" aria-current="page">Quy trình hằng ngày</a>
+        <a href="./use-limits.html">Giới hạn, Sự cố &amp; Nâng cấp</a>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Chuyển hướng</div>
+        <a href="./index.html">← Trang chủ</a>
+        <a href="./build.html">Sang lộ trình Kỹ thuật →</a>
+        <a href="./reference.html">Tham chiếu API &amp; Ontology</a>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content">
+      <div class="breadcrumb"><a href="./index.html">Trang chủ</a> / <a href="./use.html">Sử dụng</a> / Quy trình hằng ngày</div>
+      <h1>Quy trình hằng ngày trong Projecta</h1>
+      <p class="lead">
+        Sau tác vụ đầu tiên, đây là 5 quy trình hoàn chỉnh từ lúc nhập ghi chú họp, duyệt và nối quan hệ, tra cứu đồ thị có bằng chứng, đồng bộ nguồn ngoài, tới chuyển hoặc xóa dự án an toàn.
+      </p>
+
+      <figure class="figure">
+        <div class="figure-frame">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 220" role="img" aria-labelledby="life-title life-desc">
+            <title id="life-title">Vòng đời tri thức trong Projecta từ ghi chú nguồn đến suy luận</title>
+            <desc id="life-desc">Ghi chú gốc đi vào đồ thị /sources và tạo ứng viên ở /candidates. Con người kiểm tra tại Review Queue: nếu xác nhận sẽ lưu biên nhận bất biến và đưa vào /asserted (từ đó suy luận M4 ra /inferred); nếu từ chối hoặc tạm hoãn sẽ lưu lý do vào /provenance mà không ghi vào /asserted.</desc>
+            <defs>
+              <marker id="life-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+              </marker>
+            </defs>
+            <style>
+              .box { fill: var(--bg-subtle); stroke: var(--border-strong); stroke-width: 1.5; rx: 6; }
+              .box-accent { fill: var(--bg); stroke: var(--accent); stroke-width: 2; rx: 6; }
+              .title { font-family: var(--font-sans); font-size: 14px; font-weight: 700; fill: var(--text); }
+              .sub { font-family: var(--font-sans); font-size: 13px; fill: var(--text-muted); }
+              .edge { stroke: var(--text-muted); stroke-width: 1.6; fill: none; marker-end: url(#life-arrow); }
+              .elabel { font-family: var(--font-sans); font-size: 12.5px; fill: var(--text-muted); }
+            </style>
+            <rect class="box" x="8" y="20" width="128" height="72" />
+            <text class="title" x="72" y="48" text-anchor="middle">1. Source</text>
+            <text class="sub" x="72" y="70" text-anchor="middle">Ghi chú nguyên văn</text>
+            <rect class="box" x="180" y="20" width="132" height="72" />
+            <text class="title" x="246" y="48" text-anchor="middle">2. Candidate</text>
+            <text class="sub" x="246" y="70" text-anchor="middle">Ứng viên chờ duyệt</text>
+            <rect class="box-accent" x="356" y="20" width="144" height="72" />
+            <text class="title" x="428" y="48" text-anchor="middle">3. Review Queue</text>
+            <text class="sub" x="428" y="70" text-anchor="middle">Validate &amp; Duyệt</text>
+            <rect class="box-accent" x="546" y="20" width="146" height="72" />
+            <text class="title" x="619" y="48" text-anchor="middle">4. Asserted</text>
+            <text class="sub" x="619" y="70" text-anchor="middle">Tri thức chính thức</text>
+            <rect class="box" x="356" y="134" width="144" height="70" />
+            <text class="title" x="428" y="162" text-anchor="middle">Provenance</text>
+            <text class="sub" x="428" y="184" text-anchor="middle">Lý do từ chối / hoãn</text>
+            <rect class="box" x="546" y="134" width="146" height="70" />
+            <text class="title" x="619" y="162" text-anchor="middle">Inferred (M4)</text>
+            <text class="sub" x="619" y="184" text-anchor="middle">Suy luận dẫn xuất</text>
+            <path class="edge" d="M 136 56 L 178 56" />
+            <path class="edge" d="M 312 56 L 354 56" />
+            <path class="edge" d="M 500 56 L 544 56" />
+            <text class="elabel" x="522" y="44" text-anchor="middle">OK</text>
+            <path class="edge" d="M 428 92 L 428 132" />
+            <text class="elabel" x="464" y="116" text-anchor="middle">Reject</text>
+            <path class="edge" d="M 619 92 L 619 132" />
+            <text class="elabel" x="652" y="116" text-anchor="middle">Rebuild</text>
+          </svg>
+        </div>
+        <figcaption>
+          Vòng đời tách bạch dữ liệu nguồn, đề xuất và sự thật trong mỗi dự án. Nguồn: <a href="./diagrams/use-lifecycle.mmd">use-lifecycle.mmd</a>.
+        </figcaption>
+      </figure>
+
+      <h2 id="note-composer">Soạn cấu trúc &amp; Nhập hỗ trợ (Note Composer &amp; Assisted import)</h2>
+      <p>
+        <strong>Khi nào dùng:</strong> Sau cuộc họp hoặc khi tổng hợp nhiều đầu mục (<code>requirement</code>, <code>decision</code>, <code>question</code>, <code>task</code>, <code>risk</code>...) từ một biên bản dài. Nếu chỉ muốn neo một đoạn trích dẫn nguyên văn từ văn bản sẵn có, hãy dùng <a href="./use.html#first-task">Capture exact spans</a>.
+      </p>
+      <ol>
+        <li><strong>Chọn chế độ trong Notes:</strong> Mở <strong>Note Composer</strong> để thêm từng mục có loại riêng và tiêu đề; hoặc dán văn bản thô vào <strong>Assisted import</strong> và bấm <strong>Propose items</strong> (chỉ hoạt động khi cấu hình LLM hợp lệ ở <strong>Settings</strong>).</li>
+        <li><strong>Kiểm tra đề xuất hoặc xử lý abstention:</strong> Đề xuất từ <em>Assisted import</em> luôn ở trạng thái nháp để sửa hoặc xóa. Nếu model từ chối đề xuất (<code>abstained</code>), đọc lý do hiển thị và tự tách mục trong <strong>Note Composer</strong>.</li>
+        <li><strong>Lưu nháp rồi Commit riêng:</strong> Bấm <strong>Save draft</strong> để lưu nháp theo revision (cho phép nháp rỗng khi đang soạn). Khi sẵn sàng và có ít nhất 1 mục, bấm <strong>Commit Note</strong> để tạo Note nguồn bất biến kèm offset code-point.</li>
+      </ol>
+      <p>
+        <strong>Tình huống lỗi:</strong> Nếu hai tab cùng sửa một bản nháp, lỗi <code>NOTE_DRAFT_CONFLICT</code> xuất hiện; tải lại danh sách bản nháp để lấy revision mới trước khi lưu tiếp. Lưu hay commit một Note <em>không</em> tự động tạo tri thức chính thức ở Graph.
+      </p>
+
+      <h2 id="review-queue">Duyệt, sửa có kiểm toán &amp; nối quan hệ (Review Queue)</h2>
+      <p>
+        <strong>Người thực hiện:</strong> BrSE hoặc Tech Lead có quyền duyệt cho dự án đang mở.
+      </p>
+      <ol>
+        <li><strong>Đối chiếu nguồn trước khi quyết định:</strong> Chọn một ứng viên trong <strong>Review Queue</strong> để xem văn bản nguồn gốc, đoạn tô sáng, <code>sourceRevision</code> và trạng thái kiểm chứng hiện tại.</li>
+        <li><strong>Chỉnh sửa trước khi xác nhận (tùy chọn):</strong> Có thể sửa nhãn (<code>label</code>), đổi loại thực thể, gắn ngày hiệu lực, liên kết thực thể sẵn có cùng dự án hoặc người phụ trách. Mọi chỉnh sửa tạo một bản ghi kiểm toán riêng kèm số <code>correctionRevision</code>.</li>
+        <li><strong>Validate &amp; Ghi nhận quyết định:</strong> Bấm <strong>Validate</strong> để xác minh hợp lệ theo SHACL (bắt buộc sau khi sửa). Sau đó chọn <strong>Confirm Requirement</strong>, <strong>Record manual approval</strong>, <strong>Reject</strong> (bắt buộc nêu lý do) hoặc <strong>Abstain</strong>.</li>
+        <li><strong>Nối quan hệ có kiểm soát:</strong> Với các mục thủ công đã được xác nhận, có thể đề xuất hoặc chọn một trong 7 quan hệ hợp lệ (<code>implements</code>, <code>blocks</code>, <code>dependsOn</code>, <code>supports</code>, <code>answers</code>, <code>resolves</code>, <code>constrainedBy</code>) sang một mục khác cùng dự án.</li>
+      </ol>
+      <p>
+        <strong>Kết quả:</strong> Mọi quyết định tạo một biên nhận bất biến (<em>append-only</em>) ghi rõ người duyệt và thời điểm; tri thức chỉ xuất hiện ở <strong>Knowledge</strong> và <strong>Graph</strong> khi bước xác nhận cho phép tạo tri thức chính thức hoàn tất.
+      </p>
+
+      <h2 id="graph-and-qa">Tra cứu Đồ thị, Tri thức &amp; Hỏi-Đáp có bằng chứng</h2>
+      <p>
+        <strong>Mục đích:</strong> Kiểm tra hiện trạng dự án, các mục bị chặn và truy ngược nguồn gốc mà không làm thay đổi dữ liệu.
+      </p>
+      <ul>
+        <li><strong>Project Overview:</strong> Xem bộ đếm theo loại (<code>requirements</code>, <code>tasks</code>, <code>questions</code>, <code>risks</code>), độ phủ bằng chứng và danh sách mới nhất. Bấm một mục để nhảy thẳng sang đúng ngữ cảnh ở <strong>Notes</strong>, <strong>Review Queue</strong> hoặc <strong>Graph</strong>.</li>
+        <li><strong>Graph &amp; Knowledge:</strong> Lọc theo loại node, trạng thái xác minh (<code>candidate</code>, <code>asserted</code>, <code>inferred</code>), vòng đời hoặc trạng thái bằng chứng. Nếu màn hình canvas hẹp, dùng bảng đồng hành bên dưới có cùng dữ liệu và thao tác. Chú ý chỉ báo <em>freshness</em>: nếu hiển thị <code>stale</code>, bấm làm mới trước khi dựa vào kết quả.</li>
+        <li><strong>Q&amp;A (M4):</strong> Đặt câu hỏi bằng ngôn ngữ tự nhiên trong phạm vi dự án hiện tại (không chấp nhận cú pháp SPARQL). Hệ thống trả về câu trả lời kèm nhãn <code>complete</code> hoặc <code>partial</code>, cảnh báo nếu dữ liệu suy luận bị cũ, danh sách facts và trích dẫn nguồn.</li>
+      </ul>
+
+      <h2 id="connections">Đồng bộ nguồn ngoài có kiểm soát (Connections)</h2>
+      <p>
+        Trên màn hình <strong>Connections</strong>, bạn có thể cài đặt và kích hoạt đồng bộ thủ công theo từng dự án:
+      </p>
+      <ul>
+        <li><strong><code>json-mock</code>:</strong> Nhập sự kiện từ fixture nội bộ để kiểm thử luồng đồng bộ theo từng lần chạy.</li>
+        <li><strong><code>github-public-issues</code>:</strong> Kết nối chỉ đọc tới một repository GitHub công khai không cần token (dùng setup handle do quản trị viên cấp), giới hạn 100 sự kiện/lần chạy và tối đa 10 MiB/lần chạy.</li>
+        <li><strong><code>teams</code> (Thử nghiệm / Tạm hoãn):</strong> Bộ điều hợp đọc kênh Microsoft Teams hiện ở trạng thái thử nghiệm, chưa hỗ trợ đưa vào vận hành chính thức ở <code>v1.0.0</code>.</li>
+      </ul>
+      <p>
+        Dữ liệu đồng bộ đi vào <strong>Source</strong> và <strong>Candidate</strong> để chờ duyệt — không bao giờ tự động ghi đè tri thức đã xác nhận. Nếu đồng bộ thất bại, dùng nút <strong>Retry</strong> trên chính lần chạy đó thay vì cài đặt lại connector.
+      </p>
+
+      <h2 id="transfer-and-purge">Chuyển dự án (.projecta) &amp; Xóa vĩnh viễn dự án</h2>
+      <div class="callout warning">
+        <div class="callout-title">Cảnh báo bảo mật &amp; không thể hoàn tác</div>
+        <p>
+          Gói <code>.projecta</code> (<code>projecta-portable.v1</code>) chứa dữ liệu dự án ở dạng <strong>plaintext (không mã hóa)</strong> kèm mã kiểm tra toàn vẹn SHA-256 (không phải chữ ký bảo mật); hãy lưu giữ và vận chuyển qua kênh riêng tư. Thao tác <strong>Delete project</strong> (<code>projecta-deletion.v1</code>) xóa vĩnh viễn toàn bộ dữ liệu dự án trên máy đó và <strong>không có nút hoàn tác</strong>.
+        </p>
+      </div>
+      <ul>
+        <li><strong>Xuất dự án (Desktop):</strong> Trong <strong>Project Overview</strong>, bấm <strong>Export project</strong>, đọc cảnh báo plaintext và tích xác nhận ủy quyền để tải tệp <code>&lt;project&gt;-export-&lt;id&gt;.projecta</code>. Gói xuất giữ đủ 5 đồ thị RDF, tệp bằng chứng, bản nháp, chỉnh sửa, biên nhận duyệt và trạng thái connector (tắt sẵn ở máy đích); <em>không</em> sao chép khóa DPAPI, mật khẩu, profile LLM hay session.</li>
+        <li><strong>Nhập dự án:</strong> Tại màn hình <strong>Projects</strong>, chọn tệp <code>.projecta</code> để xem trước (preview), kiểm tra tính tương thích phiên bản và bấm <strong>Apply</strong>. Sau khi nhập thành công, danh mục dự án cập nhật trực tiếp mà không cần khởi động lại ứng dụng (<code>restartRequired: false</code>).</li>
+        <li><strong>Xóa dự án:</strong> Trên dòng dự án ở màn hình <strong>Projects</strong>, bấm <strong>Delete project</strong> và nhập lại chính xác tên hoặc ID dự án để xác nhận. Thao tác giữ nguyên các dự án khác, khóa cài đặt chung, các tệp <code>.projecta</code> đã xuất ra ngoài và bản sao lưu toàn cục trong <code>backups/</code>. Nếu xóa dự án cuối cùng, danh mục trở về trạng thái rỗng hợp lệ và không tự sinh lại dữ liệu mẫu khi mở lại app.</li>
+      </ul>
+
+      <nav class="page-nav" aria-label="Điều hướng tiếp theo">
+        <a class="page-nav-link" href="./use.html">
+          <span>Trước đó</span>
+          <strong>← Bắt đầu &amp; Tác vụ đầu tiên</strong>
+        </a>
+        <a class="page-nav-link" href="./use-limits.html">
+          <span>Tiếp theo (Sử dụng)</span>
+          <strong>Giới hạn, Sự cố &amp; Nâng cấp →</strong>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc" aria-label="Trong trang này">
+      <div class="toc-title">Trong trang này</div>
+      <ul id="tocList"></ul>
+    </aside>
+  </div>
+
+  <div id="searchModal" class="search-modal" hidden role="dialog" aria-modal="true" aria-label="Tìm kiếm tài liệu">
+    <div class="search-dialog">
+      <div class="search-dialog-head">
+        <input id="globalSearchInput" type="search" placeholder="Tìm hướng dẫn, lỗi, API (/v1/...), thuật ngữ..." />
+        <button id="closeSearchBtn" type="button" class="theme-btn">Esc</button>
+      </div>
+      <div id="globalSearchResults" class="search-results"></div>
+    </div>
+  </div>
+
+  <script src="./assets/search-index.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

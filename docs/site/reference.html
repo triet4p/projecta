@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tham chiếu API, Cấu hình &amp; Mã nguồn — Projecta</title>
+  <meta name="description" content="Bảng tra cứu các nhóm endpoint Application API và Semantic Core, biến môi trường, mã lỗi chuẩn, bố cục thư mục mã nguồn và các lệnh kiểm chứng CI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở danh mục trang" aria-controls="siteSidebar">Menu</button>
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>Projecta Docs</span>
+      </a>
+      <span class="version-meta">v1.0.0</span>
+    </div>
+    <nav class="topbar-nav" aria-label="Lộ trình đọc">
+      <a href="./use.html">Sử dụng</a>
+      <a href="./build.html">Kỹ thuật</a>
+      <a href="./reference.html" class="active topbar-ref" aria-current="page">Tham chiếu</a>
+    </nav>
+    <div class="topbar-actions">
+      <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-label">Tìm nhanh...</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button id="themeToggle" class="theme-btn" type="button">Sáng</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
+      <div class="sidebar-group">
+        <div class="sidebar-label">Tham chiếu</div>
+        <a href="./reference.html" class="active" aria-current="page">API, Cấu hình &amp; Mã nguồn</a>
+        <a href="./ontology.html">Domain Ontology &amp; SHACL</a>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Chuyển hướng</div>
+        <a href="./index.html">← Trang chủ</a>
+        <a href="./use.html">Lộ trình Sử dụng</a>
+        <a href="./build.html">Lộ trình Kỹ thuật</a>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content">
+      <div class="breadcrumb"><a href="./index.html">Trang chủ</a> / Tham chiếu</div>
+      <h1>Tham chiếu API, Biến môi trường &amp; Mã nguồn</h1>
+      <p class="lead">
+        Tra cứu nhanh các nhóm route Application API (<code>69</code> đường dẫn công khai trong snapshot OpenAPI), API nội bộ Semantic Core, biến môi trường, mã lỗi và điểm vào kiểm thử của <code>v1.0.0</code>.
+      </p>
+
+      <div class="filter-bar">
+        <input id="refFilterInput" type="search" placeholder="Lọc nhanh theo route (/v1/...), biến môi trường, mã lỗi hoặc thư mục..." />
+        <select id="refFilterGroup" aria-label="Lọc theo nhóm">
+          <option value="all">Tất cả nhóm</option>
+          <option value="api">Application API &amp; Core</option>
+          <option value="env">Biến môi trường</option>
+          <option value="errors">Mã lỗi chuẩn</option>
+          <option value="layout">Bố cục mã nguồn &amp; Test</option>
+        </select>
+        <span id="refFilterCount" class="version-meta"></span>
+      </div>
+
+      <h2 id="api-groups">Nhóm endpoint Application API &amp; Semantic Core</h2>
+      <p>
+        Hợp đồng OpenAPI chính thức nằm tại <a href="https://github.com/triet4p/projecta/blob/main/docs/architecture/application-api.sprint7.openapi.json" target="_blank" rel="noopener"><code>docs/architecture/application-api.sprint7.openapi.json</code></a> và được đồng bộ vào TypeScript qua <code>npm --prefix apps/web run check:api-drift</code>. Mọi response trả về header <code>X-Request-Id</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nhóm chức năng</th>
+              <th>Đường dẫn chính (<code>apps/api</code>)</th>
+              <th>Chủ sở hữu &amp; Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-ref-row data-group="api" data-search="health live ready auth login callback logout session oidc">
+              <td><strong>Health &amp; Session</strong></td>
+              <td><code>GET /health/live</code>, <code>GET /health/ready</code>, <code>GET /auth/login</code>, <code>GET /auth/callback</code>, <code>GET /v1/auth/session</code>, <code>POST /auth/logout</code></td>
+              <td><code>main.py</code>, <code>identity/routes.py</code>. Trả <code>identity: "server-owned-experience"</code> ở chế độ local.</td>
+            </tr>
+            <tr data-ref-row data-group="api" data-search="projects catalog selection overview handle">
+              <td><strong>Projects &amp; Selection</strong></td>
+              <td><code>GET /v1/projects</code>, <code>GET /v1/projects/{handle}</code>, <code>POST /v1/projects/selection</code>, <code>GET /v1/projects/{handle}/overview</code></td>
+              <td><code>routes.py</code>, <code>project_workspace.py</code>. Dùng tay cầm mờ <code>project-h-…</code> và <code>catalogRevision</code>.</td>
+            </tr>
+            <tr data-ref-row data-group="api" data-search="notes drafts commit import quick-notes capture extractions">
+              <td><strong>Notes &amp; Capture</strong></td>
+              <td><code>POST /v1/quick-notes</code>, <code>POST /v1/quick-notes/extractions</code>, <code>GET/POST/PUT /v1/projects/{handle}/notes/drafts...</code>, <code>POST .../commit</code>, <code>POST .../notes/import</code>, <code>GET .../notes/{note_handle}</code></td>
+              <td><code>routes.py</code>, <code>structured_note.py</code>, <code>QuickNoteCaptureService.java</code>. Bắt buộc <code>Idempotency-Key</code> cho capture/commit và <code>If-Match</code> cho cập nhật nháp.</td>
+            </tr>
+            <tr data-ref-row data-group="api" data-search="candidates review validations confirmations rejections abstentions edits manual-approvals local-suggestions relation-suggestions">
+              <td><strong>Review, Edits &amp; Suggestions</strong></td>
+              <td><code>GET .../candidates</code>, <code>GET .../review-detail</code>, <code>POST .../edits</code>, <code>POST .../validations</code>, <code>POST .../confirmations</code>, <code>POST .../rejections</code>, <code>POST .../abstentions</code>, <code>POST .../manual-approvals</code>, <code>.../local-suggestions</code>, <code>.../relation-suggestions</code></td>
+              <td><code>routes.py</code>, <code>review_receipts.py</code>, <code>local_suggestions.py</code>. Tách route v1 trực tiếp (<code>/v1/candidates/{id}/...</code>) với route theo project handle.</td>
+            </tr>
+            <tr data-ref-row data-group="api" data-search="graph neighborhood nodes evidence lifecycle knowledge answers inference rebuild">
+              <td><strong>Graph, Knowledge &amp; Q&amp;A</strong></td>
+              <td><code>GET .../graph</code>, <code>GET .../graph/neighborhood/{node_handle}</code>, <code>GET .../graph/nodes/{node_handle}</code>, <code>GET .../knowledge</code>, <code>GET .../knowledge/{item_handle}/evidence</code>, <code>POST /v1/project-context/answers</code>, <code>POST /v1/project-context/inference/rebuild</code></td>
+              <td><code>routes.py</code>, <code>graph_projection.py</code>, <code>FusekiQueryService.java</code>, <code>M4SemanticService.java</code>. Route nội bộ Semantic Core: <code>/v1/retrieval/*</code>, <code>/v1/inference/rebuild</code>.</td>
+            </tr>
+            <tr data-ref-row data-group="api" data-search="connectors catalog installations enable disable runs retry json-mock github teams">
+              <td><strong>Connectors</strong></td>
+              <td><code>GET /v1/connectors/catalog</code>, <code>GET/POST .../connectors/installations</code>, <code>POST .../enable</code>, <code>POST .../disable</code>, <code>GET/POST .../runs</code>, <code>POST .../runs/{run_handle}/retry</code></td>
+              <td><code>connectors/public_api.py</code>, <code>orchestration.py</code>. Điều chỉnh cài đặt tuân theo quyền <code>PROJECTA_CONNECTOR_LOCAL_ADMIN_ENABLED</code>.</td>
+            </tr>
+            <tr data-ref-row data-group="api" data-search="exports imports previews apply deletion preview delete">
+              <td><strong>Portable &amp; Deletion</strong></td>
+              <td><code>POST /v1/projects/{handle}/exports</code>, <code>POST/DELETE /v1/imports/previews</code>, <code>POST .../apply</code>, <code>GET /v1/imports/{token}</code>, <code>POST /v1/projects/deletion/preview</code>, <code>POST /v1/projects/deletion/delete</code></td>
+              <td><code>portable_export.py</code>, <code>portable_import.py</code>, <code>project_deletion.py</code>, <code>PortableProjectImportService.java</code>, <code>ProjectDataDeleteService.java</code>.</td>
+            </tr>
+            <tr data-ref-row data-group="api" data-search="settings llm rotate connection-check">
+              <td><strong>LLM Settings</strong></td>
+              <td><code>GET/PUT/DELETE /v1/settings/llm</code>, <code>POST /v1/settings/llm/rotate</code>, <code>POST /v1/settings/llm/connection-check</code></td>
+              <td><code>configuration/service.py</code>, <code>secret_store.py</code>. Chỉ trả về trạng thái credential đã ẩn (redacted).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="env-vars">Biến môi trường cốt lõi</h2>
+      <p>
+        Danh sách biến chuẩn được khai báo trong <a href="https://github.com/triet4p/projecta/blob/main/.env.example" target="_blank" rel="noopener"><code>.env.example</code></a> và <code>apps/api/src/projecta_api/config.py</code>:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Biến môi trường</th>
+              <th>Mục đích &amp; Giá trị hợp lệ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-ref-row data-group="env" data-search="PROJECTA_API_RUNTIME_MODE headless experience production">
+              <td><code>PROJECTA_API_RUNTIME_MODE</code></td>
+              <td><code>headless</code> (test/contract), <code>experience</code> (local web/desktop) hoặc <code>production</code> (yêu cầu OIDC + OpenBao).</td>
+            </tr>
+            <tr data-ref-row data-group="env" data-search="PROJECTA_API_TRUSTED_CONTEXT_SECRET PROJECTA_API_SECRET_STORE_MASTER_KEY">
+              <td><code>PROJECTA_API_TRUSTED_CONTEXT_SECRET</code>, <code>PROJECTA_API_SECRET_STORE_MASTER_KEY</code></td>
+              <td>Khóa ngữ cảnh tin cậy và khóa Fernet 32-byte cho <code>secret_records</code>; sinh tự động vào <code>.env</code> bởi <code>scripts/setup-local-env.ps1</code>.</td>
+            </tr>
+            <tr data-ref-row data-group="env" data-search="PROJECTA_API_EXPERIENCE_PROJECT_CATALOG PROJECTA_API_EXPERIENCE_ACTOR_ID PROJECTA_BOOTSTRAP_ACCEPTANCE_PROJECTS">
+              <td><code>PROJECTA_API_EXPERIENCE_PROJECT_CATALOG</code>, <code>PROJECTA_API_EXPERIENCE_ACTOR_ID</code></td>
+              <td>Danh sách ID dự án cho phép ở chế độ local (ví dụ <code>project-alpha,project-beta</code> hoặc <code>[]</code> khi rỗng) và actor mặc định (<code>local-operator</code>).</td>
+            </tr>
+            <tr data-ref-row data-group="env" data-search="PROJECTA_LLM_TYPE PROJECTA_LLM_BASE_URL PROJECTA_LLM_API_KEY PROJECTA_LLM_MODEL">
+              <td><code>PROJECTA_LLM_TYPE</code>, <code>_BASE_URL</code>, <code>_API_KEY</code>, <code>_MODEL</code></td>
+              <td>Cấu hình nhà cung cấp LLM headless (<code>openai-response</code> hoặc <code>openai</code>); thiếu biến nào sẽ fail-closed khi bật live extraction.</td>
+            </tr>
+            <tr data-ref-row data-group="env" data-search="PROJECTA_LOCAL_SUGGESTION_MODEL ollama">
+              <td><code>PROJECTA_LOCAL_SUGGESTION_MODEL</code></td>
+              <td>Tên model Ollama loopback tại <code>127.0.0.1:11434</code> (bỏ trống để tắt; luôn tắt trong <code>production</code>).</td>
+            </tr>
+            <tr data-ref-row data-group="env" data-search="PROJECTA_CONNECTOR_LOCAL_ADMIN_ENABLED">
+              <td><code>PROJECTA_CONNECTOR_LOCAL_ADMIN_ENABLED</code></td>
+              <td>Mặc định <code>false</code>; chỉ cấp quyền admin connector local khi được bật tường minh, bị từ chối ở chế độ <code>production</code>.</td>
+            </tr>
+            <tr data-ref-row data-group="env" data-search="PROJECTA_DESKTOP_PACKAGE_ROOT PROJECTA_DESKTOP_DOWNLOAD_DIR WEBVIEW2_USER_DATA_FOLDER LOCALAPPDATA">
+              <td><code>PROJECTA_DESKTOP_PACKAGE_ROOT</code>, <code>PROJECTA_DESKTOP_DOWNLOAD_DIR</code>, <code>WEBVIEW2_USER_DATA_FOLDER</code></td>
+              <td>Biến cô lập thử nghiệm Desktop trên Windows (trỏ về bản đóng gói thử và thư mục tải xuống/profile WebView2 dùng một lần).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="error-codes">Mã lỗi công khai &amp; Mã trạng thái Desktop</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã lỗi</th>
+              <th>HTTP / Tầng</th>
+              <th>Ý nghĩa</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-ref-row data-group="errors" data-search="PROJECT_CONTEXT_REQUIRED LOOPBACK_BOUNDARY_REJECTED 401 403">
+              <td><code>PROJECT_CONTEXT_REQUIRED</code> / <code>LOOPBACK_BOUNDARY_REJECTED</code></td>
+              <td><code>401</code> / <code>403</code> (API)</td>
+              <td>Thiếu ngữ cảnh tin cậy phía server hoặc request mang <code>Host</code>/<code>Origin</code> ngoài loopback.</td>
+            </tr>
+            <tr data-ref-row data-group="errors" data-search="CANDIDATE_INVALID INVALID_LIFECYCLE_STATE MATERIALIZATION_NOT_AUTHORIZED 422 409">
+              <td><code>CANDIDATE_INVALID</code> / <code>INVALID_LIFECYCLE_STATE</code> / <code>MATERIALIZATION_NOT_AUTHORIZED</code></td>
+              <td><code>422</code> / <code>409</code> (API/Core)</td>
+              <td>Ứng viên vi phạm SHACL, ép sai loại/trạng thái, hoặc cố materialize thủ công khi RM-63 đang khóa.</td>
+            </tr>
+            <tr data-ref-row data-group="errors" data-search="NOTE_DRAFT_CONFLICT CANDIDATE_EDIT_CONFLICT IDEMPOTENCY_KEY_REUSED 409">
+              <td><code>NOTE_DRAFT_CONFLICT</code> / <code>CANDIDATE_EDIT_CONFLICT</code> / <code>IDEMPOTENCY_KEY_REUSED</code></td>
+              <td><code>409</code> (API)</td>
+              <td>Xung đột revision lạc quan hoặc dùng lại <code>Idempotency-Key</code> cho payload khác.</td>
+            </tr>
+            <tr data-ref-row data-group="errors" data-search="PLATFORM_UNSUPPORTED PORT_IN_USE RUNTIME_ALREADY_ACTIVE SUPERVISOR_SPAWN_FAILED">
+              <td><code>PLATFORM_UNSUPPORTED</code> / <code>PORT_IN_USE</code> / <code>RUNTIME_ALREADY_ACTIVE</code> / <code>SUPERVISOR_SPAWN_FAILED</code></td>
+              <td>Desktop / Launcher</td>
+              <td>OS/kiến trúc ngoài ma trận hỗ trợ, trùng 1 trong 4 cổng cố định, đã có instance chạy, hoặc lỗi tạo Job Object.</td>
+            </tr>
+            <tr data-ref-row data-group="errors" data-search="IMPORT_CONFLICT DELETE_BUSY DELETE_RECOVERY_REQUIRED">
+              <td><code>IMPORT_CONFLICT</code> / <code>DELETE_BUSY</code> / <code>DELETE_RECOVERY_REQUIRED</code></td>
+              <td><code>409</code> / Startup (API)</td>
+              <td>Trùng gói import, có tác vụ đang bận chặn xóa, hoặc journal gián đoạn cần hoàn tất khi khởi động.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="source-layout">Bố cục mã nguồn &amp; Điểm vào kiểm thử CI</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thư mục</th>
+              <th>Thành phần</th>
+              <th>Lệnh kiểm chứng chuẩn</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-ref-row data-group="layout" data-search="apps/api python fastapi pytest ruff pyright alembic">
+              <td><code>apps/api/</code></td>
+              <td>FastAPI app, Alembic <code>0001</code>–<code>0012</code>, <code>tests/</code></td>
+              <td><code>uv sync --locked --all-groups</code>; <code>uv run pytest -q</code>; <code>uv run ruff check .</code>; <code>uv run pyright</code></td>
+            </tr>
+            <tr data-ref-row data-group="layout" data-search="apps/web react typescript vitest eslint tsc playwright">
+              <td><code>apps/web/</code></td>
+              <td>React 19 SPA, client OpenAPI, Vitest &amp; Playwright</td>
+              <td><code>npm test</code>; <code>npm run typecheck</code>; <code>npm run lint</code>; <code>npm run check:api-drift</code></td>
+            </tr>
+            <tr data-ref-row data-group="layout" data-search="apps/desktop rust tauri cargo">
+              <td><code>apps/desktop/</code></td>
+              <td>Tauri v2 host (<code>src-tauri/src/lib.rs</code>, <code>lifecycle.rs</code>)</td>
+              <td><code>cargo test --locked</code>; <code>cargo build --release --locked</code> (cần <code>apps/web/dist</code> trước)</td>
+            </tr>
+            <tr data-ref-row data-group="layout" data-search="services/semantic-core java maven jena">
+              <td><code>services/semantic-core/</code></td>
+              <td>Java 21 / Javalin / Jena Semantic Core</td>
+              <td><code>mvn --batch-mode verify</code></td>
+            </tr>
+            <tr data-ref-row data-group="layout" data-search="ontology scripts infra build_native_package check_release_contract compose legacy">
+              <td><code>ontology/</code>, <code>scripts/</code>, <code>infra/</code></td>
+              <td>RDF/SHACL, <code>projecta_local.py</code>, đóng gói NSIS &amp; Compose CI cũ</td>
+              <td><code>python scripts/check_release_contract.py --tag v1.0.0</code>; <code>python scripts/build_native_package.py --manifest-only</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="page-nav" aria-label="Điều hướng tiếp theo">
+        <a class="page-nav-link" href="./operations.html">
+          <span>Quay lại Kỹ thuật</span>
+          <strong>← Vận hành &amp; Đóng gói</strong>
+        </a>
+        <a class="page-nav-link" href="./ontology.html">
+          <span>Tiếp theo (Tham chiếu)</span>
+          <strong>Domain Ontology &amp; SHACL →</strong>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc" aria-label="Trong trang này">
+      <div class="toc-title">Trong trang này</div>
+      <ul id="tocList"></ul>
+    </aside>
+  </div>
+
+  <div id="searchModal" class="search-modal" hidden role="dialog" aria-modal="true" aria-label="Tìm kiếm tài liệu">
+    <div class="search-dialog">
+      <div class="search-dialog-head">
+        <input id="globalSearchInput" type="search" placeholder="Tìm hướng dẫn, lỗi, API (/v1/...), thuật ngữ..." />
+        <button id="closeSearchBtn" type="button" class="theme-btn">Esc</button>
+      </div>
+      <div id="globalSearchResults" class="search-results"></div>
+    </div>
+  </div>
+
+  <script src="./assets/search-index.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

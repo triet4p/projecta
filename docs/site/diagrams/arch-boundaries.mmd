@@ -1,0 +1,27 @@
+flowchart LR
+  subgraph Client["Client Boundary"]
+    UI["React 19 SPA / Tauri v2 Window"]
+  end
+  subgraph API["Application API (Python 3.12 / FastAPI)"]
+    Routes["Typed Routes (/v1/*)"]
+    Guards["Context, Opaque Handles & TextAnchor"]
+  end
+  subgraph Core["Semantic Core (Java 21 / Javalin / Jena)"]
+    Gate["SHACL Validation Gate"]
+    Router["GraphIriRouter & M4 Rules"]
+  end
+  subgraph Stores["Persistence & Sidecars"]
+    Fuseki["Fuseki TDB2 (5 Named Graphs)"]
+    PG["PostgreSQL 16 (Receipts & Connectors)"]
+    Local["SQLite & SHA-256 Evidence"]
+    Prod["Prod Edge: Keycloak 26.7 + OpenBao 2.6"]
+  end
+
+  UI -->|"HTTPS / Loopback JSON (no raw IRIs)"| Routes
+  Routes --> Guards
+  Guards -->|"Internal HTTP + Trusted Context"| Gate
+  Gate --> Router
+  Router -->|"SPARQL Update/Query"| Fuseki
+  Guards -->|"Append-only & Operational"| PG
+  Guards -->|"Drafts, Edits & Bytes"| Local
+  Prod -.->|"OIDC & AppRole (Prod only)"| Routes

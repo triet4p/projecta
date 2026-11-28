@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Vận hành, Đóng gói &amp; Hosting GitHub Pages — Projecta v1.0.0 Documentation</title>
-  <meta name="description" content="Cách Projecta chạy trên Windows Desktop v1.0.0 và Docker Compose, vòng đời dữ liệu an toàn và hướng dẫn triển khai trang tài liệu lên GitHub Pages." />
+  <title>Vận hành, Đóng gói Desktop &amp; Triển khai (Kỹ thuật) — Projecta</title>
+  <meta name="description" content="Ma trận 3 môi trường vận hành (Desktop Windows v1.0.0, Docker Compose Dev, Early Production), đóng gói NSIS/Ed25519, chẩn đoán sự cố và deploy GitHub Pages." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
@@ -15,152 +16,175 @@
 
   <header class="topbar">
     <div class="topbar-left">
-      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở mục lục" aria-controls="siteSidebar">☰ Mục lục</button>
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở danh mục trang" aria-controls="siteSidebar">Menu</button>
       <a class="brand" href="./index.html">
         <span class="brand-mark" aria-hidden="true">P</span>
         <span>Projecta Docs</span>
       </a>
       <span class="version-meta">v1.0.0</span>
     </div>
-    <nav class="topbar-nav" aria-label="Chọn lộ trình đọc">
-      <a href="./index.html">Trang chủ</a>
+    <nav class="topbar-nav" aria-label="Lộ trình đọc">
       <a href="./use.html">Sử dụng</a>
       <a href="./build.html" class="active" aria-current="page">Kỹ thuật</a>
-      <a href="./api.html">Tham chiếu</a>
+      <a href="./reference.html" class="topbar-ref">Tham chiếu</a>
     </nav>
     <div class="topbar-actions">
       <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
-        <span aria-hidden="true">🔎</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <span class="search-label">Tìm nhanh...</span>
         <kbd>Ctrl+K</kbd>
       </button>
-      <button id="themeToggle" class="theme-btn" type="button">☀ Sáng</button>
+      <button id="themeToggle" class="theme-btn" type="button">Sáng</button>
     </div>
   </header>
 
   <div class="layout">
     <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
       <div class="sidebar-group">
-        <div class="sidebar-label">Bắt đầu</div>
-        <a href="./index.html"><span>Tổng quan & Chọn lộ trình</span></a>
+        <div class="sidebar-label">Lộ trình Kỹ thuật</div>
+        <a href="./build.html">Dựng &amp; Kiểm chứng</a>
+        <a href="./build-change.html">Thay đổi hành vi đầu tiên</a>
+        <a href="./architecture.html">Kiến trúc &amp; Luồng xử lý</a>
+        <a href="./patterns.html">Mẫu thiết kế &amp; Quyết định</a>
+        <a href="./operations.html" class="active" aria-current="page">Vận hành &amp; Đóng gói</a>
       </div>
       <div class="sidebar-group">
-        <div class="sidebar-label">Sử dụng (Business / Use)</div>
-        <a href="./use.html"><span>Tác vụ đầu tiên & Quy trình</span></a>
-      </div>
-      <div class="sidebar-group">
-        <div class="sidebar-label">Kỹ thuật (Technical / Build)</div>
-        <a href="./build.html"><span>Dựng, Kiểm chứng & Sửa đầu tiên</span></a>
-        <a href="./architecture.html"><span>Kiến trúc & UML</span></a>
-        <a href="./highlights.html"><span>Đánh đổi kỹ thuật</span></a>
-        <a href="./operations.html" class="active" aria-current="page"><span>Vận hành & Đóng gói</span></a>
-      </div>
-      <div class="sidebar-group">
-        <div class="sidebar-label">Tham chiếu (Reference)</div>
-        <a href="./ontology.html"><span>Domain Ontology & SHACL</span></a>
-        <a href="./api.html"><span>API Reference & Tours</span></a>
-        <a href="./modules.html"><span>Module & Function Catalog</span></a>
+        <div class="sidebar-label">Chuyển hướng</div>
+        <a href="./index.html">← Trang chủ</a>
+        <a href="./use.html">Sang lộ trình Sử dụng →</a>
+        <a href="./reference.html">Tham chiếu API &amp; Ontology</a>
       </div>
     </nav>
 
     <main id="main-content" class="content">
-      <div class="breadcrumb"><a href="./index.html">Tài liệu</a> / <a href="./build.html">Kỹ thuật</a></div>
-      <h1>Vận hành, Đóng gói &amp; Hosting GitHub Pages</h1>
-      <p class="lead">Cách Projecta chạy trên Windows Desktop v1.0.0 và Docker Compose, vòng đời dữ liệu an toàn và hướng dẫn triển khai trang tài liệu lên GitHub Pages.</p>
+      <div class="breadcrumb"><a href="./index.html">Trang chủ</a> / <a href="./build.html">Kỹ thuật</a> / Vận hành &amp; Đóng gói</div>
+      <h1>Vận hành, Đóng gói Desktop &amp; Triển khai</h1>
+      <p class="lead">
+        Đối chiếu 3 hình thái chạy thực tế của Projecta <code>v1.0.0</code>, quy trình đóng gói bộ cài Windows NSIS, chẩn đoán lỗi hạ tầng và cách xuất bản trang tài liệu lên GitHub Pages.
+      </p>
 
-<div class="story-beat">
-  <div class="story-beat-label">Kết thúc mở — Đưa Projecta vào chạy thực tế &amp; tiến hóa an toàn</div>
-  <p style="margin:0;">
-    Ở bản phát hành <strong>v1.0.0</strong>, Projecta chạy song song trên hai hình thái: ứng dụng desktop đơn cửa sổ trên Windows cho người dùng cuối (không cần cài Docker/Python/Java/PostgreSQL rời) và bộ Docker Compose chuẩn mực cho phát triển, CI và server production.
-  </p>
-</div>
+      <h2 id="env-matrix">Ma trận 3 hình thái vận hành &amp; phát triển</h2>
+      <p>
+        Từ Sprint 14–15, trọng tâm vận hành và phát triển đã chuyển sang <strong>Desktop Windows (Tauri v2)</strong> và <strong>Web SPA + API bản địa</strong>. Luồng Docker Compose trước đây đang được bỏ dần, chỉ còn dùng trong các job CI Linux hoặc triển khai container di sản.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Khía cạnh</th>
+              <th>Windows Desktop (<code>v1.0.0</code>)</th>
+              <th>Phát triển Web &amp; Desktop bản địa</th>
+              <th>Container Server / CI cũ (Bỏ dần)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Entry / Shell</strong></td>
+              <td><code>Projecta.exe</code> (Tauri v2) + <code>ProjectaLocal.exe</code></td>
+              <td>Vite (<code>apps/web</code>) + Tauri dev (<code>apps/desktop</code>) + FastAPI / Java</td>
+              <td><code>compose.yaml</code> / <code>compose.prod.yaml</code> + Nginx / TLS Edge</td>
+            </tr>
+            <tr>
+              <td><strong>Xác thực</strong></td>
+              <td>Server-owned local context (loopback <code>127.0.0.1:18732</code>)</td>
+              <td>Local experience / headless mode</td>
+              <td>Keycloak <code>26.7.0</code> OIDC + CSRF + Memberships</td>
+            </tr>
+            <tr>
+              <td><strong>Lưu giữ Secret</strong></td>
+              <td>DPAPI CurrentUser (<code>launcher.dpapi</code>) + SQLite mã hóa</td>
+              <td>Biến môi trường cục bộ hoặc SQLite test (không dùng vault ngoài)</td>
+              <td>OpenBao <code>2.6.1</code> hoặc file <code>.env</code> với Fernet</td>
+            </tr>
+            <tr>
+              <td><strong>Runtime</strong></td>
+              <td>Python <code>3.12.10</code>, Java <code>21</code>, Fuseki <code>6.2.0</code>, PG <code>16.15</code></td>
+              <td><code>uv</code>, Node 22, Rust/Cargo, JDK 21 chạy thẳng trên máy</td>
+              <td>OCI images build/pin theo digest (<code>@sha256:...</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Gợi ý AI</strong></td>
+              <td>OpenAI-compatible / DeepSeek hoặc tắt hoàn toàn</td>
+              <td>Tùy chọn Ollama loopback (<code>127.0.0.1:11434</code>)</td>
+              <td>Tắt hoàn toàn local suggestion trong production</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-<h2 id="env-matrix">7.1. Ma trận 3 môi trường vận hành</h2>
-<div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Thành phần</th>
-        <th id="env-desktop">Windows Desktop (v1.0.0)</th>
-        <th id="env-compose">Docker Compose Local (Dev)</th>
-        <th>Early Production (Linux VM)</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><strong>Shell / Entry</strong></td>
-        <td>Tauri v2 <code>Projecta.exe</code> + <code>ProjectaLocal.exe</code></td>
-        <td><code>compose.yaml</code> + <code>compose.dev.yaml</code> (port 3000)</td>
-        <td><code>compose.yaml</code> + <code>compose.prod.yaml</code> + TLS Edge</td>
-      </tr>
-      <tr>
-        <td><strong>Authentication</strong></td>
-        <td>Server-owned local context (loopback-bound)</td>
-        <td>Local experience context</td>
-        <td>Keycloak 26.7.0 OIDC + CSRF + Memberships</td>
-      </tr>
-      <tr>
-        <td><strong>Secret Custody</strong></td>
-        <td>DPAPI CurrentUser + SQLite encrypted store</td>
-        <td>Generated <code>.env</code> + Application-encrypted Fernet</td>
-        <td>OpenBao 2.6.1 (Raft + AppRole short-lived)</td>
-      </tr>
-      <tr>
-        <td><strong>Runtime Bundled</strong></td>
-        <td>Python 3.12.10, Java 21, Fuseki 6.2.0, PG 16.15</td>
-        <td>OCI containers (<code>projecta-fuseki:6.2.0</code>...)</td>
-        <td>Digest-pinned OCI containers</td>
-      </tr>
-      <tr>
-        <td><strong>AI Suggestions</strong></td>
-        <td>OpenAI-compatible / DeepSeek hoặc zero-model</td>
-        <td>Optional Ollama loopback (<code>127.0.0.1:11434</code>)</td>
-        <td>Local suggestion tắt hoàn toàn trong production</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
+      <h2 id="desktop-packaging">Đóng gói Windows Desktop, Điều kiện tiên quyết &amp; Nâng cấp</h2>
+      <p>
+        Bộ cài <code>Projecta-Setup-1.0.0.exe</code> được lắp ráp bởi <code>scripts/build_native_package.py</code>, <code>scripts/build_windows_installer.py</code> và <code>scripts/projecta-setup.nsi</code> (NSIS <code>3.13</code>, cài theo user với <code>RequestExecutionLevel user</code>).
+      </p>
+      <ul>
+        <li><strong>Kiểm tra hệ điều hành:</strong> <code>_require_supported_windows_x64</code> trong <code>scripts/projecta_local.py</code> chỉ cho phép Windows 10 22H2 (build <code>19045</code>) và Windows 11 24H2+ (build <code>26100+</code>) x64 (từ chối x64 giả lập trên ARM64 qua <code>IsWow64Process2</code>) bằng mã <code>PLATFORM_UNSUPPORTED</code>.</li>
+        <li><strong>Hai điều kiện tiên quyết Microsoft:</strong> Trước khi mở cửa sổ, <code>scripts/projecta_start.ps1</code> kiểm tra WebView2 Evergreen (&ge; <code>109.0.1518.78</code> tại GUID <code>{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}</code>, không dựa vào trình duyệt Edge) và VC++ v14 x64 (&ge; <code>14.42.34438.0</code>). Nếu thiếu, chỉ tải bản chính thức từ Microsoft sau khi người dùng đồng ý và xác thực Authenticode + SHA-256.</li>
+        <li><strong>Chính sách ký gói:</strong> Phát hành công khai <code>v1.0.0</code> giữ chữ ký cập nhật <strong>Ed25519</strong> trên <code>runtime-manifest.json</code> (<code>runtime-manifest.sig</code>), còn Authenticode tùy chọn ở trạng thái <code>NotSigned</code> (kèm cảnh báo SmartScreen công khai).</li>
+        <li><strong>Đường dẫn người dùng:</strong> Chương trình nằm ở <code>%LOCALAPPDATA%\Programs\Projecta\1.0.0</code>; dữ liệu nằm tách biệt ở <code>%LOCALAPPDATA%\Projecta</code> nên nâng cấp từ <code>0.7.1</code> hoặc gỡ cài đặt thông thường đều giữ nguyên kho dữ liệu và khóa DPAPI cùng user.</li>
+      </ul>
 
-<h2 id="desktop-install">7.2. Chi tiết Đóng gói &amp; Cài đặt Desktop v1.0.0</h2>
-<ul>
-  <li><strong>Hệ điều hành hỗ trợ:</strong> Windows 10 22H2 x64 (build 19045) và Windows 11 24H2+/25H2 x64 (build 26100+). Các bản cũ hơn, 32-bit hoặc ARM64 bị từ chối với mã <code>PLATFORM_UNSUPPORTED</code>.</li>
-  <li><strong>Cài đặt per-user (không yêu cầu quyền Admin):</strong> Binary nằm tại <code>%LOCALAPPDATA%\Programs\Projecta\1.0.0</code>, dữ liệu người dùng tách riêng tại <code>%LOCALAPPDATA%\Projecta</code> (giữ nguyên khi nâng cấp từ 0.7.1 hoặc khi gỡ cài đặt thông thường).</li>
-  <li><strong>Prerequisites chính hãng:</strong> Kiểm tra trực tiếp WebView2 Evergreen GUID <code>{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}</code> (sàn <code>109.0.1518.78</code>) và Visual C++ x64 (<code>14.42.34438.0</code>); chỉ tải bộ cài chính thức từ Microsoft khi thiếu và có xác nhận của người dùng.</li>
-  <li><strong>Trạng thái phát hành &amp; tin cậy (v1.0.0):</strong> Phát hành công khai tại <a href="https://github.com/triet4p/projecta/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0</a>; chữ ký cập nhật <strong>Ed25519</strong> trên <code>runtime-manifest.json</code> là bắt buộc, còn Authenticode ở trạng thái <code>NotSigned</code> (có cảnh báo Windows SmartScreen). Chấp nhận nghiệm thu Windows 10/11 là owner-scoped trên VM; thông số RAM/disk tối thiểu trên máy sạch hoàn toàn chưa được đo đạc công bố.</li>
-</ul>
+      <h2 id="diagnostics-and-recovery">Chẩn đoán Runtime bản địa &amp; Sao lưu</h2>
+      <p>
+        Launcher bản địa quản lý 4 dịch vụ trên cổng cố định (<code>15432</code> PostgreSQL, <code>18303</code> Fuseki, <code>18080</code> Semantic Core, <code>18732</code> API + SPA). Có thể kiểm tra sức khỏe hoặc dừng an toàn từ CLI (hoặc giao diện <strong>Manage workspace</strong> / <strong>Diagnostics</strong> trong cửa sổ Desktop):
+      </p>
+      <pre><code>uv run --project apps/api python scripts/projecta_local.py status
+uv run --project apps/api python scripts/projecta_local.py stop
+uv run --project apps/api python scripts/projecta_local.py backup create</code></pre>
+      <p>
+        Nếu vận hành hoặc debug cụm container Linux/CI cũ, xem thêm runbook <a href="https://github.com/triet4p/projecta/blob/main/docs/runbooks/sprint-8-operations.md" target="_blank" rel="noopener"><code>docs/runbooks/sprint-8-operations.md</code></a> (lưu ý luồng Docker Compose không còn dùng cho phát triển Web/Desktop thường ngày).
+      </p>
 
-<h2 id="data-lifecycle">7.3. Di chuyển (projecta-portable.v1) &amp; Xóa sạch (projecta-deletion.v1)</h2>
-<div class="card-grid">
-  <div class="card">
-    <h4>Portable Transfer (<code>.projecta</code> ZIP)</h4>
-    <p>Giới hạn an toàn: archive tối đa <code>2 GiB</code>, giải nén tối đa <code>4 GiB</code>, tối đa <code>4.096</code> ZIP entries, <code>2.048</code> evidence objects, <code>1.000.000</code> triples RDF, <code>250.000</code> logical records.</p>
-    <p>Kiểm tra đối chiếu <code>sourceRevision</code> trước và sau khi đọc export để bảo đảm snapshot nhất quán, không mang theo secret hay DPAPI blob.</p>
-  </div>
-  <div class="card">
-    <h4>Full Project Purge</h4>
-    <p>Xóa triệt để đúng 1 project trên tất cả kho (5 RDF graphs, evidence, SQLite, PostgreSQL qua migration <code>0012</code> helper, LLM profile của scope, registry) mà vẫn giữ nguyên project khác và dữ liệu toàn cục.</p>
-    <p>Cho phép import lại chính <code>projectId</code> đó như một project mới tinh, đồng thời từ chối nếu có legal hold.</p>
-  </div>
-</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Triệu chứng kỹ thuật</th>
+              <th>Điểm kiểm tra</th>
+              <th>Nguyên nhân &amp; Xử lý đúng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>connector-migrate</code> lỗi <code>password authentication failed</code></td>
+              <td>Log <code>connector-postgres</code> có dòng <code>Skipping initialization</code>.</td>
+              <td>Volume cũ đang dùng mật khẩu <code>.env</code> khác. Không xóa volume đang dùng; đổi tên Compose project (<code>docker compose -p projecta-fresh ...</code>).</td>
+            </tr>
+            <tr>
+              <td>API local trả <code>403 LOOPBACK_BOUNDARY_REJECTED</code></td>
+              <td>Header <code>Host</code> và <code>Origin</code> của request.</td>
+              <td><code>LoopbackBoundaryMiddleware</code> chặn DNS rebinding hoặc cross-origin giả mạo; chỉ gọi từ origin loopback hợp lệ.</td>
+            </tr>
+            <tr>
+              <td><code>PORT_IN_USE</code> trên Desktop</td>
+              <td>Các cổng cố định <code>15432</code>, <code>18303</code>, <code>18080</code>, <code>18732</code>.</td>
+              <td>Launcher không tự đổi cổng để tránh 2 tiến trình ghi đè TDB2; giải phóng cổng hoặc dùng instance đang chạy.</td>
+            </tr>
+            <tr>
+              <td><code>DELETE_BUSY</code> / <code>IMPORT_RECOVERY_REQUIRED</code></td>
+              <td><code>data/deletion/journal.json</code> hoặc <code>data/imports/journal.json</code>.</td>
+              <td>Đang có tác vụ export/import/connector chạy dở hoặc journal cần hoàn tất khi khởi động lại API; không sửa tay journal.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Sao lưu &amp; khôi phục:</strong> Trên Desktop, <code>BackupManager</code> (<code>scripts/projecta_local.py</code>) chỉ tạo và khôi phục bản chụp toàn bộ cài đặt (<code>data/</code>, <code>config/local-runtime.json</code>, <code>config/installation.json</code>, <code>secrets/launcher.dpapi</code>) khi 4 dịch vụ đã dừng hoàn toàn. Ở production, sau khi khôi phục lạnh (<em>cold restore</em>), người vận hành phải unseal OpenBao thủ công (ngưỡng 2/3 Shamir shares) và toàn bộ phiên đăng nhập Projecta cũ bị vô hiệu hóa.
+      </p>
 
-<h2 id="evolution-governance">7.4. Quy trình mở rộng &amp; Kiểm soát chất lượng</h2>
-<ol>
-  <li><strong>Tiến hóa Ontology:</strong> Luôn đi qua skill <code>$projecta-evolve-ontology</code> từ Competency Questions → file <code>.ttl</code> + SHACL shape + positive/negative fixtures → chạy <code>docker compose run --build --rm ontology-test</code> → human review duyệt trước khi đưa vào Semantic Core.</li>
-  <li><strong>Thêm Connector mới:</strong> Triển khai adapter sau cổng của <a href="./modules.html#mod-apps-api-src-projecta-api-connectors-orchestration-py"><code>ConnectorSyncOrchestrator</code></a>, giữ trạng thái cursor/retry/dead-letter trong PostgreSQL và đẩy nội dung về Semantic Core dưới dạng <code>SourceArtifact</code> chuẩn.</li>
-  <li><strong>Kiểm tra Release Contract:</strong> Chạy <code>python scripts/check_release_contract.py --tag v1.0.0</code> để kiểm tra đồng bộ phiên bản trên <code>VERSION</code>, <code>pyproject.toml</code>, <code>uv.lock</code>, <code>package.json</code>, <code>Cargo.toml</code>, <code>tauri.conf.json</code>, <code>pom.xml</code> và <code>CHANGELOG.md</code>.</li>
-</ol>
+      <h2 id="gh-pages">Triển khai tài liệu lên GitHub Pages</h2>
+      <p>
+        Thư mục tĩnh <code>docs/site/</code> được xuất bản tự động lên <a href="https://triet4p.github.io/projecta/" target="_blank" rel="noopener"><code>https://triet4p.github.io/projecta/</code></a> qua workflow <a href="https://github.com/triet4p/projecta/blob/main/.github/workflows/docs-pages.yml" target="_blank" rel="noopener"><code>.github/workflows/docs-pages.yml</code></a> khi có push vào nhánh <code>main</code> chạm tới <code>docs/site/**</code> (hoặc kích hoạt thủ công bằng <code>workflow_dispatch</code>). Toàn bộ đường dẫn nội bộ dùng relative path (<code>./assets/styles.css</code>, <code>./use.html</code>) và có tệp <code>.nojekyll</code> nên hoạt động đồng nhất cả khi mở cục bộ và trên subpath <code>/projecta/</code>.
+      </p>
 
-<h2 id="gh-pages">7.5. Sẵn sàng host trên GitHub Pages (<code>https://triet4p.github.io/projecta/</code>)</h2>
-<p>Toàn bộ thư mục <code>docs/site/</code> được thiết kế tĩnh hoàn toàn để publish ngay lên GitHub Pages:</p>
-<ul>
-  <li>Chứa file <code>.nojekyll</code> để GitHub Pages phục vụ trực tiếp HTML/CSS/JS nguyên bản.</li>
-  <li>100% đường dẫn nội bộ dùng <strong>relative path</strong> (<code>./assets/styles.css</code>, <code>./api.html</code>...), chạy chuẩn cả ở root domain lẫn project subpath như <code>https://triet4p.github.io/projecta/</code>.</li>
-  <li>Toàn bộ 7 biểu đồ UML đã được pre-render thành SVG (hỗ trợ cả Light &amp; Dark theme), không phụ thuộc runtime CDN bên ngoài khi tải trang.</li>
-</ul>
-
-      <nav class="chapter-nav" aria-label="Điều hướng giữa các chương">
-        <a class="chapter-link" href="./modules.html"><span>Chương trước</span><strong>← Chương 6: Module &amp; Function Catalog</strong></a>
-        <div></div>
+      <nav class="page-nav" aria-label="Điều hướng tiếp theo">
+        <a class="page-nav-link" href="./patterns.html">
+          <span>Trước đó</span>
+          <strong>← Mẫu thiết kế &amp; Quyết định</strong>
+        </a>
+        <a class="page-nav-link" href="./reference.html">
+          <span>Tham chiếu</span>
+          <strong>API, Cấu hình &amp; Mã nguồn →</strong>
+        </a>
       </nav>
     </main>
 
@@ -173,16 +197,14 @@
   <div id="searchModal" class="search-modal" hidden role="dialog" aria-modal="true" aria-label="Tìm kiếm tài liệu">
     <div class="search-dialog">
       <div class="search-dialog-head">
-        <span>🔎</span>
-        <input id="globalSearchInput" type="search" placeholder="Tìm endpoint (/v1/projects...), module, class, hàm, khái niệm..." />
-        <button type="button" class="theme-btn" onclick="document.getElementById('searchModal').hidden=true">Esc</button>
+        <input id="globalSearchInput" type="search" placeholder="Tìm hướng dẫn, lỗi, API (/v1/...), thuật ngữ..." />
+        <button id="closeSearchBtn" type="button" class="theme-btn">Esc</button>
       </div>
       <div id="globalSearchResults" class="search-results"></div>
     </div>
   </div>
 
   <script src="./assets/search-index.js"></script>
-
   <script src="./assets/app.js"></script>
 </body>
 </html>

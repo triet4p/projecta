@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Giới hạn, Sự cố &amp; Nâng cấp (Sử dụng) — Projecta</title>
+  <meta name="description" content="Giới hạn phạm vi v1.0.0, bảng xử lý sự cố thường gặp cho người dùng, nâng cấp từ 0.7.1 và ranh giới hỗ trợ của Projecta." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Mở danh mục trang" aria-controls="siteSidebar">Menu</button>
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>Projecta Docs</span>
+      </a>
+      <span class="version-meta">v1.0.0</span>
+    </div>
+    <nav class="topbar-nav" aria-label="Lộ trình đọc">
+      <a href="./use.html" class="active" aria-current="page">Sử dụng</a>
+      <a href="./build.html">Kỹ thuật</a>
+      <a href="./reference.html" class="topbar-ref">Tham chiếu</a>
+    </nav>
+    <div class="topbar-actions">
+      <button id="openSearchBtn" class="search-trigger" type="button" aria-label="Tìm kiếm tài liệu">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-label">Tìm nhanh...</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button id="themeToggle" class="theme-btn" type="button">Sáng</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav id="siteSidebar" class="sidebar" aria-label="Điều hướng tài liệu">
+      <div class="sidebar-group">
+        <div class="sidebar-label">Lộ trình Sử dụng</div>
+        <a href="./use.html">Bắt đầu &amp; Tác vụ đầu tiên</a>
+        <a href="./use-workflows.html">Quy trình hằng ngày</a>
+        <a href="./use-limits.html" class="active" aria-current="page">Giới hạn, Sự cố &amp; Nâng cấp</a>
+      </div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">Chuyển hướng</div>
+        <a href="./index.html">← Trang chủ</a>
+        <a href="./build.html">Sang lộ trình Kỹ thuật →</a>
+        <a href="./reference.html">Tham chiếu API &amp; Ontology</a>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content">
+      <div class="breadcrumb"><a href="./index.html">Trang chủ</a> / <a href="./use.html">Sử dụng</a> / Giới hạn, Sự cố &amp; Nâng cấp</div>
+      <h1>Giới hạn phạm vi, Xử lý sự cố &amp; Nâng cấp</h1>
+      <p class="lead">
+        Những ranh giới Projecta chủ động giữ nguyên ở bản <code>v1.0.0</code>, cách nhận biết nguyên nhân khi gặp thông báo lỗi, và cách giữ an toàn dữ liệu khi nâng cấp từ <code>0.7.1</code>.
+      </p>
+
+      <h2 id="scope-limits">Giới hạn phạm vi cần biết trước khi chọn dùng</h2>
+      <ul>
+        <li><strong>Hệ điều hành Desktop:</strong> Chỉ chạy trên <strong>Windows 10 22H2 x64 (build 19045)</strong> và <strong>Windows 11 24H2+/25H2 x64 (build 26100+)</strong>. Chưa phát hành gói desktop cho macOS, Linux hoặc ARM64; trên macOS/Linux chỉ chạy được bản Web dev hoặc API cục bộ (các cấu hình Docker Compose trước đây đang được bỏ dần).</li>
+        <li><strong>Chứng nhận phần cứng &amp; tài nguyên:</strong> Hiện chưa công bố mức RAM/dung lượng đĩa tối thiểu đo đạc chính thức trên máy Windows sạch hoàn toàn (dự án ghi nhận giới hạn này trong tài liệu phát hành <code>v1.0.0</code>).</li>
+        <li><strong>Không tự động sửa hay thử lại ngầm:</strong> Mọi thao tác với AI hay đồng bộ connector chỉ chạy 1 lần mỗi yêu cầu người dùng bấm; lỗi không tự ẩn đi hoặc chuyển sang nguồn khác.</li>
+        <li><strong>Phạm vi công cụ:</strong> Không thay thế công cụ theo dõi sprint (Jira, Azure DevOps, GitHub Issues), không lưu tệp nhị phân lớn (giới hạn bằng chứng 1 MiB/object dạng text/JSON), và chưa tích hợp sẵn Microsoft Teams cho môi trường thật.</li>
+      </ul>
+
+      <h2 id="troubleshooting">Xử lý sự cố thường gặp</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Biểu hiện bạn thấy</th>
+              <th>Nguyên nhân</th>
+              <th>Cách xử lý / Người cần hỏi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Mở bộ cài/ứng dụng báo <code>PLATFORM_UNSUPPORTED</code></td>
+              <td>Máy dùng Windows 11 23H2 trở xuống, Windows 10 cũ hơn 22H2, Windows Server, 32-bit hoặc ARM64.</td>
+              <td>Chuyển sang Windows 10 22H2 / 11 24H2+ x64 để chạy bản Desktop <code>v1.0.0</code>, hoặc khởi chạy giao diện Web + API cục bộ.</td>
+            </tr>
+            <tr>
+              <td>Windows SmartScreen cảnh báo nhà phát hành chưa xác minh</td>
+              <td>Bản <code>v1.0.0</code> phát hành miễn phí chưa ký Authenticode (<code>NotSigned</code>).</td>
+              <td>Kiểm tra mã SHA-256 trên trang Release <code>v1.0.0</code>; liên hệ IT nội bộ nếu chính sách máy công ty chặn file chưa ký.</td>
+            </tr>
+            <tr>
+              <td>Thiếu WebView2 hoặc Visual C++ x64 khi mở app</td>
+              <td>Máy chưa có WebView2 Evergreen (&ge; <code>109.0.1518.78</code>) hoặc VC++ v14 x64 (&ge; <code>14.42.34438.0</code>).</td>
+              <td>Đồng ý tải và chạy bộ cài chính thức từ Microsoft theo lời nhắc. Nếu từ chối hoặc cần khởi động lại Windows, dữ liệu vẫn nguyên vẹn.</td>
+            </tr>
+            <tr>
+              <td>Báo lỗi <code>PORT_IN_USE</code> khi khởi động Desktop</td>
+              <td>Một tiến trình khác (hoặc một cửa sổ Projecta đang chạy) đang giữ một trong 4 cổng cố định <code>15432</code>, <code>18303</code>, <code>18080</code>, <code>18732</code>.</td>
+              <td>Đóng cửa sổ Projecta đang mở hoặc dừng tiến trình chiếm cổng (Projecta không tự đổi cổng để tránh hỏng dữ liệu TDB2).</td>
+            </tr>
+            <tr>
+              <td>Lỗi <code>PROJECT_SELECTION_REQUIRED</code> hoặc phiên chọn hết hạn</td>
+              <td>Danh mục dự án vừa thay đổi (sau import/delete) hoặc phiên làm việc cũ.</td>
+              <td>Bấm <strong>Change project</strong> để quay về <strong>Projects</strong> và chọn lại đúng dự án.</td>
+            </tr>
+            <tr>
+              <td><code>NOTE_DRAFT_CONFLICT</code> hoặc <code>CANDIDATE_EDIT_CONFLICT</code></td>
+              <td>Bản nháp hoặc mục đang duyệt đã được cập nhật ở phiên/tab khác với revision mới hơn.</td>
+              <td>Làm mới màn hình để tải revision hiện tại và kiểm tra lại nội dung trước khi lưu.</td>
+            </tr>
+            <tr>
+              <td><em>Assisted import</em> trả về trạng thái <code>abstained</code></td>
+              <td>Văn bản không có đủ dữ liệu rõ ràng để tách mục an toàn.</td>
+              <td>Đọc lý do hệ thống ghi chú và tự nhập mục trong <strong>Note Composer</strong> hoặc <strong>Capture exact spans</strong>.</td>
+            </tr>
+            <tr>
+              <td>Lỗi dịch vụ kèm mã <code>requestId</code></td>
+              <td>Dịch vụ nền nội bộ (API, Semantic Core, Fuseki hoặc PostgreSQL) chưa sẵn sàng.</td>
+              <td>Mở màn hình <strong>Diagnostics</strong>, ghi lại mã lỗi và <code>requestId</code> gửi đội kỹ thuật (không gửi nội dung ghi chú mật).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="upgrade-and-data">Nâng cấp từ 0.7.1, gỡ cài đặt và lưu trữ dữ liệu</h2>
+      <ul>
+        <li><strong>Dữ liệu tách riêng khỏi bộ cài:</strong> Toàn bộ dữ liệu người dùng nằm tại <code>%LOCALAPPDATA%\Projecta</code> (<code>data/</code>, <code>config/</code>, <code>secrets/launcher.dpapi</code>), còn chương trình cài tại <code>%LOCALAPPDATA%\Programs\Projecta\&lt;version&gt;</code>.</li>
+        <li><strong>Nâng cấp 0.7.1 → 1.0.0:</strong> Cài đặt <code>Projecta-Setup-1.0.0.exe</code> trên cùng tài khoản Windows giữ nguyên cơ sở dữ liệu, bằng chứng, biên nhận duyệt, cấu hình LLM đã mã hóa DPAPI và cả danh mục rỗng nếu bạn đã xóa dự án cuối cùng.</li>
+        <li><strong>Gỡ cài đặt thông thường:</strong> Chỉ gỡ phần mềm và shortcut trong Start Menu; thư mục <code>%LOCALAPPDATA%\Projecta</code> được giữ lại để không làm mất dữ liệu dự án. Không sao chép tệp <code>launcher.dpapi</code> sang máy khác vì khóa DPAPI gắn với tài khoản Windows gốc — hãy dùng tính năng xuất/nhập <code>.projecta</code>.</li>
+      </ul>
+
+      <h2 id="support-and-next">Hỗ trợ và bước tiếp theo</h2>
+      <ul>
+        <li><strong>Báo lỗi hoặc góp ý:</strong> Tạo issue tại <a href="https://github.com/triet4p/projecta/issues" target="_blank" rel="noopener">triet4p/projecta Issues</a> kèm phiên bản (<code>v1.0.0</code>), bản dựng Windows hoặc môi trường Web/Desktop đang dùng, mã lỗi và <code>requestId</code>.</li>
+        <li><strong>Nếu bạn là kỹ sư dựng hoặc mở rộng hệ thống:</strong> Chuyển sang <a href="./build.html">lộ trình Kỹ thuật (Technical / Build)</a> để xem hướng dẫn dựng từ checkout sạch, kiến trúc 4 tầng, kiểm chứng thiết lập và cách thực hiện thay đổi hành vi đầu tiên.</li>
+      </ul>
+
+      <nav class="page-nav" aria-label="Điều hướng tiếp theo">
+        <a class="page-nav-link" href="./use-workflows.html">
+          <span>Trước đó</span>
+          <strong>← Quy trình hằng ngày</strong>
+        </a>
+        <a class="page-nav-link" href="./build.html">
+          <span>Lộ trình Kỹ thuật</span>
+          <strong>Dựng &amp; Kiểm chứng →</strong>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc" aria-label="Trong trang này">
+      <div class="toc-title">Trong trang này</div>
+      <ul id="tocList"></ul>
+    </aside>
+  </div>
+
+  <div id="searchModal" class="search-modal" hidden role="dialog" aria-modal="true" aria-label="Tìm kiếm tài liệu">
+    <div class="search-dialog">
+      <div class="search-dialog-head">
+        <input id="globalSearchInput" type="search" placeholder="Tìm hướng dẫn, lỗi, API (/v1/...), thuật ngữ..." />
+        <button id="closeSearchBtn" type="button" class="theme-btn">Esc</button>
+      </div>
+      <div id="globalSearchResults" class="search-results"></div>
+    </div>
+  </div>
+
+  <script src="./assets/search-index.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>
