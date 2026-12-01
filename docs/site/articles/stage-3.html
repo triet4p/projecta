@@ -1,0 +1,57 @@
+<h1>Chặng 3 · Đồ thị tri thức &amp; Hỏi đáp suy luận M4 (UC11 → UC12)</h1>
+<p class="lede">Cách người dùng nhìn lại bức tranh toàn dự án trên Graph hoặc hỏi đáp bằng tiếng tự nhiên mà vẫn đảm bảo hai điều: không lộ cấu trúc RDF thô và không bao giờ trả lời bịa đặt thiếu trích dẫn.</p>
+
+<div class="story-box">
+<p><strong>Khi dự án đã tích lũy hàng trăm Requirement, Task và Question:</strong> Có lúc BrSE muốn mở sơ đồ liên kết để xem task nào đang bị nghẽn (<a href="#uc11">UC11</a>), có lúc lại muốn hỏi nhanh: <em>«Những blocker nào chưa được giải quyết?»</em> (<a href="#uc12">UC12</a>). Nhưng nếu cho AI tự sinh câu lệnh SPARQL hoặc hiển thị kết quả suy luận cũ rích khi dữ liệu nguồn vừa thay đổi, câu trả lời sẽ trở nên nguy hiểm. Chặng 3 cho thấy cách Projecta giữ kỷ luật kiểm chứng đến tận khâu đọc và hỏi đáp.</p>
+</div>
+
+<h2 id="uc11">UC11 — Duyệt Graph &amp; Đối chiếu Nguyên văn Nguồn</h2>
+<h3>1. Nghiệp vụ: Tại sao Browser không được phép trở thành RDF Browser?</h3>
+<p>Trên <a href="repo:apps/web/src/screens/GraphScreen.tsx#L123-L153">GraphScreen.tsx</a>, người dùng lọc node theo loại (<code>Requirement</code>, <code>Question</code>, <code>Task</code>, <code>Risk</code>...), trạng thái xác minh (<code>candidate</code>, <code>asserted</code>, <code>inferred</code>, <code>unverified</code>), vòng đời và provenance; còn trên <a href="repo:apps/web/src/screens/KnowledgeScreen.tsx#L42-L80">KnowledgeScreen.tsx</a>, người dùng bấm vào một mục hiện hành để xem song song chi tiết, vòng đời và bằng chứng.</p>
+<p>Giao diện không bao giờ nhìn thấy Graph IRI hay tên named graph nội bộ: toàn bộ được chiếu qua hợp đồng hữu hạn <code>s8.graph.v1</code> dùng opaque handle.</p>
+
+<h3>2. Luồng thực thi code</h3>
+<ol>
+<li><strong>Lọc &amp; Chiếu Graph (<a href="repo:apps/api/src/projecta_api/routes.py#L876-L1014">routes.py</a>):</strong> UI đổi bộ lọc sẽ hủy request cũ bằng <code>AbortController</code> rồi gọi <code>GET /v1/projects/{handle}/graph</code> (khóa trần <code>nodeLimit &lt;= 100</code>, <code>edgeLimit &lt;= 200</code>). API gọi Semantic Core và biến đổi toàn bộ node/edge qua <a href="repo:apps/api/src/projecta_api/graph_projection.py#L19-L71">graph_projection.py</a> trước khi trả SPA vẽ SVG.</li>
+<li><strong>Truy vết 3 tầng nguồn trong một giao dịch đọc (<a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/ProjectScopedQueryService.java#L64-L91">ProjectScopedQueryService.java</a>):</strong> Khi gọi lấy <code>evidence()</code> cho một mục tri thức, Java mở <code>ReadWrite.READ</code> trên Jena Dataset và đi qua đúng 3 named graph của dự án đó:
+<ul>
+<li>Tìm <code>item</code> trong graph <code>/asserted</code> → lấy <code>prov:wasDerivedFrom</code> ra <code>candidate</code>.</li>
+<li>Xác nhận <code>candidate</code> nằm trong graph <code>/candidates</code> của đúng dự án → lấy tiếp ra <code>source</code>.</li>
+<li>Xác nhận <code>source</code> nằm trong graph <code>/sources</code> của đúng dự án → lấy người duyệt qua <code>prov:wasAttributedTo</code>. Nếu có mắt xích trỏ chéo ra ngoài phạm vi dự án, ném <code>ResourceNotFoundException</code> ngay.</li>
+</ul>
+</li>
+</ol>
+
+<h3>3. Điểm đáng học hỏi trong UC11</h3>
+<ul>
+<li><strong>Kiểm tra chéo phạm vi ở cả 3 named graph:</strong> Không nhảy cóc một lệnh đơn lẻ mà kiểm chứng <code>containsResource</code> trên từng graph theo <code>projectId</code>, ngăn rò rỉ dữ liệu liên dự án.</li>
+<li><strong>Cảnh báo <code>stale</code> tường minh:</strong> <code>KnowledgeScreen</code> kiểm tra cờ <code>collection?.stale</code> để nhắc người dùng Refresh thay vì tin nhầm dữ liệu cũ.</li>
+</ul>
+
+<h2 id="uc12">UC12 — Hỏi đáp có căn cứ &amp; Suy luận M4</h2>
+<h3>1. Nghiệp vụ: Grounded Q&amp;A là gì?</h3>
+<p>Màn hình <a href="repo:apps/web/src/screens/QuestionScreen.tsx#L30-L35">QuestionScreen.tsx</a> tuyên bố rõ: <em>«SPARQL and arbitrary filters are not accepted here.»</em> Hệ thống chỉ chấp nhận câu hỏi tiếng tự nhiên kèm <code>limit</code> (1..100), buộc mọi <code>Fact</code> trả về đều phải đính kèm trích dẫn tới câu chữ gốc (<code>sourceText</code>, <code>startOffset</code>, <code>endOffset</code>), và phải từ chối nếu dữ liệu suy luận bị lỗi thời (<code>stale</code>) hoặc biến động giữa chừng (<code>partial</code>).</p>
+
+<h3>2. Luồng thực thi code qua 3 bước</h3>
+<ol>
+<li><strong>Bước 1 — Định tuyến ý định xác định (<a href="repo:apps/api/src/projecta_api/retrieval/interpreter.py#L15-L41">interpreter.py</a>):</strong> Không dùng LLM tự viết query. Hàm <code>interpret(question, limit)</code> dùng regex xác định để map về đúng <strong>1 trong 3 template được phép</strong>: <code>requirement-history</code> (đòi hỏi rõ mã <code>req-...</code>, thiếu → <code>AMBIGUOUS_MATCH</code>), <code>unresolved-blockers</code>, và <code>current-requirements</code>. Nói tới tên dự án khác → chặn <code>CROSS_PROJECT_ACCESS</code>; ngoài 3 ý định → <code>UNKNOWN_INTENT</code>.</li>
+<li><strong>Bước 2 — Truy vấn &amp; Kẹp revision bắt lỗi <code>partial</code>/<code>stale</code> (<a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/M4SemanticService.java#L30-L47">M4SemanticService.java</a>):</strong>
+<ul>
+<li>Đo <code>revisionBefore = snapshotRevision(project)</code> trước khi chạy template SPARQL nối <code>/asserted</code> (hoặc <code>/inferred</code>) → <code>/candidates</code> → <code>/sources</code>.</li>
+<li>Đo lại <code>revisionAfter = snapshotRevision(project)</code> sau khi chạy xong: nếu hai số khác nhau (có người vừa ghi chen giữa lúc đọc) → đánh dấu <code>partial = true</code>.</li>
+<li>Nếu truy vấn suy luận (<code>unresolved-blockers</code>), kiểm tra thêm <code>inferenceRevision</code> trong <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/M4SemanticService.java#L332-L334">envelope()</a>: nếu <code>partial == true</code> hoặc <code>inferenceRevision != sourceRevision</code> → đánh dấu <code>stale = true</code>.</li>
+</ul>
+</li>
+<li><strong>Bước 3 — Cổng kiểm duyệt trích dẫn (<a href="repo:apps/api/src/projecta_api/retrieval/projection.py#L14-L74">projection.py</a> → <a href="repo:apps/api/src/projecta_api/retrieval/renderer.py#L7-L30">renderer.py</a>):</strong>
+<p>Hàm <code>verify()</code> kiểm tra ngược lại ở Python: bất kỳ <code>Fact</code> nào thiếu <code>citation_ids</code> → <code>NO_EVIDENCE</code>; fact <code>inferred</code> thiếu <code>derivation.input_ids</code> → <code>RULE_FAILURE</code>; <code>meta.stale == True</code> → <code>STALE_PROJECTION</code>; danh sách rỗng → trả tường minh <code>abstained = True, complete = False, warnings = ["no_evidence"]</code>.</p></li>
+</ol>
+
+<h3>3. Nhánh chạy luật suy luận M4 (<code>m4-rules.ttl</code>)</h3>
+<p>Tập luật chính thức khai báo tại <a href="repo:ontology/rules/m4-rules.ttl#L1-L13">m4-rules.ttl</a> và <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/M4InferenceRunner.java#L6-L25">M4InferenceRunner.java</a> gồm đúng 3 luật: <code>m4.unresolved-dependency</code> (Open Question blocks Task), <code>m4.delivery-risk</code> (Blocked Task implements Requirement), và <code>m4.impact-review</code> (Task implements superseded Requirement).</p>
+<p>Hàm <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/M4SemanticService.java#L50-L85">rebuildInference()</a> gom thao tác xóa graph <code>/inferred</code> cũ, xóa activity <code>m4-*</code> trong <code>/provenance</code>, chèn mốc <code>InferenceSnapshot</code> gắn <code>sourceRevision</code> và chạy 3 câu <code>INSERT ... WHERE</code> trong cùng một gói SPARQL Update; đồng thời <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/InferenceInvalidationRebuildService.java#L16-L80">InferenceInvalidationRebuildService</a> xử lý vô hiệu hóa theo revision mà vẫn giữ lại suy luận cũ làm tài nguyên lịch sử.</p>
+
+<h3>4. Điểm đáng học hỏi trong UC12</h3>
+<ul>
+<li><strong>Chống đọc nửa vời bằng hai lần đo revision:</strong> Không cần giữ lock ghi dài gây nghẽn toàn hệ thống khi chạy SPARQL đọc — chỉ cần chụp revision đầu/cuối là tự phát hiện chính xác giao dịch đọc bị nhiễu đồng thời.</li>
+<li><strong>Defense-in-depth hai lớp:</strong> Java đã lọc câu truy vấn theo template cố định, Python vẫn chạy <code>verify()</code> chặn lại nếu thiếu chứng cứ hoặc lệch phiên bản suy luận.</li>
+</ul>

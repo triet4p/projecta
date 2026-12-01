@@ -1,0 +1,24 @@
+<h1>UML Sequence Diagram · Chặng 1 (UC2 → UC5 → UC8 → UC9)</h1>
+<p class="lede">Chiều động xuyên suốt 7 lifeline cho lát cắt xương sống: từ lúc bấm chọn dự án đến khi ghi biên nhận kiểm toán hoặc materialize tri thức lên Graph.</p>
+
+<div class="story-box">
+<p><strong>Chặng 1 giúp trả lời câu hỏi lớn nhất của Projecta:</strong> Một câu chữ từ khi người dùng bôi đen trên trình duyệt phải đi qua bao nhiêu trạm kiểm soát? Bạn sẽ thấy rõ khoảnh khắc dữ liệu nằm ở <code>SQLite</code>, lúc đi vào <code>/sources</code> &amp; <code>/candidates</code> trên <code>Fuseki</code>, và ngã rẽ quan trọng tại bước duyệt cuối cùng (<code>alt</code>): <em>Biên nhận trong PostgreSQL</em> hay <em>Requirement trên /asserted</em>.</p>
+</div>
+
+<h2 id="diagram">Sơ đồ UML Sequence tương tác</h2>
+<div class="diagram-box">
+<div class="diagram-toolbar">
+<span>7 Lifeline: Người dùng · React SPA · FastAPI · SQLite · Semantic Core · Fuseki · PostgreSQL</span>
+<a href="diagrams/stage-1-sequence-diagram.html" target="_blank" rel="noopener">Mở sơ đồ tương tác toàn màn hình ↗</a>
+</div>
+<iframe class="diagram-frame" src="diagrams/stage-1-sequence-diagram.html" title="UML Sequence Diagram cho Chặng 1 (UC2, UC5, UC8, UC9)" loading="lazy"></iframe>
+</div>
+
+<h2 id="walkthrough-link">Đi tiếp vào từng dòng code của 4 Use Case</h2>
+<p>Sau khi nhìn toàn cảnh nhịp gọi trên Sequence Diagram, mở trang <a href="stage-1.html">Chặng 1 · UC2, UC5, UC8, UC9</a> để đối chiếu từng hàm, từng truy vấn SPARQL và các kỹ thuật chống race-condition phía sau.</p>
+<ul>
+<li><a href="stage-1.html#uc2">UC2 — Chọn dự án &amp; giải mã opaque handle</a></li>
+<li><a href="stage-1.html#uc5">UC5 — Bôi đen nguyên văn &amp; Idempotency nguyên tử</a></li>
+<li><a href="stage-1.html#uc8">UC8 — Sửa nhãn SQLite &amp; Validate SHACL</a></li>
+<li><a href="stage-1.html#uc9">UC9 — Hai nhánh duyệt: Manual Receipt vs Confirm</a></li>
+</ul>

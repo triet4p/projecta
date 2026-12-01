@@ -1,0 +1,61 @@
+<h1>Chặng 4 · Nguồn ngoài &amp; Di chuyển / Xóa đa kho (UC14 → UC3 → UC4)</h1>
+<p class="lede">Cách Projecta kéo dữ liệu chỉ đọc từ hệ thống ngoài mà không kéo trùng hay làm rác kho, đóng gói một dự án rải trên 4 database thành file .projecta, và xóa sạch dữ liệu mà không phá hỏng cơ chế kiểm toán append-only.</p>
+
+<div class="story-box">
+<p><strong>Khi dự án kết nối với thế giới bên ngoài và cần chuyển máy hay dọn dẹp:</strong> Một phần thông tin dự án không gõ tay mà đến từ issue trên GitHub hoặc tin nhắn Teams (<a href="#uc14">UC14</a>). Đến lúc bàn giao sang máy khác hoặc đóng dự án, thách thức thật sự mới lộ ra: dữ liệu của một dự án nằm rải trên cả <strong>4 kho (Fuseki, SQLite, PostgreSQL, Evidence Store)</strong>. Chặng 4 cho thấy cách Projecta đóng băng đường ghi giữa các kho khi Export/Import (<a href="#uc3">UC3</a>) và xóa sạch từng bit bằng journal 8 pha (<a href="#uc4">UC4</a>).</p>
+</div>
+
+<h2 id="uc14">UC14 — Connector đồng bộ chỉ đọc (<code>ConnectionsScreen</code>)</h2>
+<h3>1. Nghiệp vụ: Tại sao Connector chỉ kéo một chiều &amp; chạy đơn lẻ?</h3>
+<p>Trên <a href="repo:apps/web/src/screens/ConnectionsScreen.tsx#L13-L100">ConnectionsScreen.tsx</a>, người dùng cài đặt và chạy đồng bộ cho các nguồn <code>json-mock</code>, <code>github-public-issues</code> hoặc <code>teams</code> với 3 ràng buộc:</p>
+<ul>
+<li><strong>Chỉ đọc một chiều:</strong> Không bao giờ ghi ngược ra GitHub hay Teams.</li>
+<li><strong>Single-attempt:</strong> Một lần bấm chạy chỉ thử một lần dưới budget timeout định sẵn — không retry ngầm hàng loạt; muốn chạy lại phải gọi luồng <code>retry</code> tường minh gắn <code>parent_run_id</code> và <code>parent_revision</code>.</li>
+<li><strong>Đích đến là Nguồn/Ứng viên:</strong> Sự kiện kéo về chưa phải tri thức đã duyệt trên <code>/asserted</code>.</li>
+</ul>
+
+<h3>2. Luồng thực thi code (<code>ConnectorSyncOrchestrator.run</code>)</h3>
+<p>Trong <a href="repo:apps/api/src/projecta_api/connectors/orchestration.py#L104-L418">orchestration.py</a>:</p>
+<ol>
+<li><strong>Ủy quyền &amp; Idempotency của lượt chạy (<code>start_run</code>):</strong> <code>self._policy.authorize(...)</code> kiểm tra quyền và <code>expected_installation_revision</code>; <code>repository.start_run(...)</code> ghi vào bảng <code>connector_sync_runs</code> (PostgreSQL). Nếu <code>idempotency_key</code> đã có kết quả kết thúc (<code>terminal_at</code> khác rỗng), trả ngay <code>outcome = "replayed"</code> mà không gọi adapter nữa.</li>
+<li><strong>Đọc cursor &amp; Kéo sự kiện giới hạn ngân sách (<code>pull_events</code>):</strong> Đọc checkpoint từ <code>connector_cursors</code>, gọi adapter bọc trong <code>asyncio.wait_for</code> với <code>max_events</code>, <code>max_bytes</code> và <code>deadline</code>. Lỗi hoặc vượt trần chuyển ngay sang <code>_terminal_failure()</code>.</li>
+<li><strong>Chuẩn hóa 2 nhịp trước khi ghi file bytes (<code>_process_events</code>):</strong>
+<ul>
+<li>Gọi <code>validate_and_canonicalize(...)</code> <strong>lần 1</strong> bằng mã giữ chỗ <code>ev_0000...</code> để kiểm tra cấu trúc payload trước khi tốn I/O ghi đĩa.</li>
+<li>Ghi bytes nguyên văn vào <code>LocalEvidenceStore</code> (<em>content-addressed</em>) lấy <code>evidence_reference</code> thật rồi gọi <code>validate_and_canonicalize()</code> <strong>lần 2</strong>.</li>
+<li>Gọi <code>claim_event()</code> vào bảng <code>connector_event_inbox</code> (PostgreSQL): trùng <code>event_id</code> + trùng <code>body_hash</code> → tăng <code>replay_count</code> và bỏ qua; cùng <code>event_id</code> nhưng <strong>lệch <code>body_hash</code></strong> → báo xung đột <code>EVENT_BODY_CONFLICT</code>.</li>
+</ul>
+</li>
+<li><strong>Đẩy Semantic Core &amp; tiến con trỏ (<code>complete_event</code>):</strong> Với từng event mới, gọi <code>_commit_source()</code> sang Fuseki, rồi chốt <code>complete_event()</code> và <strong>chỉ cập nhật <code>checkpoint</code> ở event cuối cùng</strong> kèm optimistic lock <code>expected_cursor_revision</code> (lệch → <code>CURSOR_COMMIT_CONFLICT</code>).</li>
+</ol>
+
+<h3>3. Điểm đáng học hỏi trong UC14</h3>
+<ul>
+<li><strong>Validate schema trước, ghi Evidence Store sau:</strong> Triệt tiêu rác file vật lý do payload lỗi định dạng từ nguồn ngoài.</li>
+<li><strong>Cursor chỉ tiến ở đích:</strong> Không bao giờ dời <code>checkpoint</code> khi vừa kéo xong từ API ngoài; nếu sập giữa chừng khi đẩy Semantic Core, lần sau chạy lại từ mốc cũ và các event đã xong tự deduplicate qua <code>body_hash</code>.</li>
+<li><strong>Chống sửa ngầm lịch sử nguồn ngoài:</strong> Phát hiện ngay trường hợp cùng <code>event_id</code> nhưng nội dung thay đổi qua <code>EVENT_BODY_CONFLICT</code>.</li>
+</ul>
+
+<h2 id="uc3">UC3 — Export &amp; Import gói <code>.projecta</code> dưới khóa <code>ProjectWriteFence</code></h2>
+<h3>1. Chuẩn đóng gói đa kho (<code>projecta-portable.v1</code>)</h3>
+<p>Trong <a href="repo:apps/api/src/projecta_api/portable_export.py#L51-L75">portable_export.py</a>, mỗi file <code>.projecta</code> (ZIP, giới hạn tối đa <code>2 GiB</code>, <code>4096</code> entries, <code>1,000,000</code> triples) gom đúng 1 dự án từ 4 kho thành 5 file cố định (<code>FIXED_MEMBERS</code>): <code>payload/semantic/project.trig</code> (5 named graphs Fuseki), <code>payload/application/project-workflows.json</code> (5 bảng SQLite), <code>payload/operations/connectors.json</code> (7 nhóm PostgreSQL), <code>review-decision-receipts.jsonl</code> và <code>correction-burden-events.jsonl</code>, kèm các object thô từ Evidence Store và manifest ghi SHA-256.</p>
+
+<h3>2. Luồng thực thi &amp; Hàng rào <code>ProjectWriteFence</code></h3>
+<ul>
+<li><strong>UI:</strong> Export nằm ở <a href="repo:apps/web/src/screens/ProjectOverviewScreen.tsx#L74-L100">ProjectOverviewScreen.tsx</a> (chỉ chạy khi người dùng tick xác nhận ủy quyền). Import nằm ở <a href="repo:apps/web/src/screens/ProjectsScreen.tsx#L170">ProjectsScreen.tsx</a> và đi qua bước <strong>Preview/Validate</strong> trước khi bấm <strong>Apply</strong> (<a href="repo:apps/api/src/projecta_api/portable_import.py#L1-L100">portable_import.py</a>).</li>
+<li><strong>Cơ chế rào chắn (<a href="repo:apps/api/src/projecta_api/export_fence.py#L25-L220">export_fence.py</a>):</strong> Middleware <code>ProjectWriteFenceMiddleware</code> theo dõi mọi request <code>/v1/</code> bằng <code>asyncio.Condition</code>:
+<ul>
+<li><strong>Export (<code>export_epoch</code>):</strong> Chờ <code>_active_writers == 0</code> rồi chặn các lệnh ghi mới bằng <code>EXPORT_BUSY</code>; nếu phát hiện có thao tác ghi chen vào giữa lúc snapshot (<code>ensure_no_write_attempts()</code>), hủy gói export.</li>
+<li><strong>Import Apply (<code>maintenance_epoch</code>):</strong> Chờ cả <code>_active_writers == 0</code> lẫn <code>_active_readers == 0</code>, chặn cả đọc và ghi bằng <code>IMPORT_BUSY</code> để không ai thấy dự án nửa vời.</li>
+<li><strong>Sự cố giữa chừng (<code>require_recovery</code>):</strong> Khóa cứng toàn bộ API <code>/v1/</code> với lỗi <code>IMPORT_RECOVERY_REQUIRED</code> cho tới khi startup recovery xử lý xong journal.</li>
+</ul>
+</li>
+</ul>
+
+<h2 id="uc4">UC4 — Xóa dự án đa kho an toàn</h2>
+<h3>1. Nghiệp vụ &amp; Quy trình xóa có Journal 8 pha</h3>
+<p>Trên <a href="repo:apps/web/src/screens/ProjectsScreen.tsx#L217-L253">ProjectsScreen.tsx</a>, người dùng phải bấm Preview (từ chối nếu còn live import, connector đang chạy hoặc suggestion workflow đang dở) và gõ đúng tên dự án để xác nhận trước khi gọi xóa.</p>
+<p>Phía backend, <a href="repo:apps/api/src/projecta_api/project_deletion.py#L1-L97">project_deletion.py</a> chạy trong <code>deletion_epoch</code> (<code>DELETE_BUSY</code>), ghi tuần tự 8 pha vào <code>data/deletion/journal.json</code>: <code>prepared → graphs-cleared → evidence-cleared → sqlite-cleared → postgres-cleared → ledger-forgotten → staging-forgotten → registry-published</code>. Riêng với các bảng <strong>append-only</strong> (như <code>authoring_cost_events</code>, <code>review_decision_receipts</code>), hệ thống chỉ mở cửa sổ tắt trigger trong đúng 1 transaction cô lập và xác minh trigger đã bật lại trước khi <code>COMMIT</code>.</p>
+
+<h3>2. Bảo vệ phạm vi tuyệt đối ở Semantic Core</h3>
+<p>Tại <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/ProjectDataDeleteService.java#L29-L92">ProjectDataDeleteService.java</a>, trước khi chạy <code>DELETE WHERE</code> trên 5 graph chuẩn của dự án, Java chạy <code>assertNoForeignProjectGraphs()</code>: nếu phát hiện bất kỳ graph nào mang prefix của dự án mà nằm ngoài 5 IRI chuẩn → hủy ngay (<em>fail-closed</em>). Xóa xong, dịch vụ bắt buộc đếm lại tất cả 5 graph phải đạt <code>after == 0</code> rồi mới báo hoàn tất.</p>

@@ -1,0 +1,59 @@
+<h1>Tổng quan Projecta &amp; Lộ trình 5 Chặng</h1>
+<p class="lede">Tài liệu hướng dẫn nắm trọn mã nguồn Projecta v1.0.0 theo hai chiều: nhìn bản đồ UML tĩnh để định vị file chạy thật, rồi đi theo 5 lát cắt dọc từ UI xuống tận kho lưu trữ.</p>
+
+<div class="story-box">
+<p><strong>Câu chuyện nền: Tại sao một ghi chú cuộc họp không thể biến ngay thành «sự thật»?</strong> Hãy hình dung sau một buổi họp căng thẳng với khách hàng, BrSE ghi nhanh dòng chữ: <em>«Confirm address. Tax timeout.»</em> Hai câu ngắn đứng cạnh nhau nhưng mang hai số phận hoàn toàn khác: câu đầu là một <strong>Requirement</strong> tiềm năng, còn câu sau là một <strong>Risk</strong>. Nếu hệ thống vội vàng biến cả hai thành dữ liệu chính thức ngay lúc lưu, đội phát triển sẽ đánh mất ranh giới giữa <em>«ai đó vừa nói thế»</em> và <em>«dự án đã duyệt thế»</em>.</p>
+<p>Toàn bộ kiến trúc Projecta xoay quanh đúng một lời hứa: <strong>giữ nguyên văn gốc không sửa ngầm, tách biệt Ứng viên với Sự thật đã duyệt, và mọi suy luận hay câu trả lời đều truy ngược về được đúng dòng trích dẫn ban đầu.</strong></p>
+</div>
+
+<h2 id="approach">Nguyên tắc tiếp cận mã nguồn</h2>
+<ol>
+<li><strong>Bám bản đồ UML trước khi nhảy vào code:</strong> Xem <a href="uml-use-cases.html">Use Case Diagram</a> để neo mục tiêu nghiệp vụ (<code>UC1</code>–<code>UC15</code>), và xem <a href="uml-architecture.html">Component Diagram</a> để biết ranh giới tiến trình chạy thật trên Windows không Docker (tránh nhầm với mấy thư mục placeholder <code>.gitkeep</code> hoặc file Docker cũ).</li>
+<li><strong>Lần theo lát cắt dọc từ lõi ra rìa:</strong> Đọc từ luồng ghi nhận và duyệt thuần thủ công trước (<a href="stage-1.html">Chặng 1</a>), rồi mới mở rộng sang biên tập &amp; AI (<a href="stage-2.html">Chặng 2</a>), đồ thị &amp; Q&amp;A (<a href="stage-3.html">Chặng 3</a>), kết nối ngoài &amp; di chuyển đa kho (<a href="stage-4.html">Chặng 4</a>), cuối cùng là lớp vỏ Windows Desktop (<a href="stage-5.html">Chặng 5</a>).</li>
+<li><strong>Ưu tiên nghiệp vụ trước, chi tiết code sau:</strong> Mỗi Use Case đều giải thích <em>tại sao tồn tại</em>, <em>dữ liệu đi qua những hàm/kho nào</em>, và <em>điểm kỹ thuật nào đáng học hỏi nhất</em>.</li>
+</ol>
+
+<h2 id="roadmap">Bản đồ 5 Chặng chuyên sâu (UC1–UC15)</h2>
+<div class="table"><table>
+<thead><tr><th>Chặng</th><th>Phạm vi Use Case</th><th>Câu hỏi trọng tâm cần nắm</th><th>Đi sâu chi tiết</th></tr></thead>
+<tbody>
+<tr>
+<td><strong>Chặng 1 (Xương sống)</strong></td>
+<td><code>UC2 → UC5 → UC8 → UC9</code></td>
+<td>Opaque handle khóa ngữ cảnh dự án ra sao? Tại sao phải đổi UTF-16 → Unicode code point? Vì sao nút duyệt thủ công 1.0.0 ghi biên nhận vào PostgreSQL chứ chưa tạo node trên Graph?</td>
+<td><a href="stage-1.html">Đọc Chặng 1</a></td>
+</tr>
+<tr>
+<td><strong>Chặng 2 (Biên bản &amp; AI)</strong></td>
+<td><code>UC6 → UC13 → UC7</code></td>
+<td>Bản nháp SQLite (<code>If-Match</code>) khác gì Note đã Commit lên Fuseki? Secret LLM được che giấu và xoay vòng ra sao ở <code>experience</code> vs <code>production</code>? Làm sao AI trích đoạn mà không bịa offset?</td>
+<td><a href="stage-2.html">Đọc Chặng 2</a></td>
+</tr>
+<tr>
+<td><strong>Chặng 3 (Đồ thị &amp; Q&amp;A)</strong></td>
+<td><code>UC11 → UC12</code></td>
+<td>Làm sao Graph che giấu RDF IRI mà vẫn truy ngược được 3 tầng bằng chứng? Bộ hỏi đáp M4 phát hiện kết quả bị <code>partial</code> hay <code>stale</code> thế nào?</td>
+<td><a href="stage-3.html">Đọc Chặng 3</a></td>
+</tr>
+<tr>
+<td><strong>Chặng 4 (Nguồn ngoài &amp; Đa kho)</strong></td>
+<td><code>UC14 → UC3 → UC4</code></td>
+<td>Connector đồng bộ chỉ đọc giữ cursor và chống trùng event ra sao? Tại sao Export/Import và Xóa dự án phải khóa ghi bằng <code>ProjectWriteFence</code> và dùng journal?</td>
+<td><a href="stage-4.html">Đọc Chặng 4</a></td>
+</tr>
+<tr>
+<td><strong>Chặng 5 (Windows Desktop)</strong></td>
+<td><code>UC1 → UC15</code></td>
+<td>Vỏ <code>Projecta.exe</code> tắt JS bridge mà vẫn điều khiển 4 tiến trình con thế nào? <code>ProjectaLocal.exe</code> dọn zombie, backup và rollback dữ liệu dưới <code>%LOCALAPPDATA%\Projecta</code> ra sao?</td>
+<td><a href="stage-5.html">Đọc Chặng 5</a></td>
+</tr>
+</tbody>
+</table></div>
+
+<h2 id="diagrams-index">4 Sơ đồ kiến trúc &amp; tương tác đi kèm</h2>
+<ul>
+<li><a href="uml-use-cases.html">UML Use Case Diagram</a> — Ai dùng hệ thống (Người dùng chính, Vận hành/Quản trị, LLM Provider, GitHub, Teams) và 15 Use Case thuộc 5 phân hệ.</li>
+<li><a href="uml-architecture.html">UML Component Diagram (Không Docker)</a> — Kết nối thực tế giữa <code>Projecta.exe</code>, <code>ProjectaLocal.exe</code>, <code>React SPA</code>, <code>FastAPI</code>, <code>Semantic Core</code> và 4 kho dữ liệu.</li>
+<li><a href="uml-sequence-stage-1.html">UML Sequence Diagram Chặng 1</a> — Nhịp gọi tuần tự xuyên 7 lifeline cho <code>UC2 → UC5 → UC8 → UC9</code>, gồm 2 nhánh rẽ của <code>UC9</code>.</li>
+<li><a href="uml-identity-boundary.html">Danh tính Actor &amp; Ranh giới Server/Client</a> — So sánh <code>experience</code> vs <code>production</code>, bí mật giữ lại server và 3 ngoại lệ có kiểm soát.</li>
+</ul>

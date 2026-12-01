@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projecta — UML Component / Architecture Diagram</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f8;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --primary: #0f766e;
+      --primary-soft: #e6f4f1;
+      --accent: #1d4ed8;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(15, 118, 110, 0.25);
+    }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    nav.top-links {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .nav-btn {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 350px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1200px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .diagram-toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .svg-wrap {
+      padding: 12px;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+
+    svg {
+      width: 100%;
+      min-width: 1020px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .comp-node { cursor: pointer; transition: filter 0.15s ease; }
+    .comp-node:hover > rect.comp-frame {
+      filter: drop-shadow(0 4px 10px rgba(15, 118, 110, 0.2));
+    }
+    .comp-node.selected > rect.comp-frame {
+      stroke-width: 2.8px !important;
+      filter: drop-shadow(0 0 0 3px rgba(15, 118, 110, 0.22));
+    }
+
+    .inspector {
+      position: sticky;
+      top: 86px;
+      padding: 18px;
+    }
+    .inspector h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .inspector .sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+    .inspector p {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: #334155;
+    }
+    .meta-block {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    .meta-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 5px;
+    }
+    .meta-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .meta-list li { margin-bottom: 4px; }
+    code.path {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+      word-break: break-all;
+    }
+
+    .summary-grid {
+      max-width: 1580px;
+      margin: 0 auto 32px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+    .note-card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .note-card p { margin: 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>
+        Projecta v1.0.0 — UML Component Diagram (Kiến trúc tĩnh)
+        <span class="badge">Desktop + Web · Không Docker</span>
+      </h1>
+      <p>Các thành phần tĩnh, cổng giao tiếp nội bộ (loopback), ranh giới ghi dữ liệu và kho lưu trữ thực tế trong mã nguồn.</p>
+    </div>
+    <nav class="top-links">
+      <a class="nav-btn" href="use-case-diagram.html">1. Use Case Diagram (UML)</a>
+      <a class="nav-btn active" href="architecture-diagram.html">2. Architecture / Component Diagram (UML)</a>
+      <a class="nav-btn" href="stage-1-sequence-diagram.html">3. Chặng 1: Sequence Diagram (UML)</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="diagram-toolbar">
+        <div class="legend-inline">
+          <span class="legend-item">
+            <svg width="26" height="18" style="min-width:26px">
+              <rect x="4" y="2" width="18" height="14" fill="#fff" stroke="#334155" stroke-width="1.4"/>
+              <rect x="1" y="4" width="6" height="4" fill="#fff" stroke="#334155" stroke-width="1.2"/>
+              <rect x="1" y="10" width="6" height="4" fill="#fff" stroke="#334155" stroke-width="1.2"/>
+            </svg>
+            &lt;&lt;component&gt;&gt;
+          </span>
+          <span class="legend-item">
+            <svg width="16" height="16" style="min-width:16px">
+              <rect x="3" y="3" width="10" height="10" fill="#0f766e" stroke="#0f172a" stroke-width="1.2"/>
+            </svg>
+            UML Port (:cổng)
+          </span>
+          <span class="legend-item">
+            <svg width="36" height="16" style="min-width:36px">
+              <line x1="2" y1="8" x2="14" y2="8" stroke="#334155" stroke-width="1.6"/>
+              <circle cx="18" cy="8" r="4" fill="#fff" stroke="#334155" stroke-width="1.6"/>
+              <path d="M 22 3 A 5 5 0 0 0 22 13" fill="none" stroke="#334155" stroke-width="1.6"/>
+              <line x1="23" y1="8" x2="34" y2="8" stroke="#334155" stroke-width="1.6"/>
+            </svg>
+            Provided / Required Interface
+          </span>
+          <span class="legend-item">
+            <svg width="34" height="12" style="min-width:34px">
+              <line x1="2" y1="6" x2="28" y2="6" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <polyline points="23,2 30,6 23,10" fill="none" stroke="#475569" stroke-width="1.5"/>
+            </svg>
+            Dependency (&lt;&lt;use&gt;&gt;)
+          </span>
+        </div>
+        <span>💡 Bấm vào từng Component hoặc Datastore để xem chi tiết &amp; file code</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="uml-component" viewBox="0 0 1380 960" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UML Component Diagram của hệ thống Projecta">
+          <defs>
+            <marker id="dep-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6"/>
+            </marker>
+            <marker id="dep-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="1.6"/>
+            </marker>
+            <marker id="dep-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#1d4ed8" stroke-width="1.6"/>
+            </marker>
+            <!-- Reusable UML Component Icon -->
+            <g id="uml-comp-icon">
+              <rect x="0" y="0" width="18" height="16" fill="#ffffff" stroke="#475569" stroke-width="1.3"/>
+              <rect x="-4" y="3" width="7" height="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+              <rect x="-4" y="9.5" width="7" height="3.5" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+            </g>
+            <!-- Reusable UML Artifact Icon -->
+            <g id="uml-art-icon">
+              <path d="M 0 0 L 11 0 L 16 5 L 16 18 L 0 18 Z" fill="#ffffff" stroke="#475569" stroke-width="1.3"/>
+              <path d="M 11 0 L 11 5 L 16 5" fill="none" stroke="#475569" stroke-width="1.2"/>
+            </g>
+          </defs>
+
+          <!-- ==================== LAYER BACKGROUNDS (UML EXECUTION BOUNDARY) ==================== -->
+          <!-- Local Machine Boundary -->
+          <rect x="16" y="16" width="1008" height="926" rx="10" fill="#fafbfc" stroke="#64748b" stroke-width="1.8" stroke-dasharray="7 4"/>
+          <rect x="16" y="16" width="445" height="28" rx="4" fill="#e2e8f0" stroke="#64748b" stroke-width="1.4"/>
+          <text x="238" y="35" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">&lt;&lt;executionEnvironment&gt;&gt; Windows Host / Local Loopback (Không Docker)</text>
+
+          <!-- External Systems Zone -->
+          <rect x="1044" y="16" width="320" height="700" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <text x="1204" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#475569">&lt;&lt;boundary&gt;&gt; Hệ thống ngoài &amp; Ghi chú repo</text>
+
+          <!-- ==================== CONNECTORS & INTERFACES (DRAWN FIRST UNDER BOXES) ==================== -->
+          <g fill="none" stroke-width="1.6">
+            <!-- Web Browser -> API (:18732) -->
+            <path d="M 135 174 L 135 232 L 185 232 L 185 256" stroke="#475569" stroke-dasharray="5 3" marker-end="url(#dep-arrow)"/>
+            <text x="128" y="210" text-anchor="end" font-size="10.5" font-weight="600" fill="#334155">&lt;&lt;HTTP&gt;&gt;</text>
+
+            <!-- Desktop -> API (:18732) -->
+            <path d="M 435 174 L 435 230 L 320 230 L 320 256" stroke="#0f766e" stroke-dasharray="5 3" marker-end="url(#dep-teal)"/>
+            <text x="442" y="210" font-size="10.5" font-weight="600" fill="#0f766e">&lt;&lt;WebView2 / HTTP&gt;&gt;</text>
+
+            <!-- Desktop -> React SPA (embeds/renders) -->
+            <path d="M 605 112 L 660 112" stroke="#475569" stroke-dasharray="4 3" marker-end="url(#dep-arrow)"/>
+            <text x="632" y="104" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">nhúng</text>
+
+            <!-- Desktop -> Local Supervisor -->
+            <path d="M 605 154 L 642 154 L 642 204 L 1068 204 L 1068 184" stroke="#1d4ed8" stroke-dasharray="5 3" marker-end="url(#dep-blue)"/>
+            <text x="845" y="198" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">&lt;&lt;subprocess + Job Object&gt;&gt; provision / start / stop.json</text>
+
+            <!-- React SPA -> API (:18732) -->
+            <path d="M 790 174 L 790 230 L 348 230 L 348 256" stroke="#0f766e" stroke-dasharray="5 3" marker-end="url(#dep-teal)"/>
+
+            <!-- API -> Semantic Core (:18080) via UML Ball-and-Socket -->
+            <line x1="340" y1="506" x2="340" y2="533" stroke="#0f766e" stroke-width="1.8"/>
+            <path d="M 332 539 A 8 8 0 0 1 348 539" stroke="#0f766e" stroke-width="1.8"/>
+            <circle cx="340" cy="542" r="5" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+            <line x1="340" y1="547" x2="340" y2="574" stroke="#0f766e" stroke-width="1.8"/>
+            <text x="354" y="546" font-size="11" font-weight="700" fill="#0f766e">Semantic HTTP API (Single RDF Write Authority)</text>
+
+            <!-- Semantic Core -> Fuseki (:18303) via UML Ball-and-Socket -->
+            <line x1="175" y1="730" x2="175" y2="754" stroke="#0f766e" stroke-width="1.8"/>
+            <path d="M 167 760 A 8 8 0 0 1 183 760" stroke="#0f766e" stroke-width="1.8"/>
+            <circle cx="175" cy="763" r="5" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+            <line x1="175" y1="768" x2="175" y2="794" stroke="#0f766e" stroke-width="1.8"/>
+            <text x="190" y="766" font-size="10.5" font-weight="700" fill="#0f766e">SPARQL / Graph Store (:18303)</text>
+
+            <!-- Semantic Core -> Ontology Artifact -->
+            <path d="M 670 650 L 724 650" stroke="#475569" stroke-dasharray="5 3" marker-end="url(#dep-arrow)"/>
+            <text x="697" y="642" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">&lt;&lt;loads&gt;&gt;</text>
+
+            <!-- API -> PostgreSQL (:15432) -->
+            <path d="M 520 506 L 520 546 L 710 546 L 710 760 L 490 760 L 490 794" stroke="#1d4ed8" stroke-dasharray="5 3" marker-end="url(#dep-blue)"/>
+            <text x="615" y="540" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">&lt;&lt;SQL :15432&gt;&gt;</text>
+
+            <!-- API -> SQLite -->
+            <path d="M 755 506 L 755 546 L 998 546 L 998 760 L 760 760 L 760 794" stroke="#475569" stroke-dasharray="5 3" marker-end="url(#dep-arrow)"/>
+            <text x="875" y="540" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">&lt;&lt;SQLite I/O&gt;&gt;</text>
+
+            <!-- API -> Evidence Store -->
+            <path d="M 900 506 L 900 526 L 1012 526 L 1012 855 L 998 855" stroke="#475569" stroke-dasharray="5 3" marker-end="url(#dep-arrow)"/>
+            <text x="954" y="520" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">&lt;&lt;SHA-256 I/O&gt;&gt;</text>
+
+            <!-- API -> External Systems -->
+            <path d="M 992 292 L 1062 292" stroke="#b45309" stroke-dasharray="5 3" marker-end="url(#dep-arrow)"/>
+            <text x="1027" y="284" text-anchor="middle" font-size="10" font-weight="600" fill="#b45309">HTTPS</text>
+
+            <path d="M 992 384 L 1062 384" stroke="#1d4ed8" stroke-dasharray="5 3" marker-end="url(#dep-blue)"/>
+            <text x="1027" y="376" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">HTTPS</text>
+
+            <path d="M 992 470 L 1062 470" stroke="#64748b" stroke-dasharray="5 3" marker-end="url(#dep-arrow)"/>
+            <text x="1027" y="462" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">HTTPS</text>
+          </g>
+
+          <!-- ==================== ROW 1: PRESENTATION & SUPERVISOR ==================== -->
+          <!-- Web Browser -->
+          <g class="comp-node" data-id="comp-browser" transform="translate(38, 60)">
+            <rect class="comp-frame" x="0" y="0" width="210" height="114" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+            <use href="#uml-comp-icon" x="180" y="12"/>
+            <text x="95" y="26" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">&lt;&lt;client&gt;&gt;</text>
+            <text x="95" y="46" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Web Browser</text>
+            <text x="105" y="68" text-anchor="middle" font-size="11" fill="#475569">Truy cập SPA tại loopback</text>
+            <text x="105" y="84" text-anchor="middle" font-size="11" fill="#475569">http://127.0.0.1:18732/</text>
+            <text x="105" y="100" text-anchor="middle" font-size="10" fill="#64748b">(hoặc Vite dev :5173 → API)</text>
+          </g>
+
+          <!-- Desktop Host -->
+          <g class="comp-node" data-id="comp-desktop" transform="translate(275, 56)">
+            <rect class="comp-frame" x="0" y="0" width="330" height="118" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.9"/>
+            <use href="#uml-comp-icon" x="300" y="12"/>
+            <text x="155" y="25" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">&lt;&lt;executable · apps/desktop&gt;&gt;</text>
+            <text x="155" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#134e4a">Projecta Desktop (Projecta.exe)</text>
+            <text x="165" y="67" text-anchor="middle" font-size="11" fill="#115e59">Tauri v2 + WebView2 (1 cửa sổ duy nhất)</text>
+            <text x="165" y="84" text-anchor="middle" font-size="11" fill="#115e59">Workspace Management ↔ Active SPA</text>
+            <text x="165" y="101" text-anchor="middle" font-size="10.5" fill="#0f766e">Kill-on-close Job Object · Auto-start 8 bước</text>
+          </g>
+
+          <!-- React SPA -->
+          <g class="comp-node" data-id="comp-web" transform="translate(660, 56)">
+            <rect class="comp-frame" x="0" y="0" width="290" height="118" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+            <use href="#uml-comp-icon" x="260" y="12"/>
+            <text x="135" y="25" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">&lt;&lt;component · apps/web&gt;&gt;</text>
+            <text x="135" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">React SPA (TypeScript)</text>
+            <text x="145" y="67" text-anchor="middle" font-size="11" fill="#475569">Projects · Notes · Review Queue · Graph</text>
+            <text x="145" y="84" text-anchor="middle" font-size="11" fill="#475569">Knowledge · Q&amp;A · Connections · Settings</text>
+            <text x="145" y="101" text-anchor="middle" font-size="10.5" fill="#64748b">Typed OpenAPI Client · UTF-16→CodePoint</text>
+          </g>
+
+          <!-- Local Supervisor -->
+          <g class="comp-node" data-id="comp-supervisor" transform="translate(1062, 56)">
+            <rect class="comp-frame" x="0" y="0" width="286" height="128" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <use href="#uml-comp-icon" x="256" y="12"/>
+            <text x="132" y="25" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">&lt;&lt;supervisor · scripts/&gt;&gt;</text>
+            <text x="132" y="45" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">ProjectaLocal.exe</text>
+            <text x="143" y="67" text-anchor="middle" font-size="11" fill="#1e40af">Quản lý 4 tiến trình local (Không Docker):</text>
+            <text x="143" y="83" text-anchor="middle" font-size="10.5" fill="#1e40af">PG :15432 → Fuseki :18303 → Core :18080 → API :18732</text>
+            <text x="143" y="100" text-anchor="middle" font-size="10.5" fill="#3b82f6">provision · status · stop.json · backup · DPAPI</text>
+          </g>
+
+          <!-- ==================== ROW 2: FASTAPI APPLICATION LAYER ==================== -->
+          <g class="comp-node" data-id="comp-api" transform="translate(38, 256)">
+            <rect class="comp-frame" x="0" y="0" width="954" height="250" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+            <use href="#uml-comp-icon" x="920" y="14"/>
+            <!-- Port :18732 on top boundary -->
+            <rect x="275" y="-7" width="76" height="16" rx="3" fill="#0f766e" stroke="#0f172a" stroke-width="1.2"/>
+            <text x="313" y="5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">:18732</text>
+
+            <text x="460" y="28" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">&lt;&lt;component · apps/api · FastAPI / Python 3.12&gt;&gt;</text>
+            <text x="460" y="48" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Projecta API — Điều phối nghiệp vụ, Kiểm quyền &amp; Phục vụ SPA</text>
+
+            <!-- Inner Sub-components -->
+            <g transform="translate(20, 66)">
+              <rect x="0" y="0" width="218" height="164" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+              <use href="#uml-comp-icon" x="190" y="10"/>
+              <text x="98" y="24" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">&lt;&lt;module&gt;&gt;</text>
+              <text x="109" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Gateway &amp; Context</text>
+              <text x="14" y="65" font-size="11" fill="#334155">• routes.py (/v1/..., /health/ready)</text>
+              <text x="14" y="83" font-size="11" fill="#334155">• Static SPA serving (web_assets)</text>
+              <text x="14" y="101" font-size="11" fill="#334155">• LocalContext / OIDC + CSRF</text>
+              <text x="14" y="119" font-size="11" fill="#334155">• ProjectWriteFence (lock khi</text>
+              <text x="22" y="135" font-size="11" fill="#334155">export / import / delete)</text>
+              <text x="14" y="153" font-size="11" fill="#334155">• Correlation &amp; RFC7807 errors</text>
+            </g>
+
+            <g transform="translate(252, 66)">
+              <rect x="0" y="0" width="224" height="164" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.3"/>
+              <use href="#uml-comp-icon" x="196" y="10"/>
+              <text x="100" y="24" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">&lt;&lt;module&gt;&gt;</text>
+              <text x="112" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">Capture, LLM &amp; Review</text>
+              <text x="14" y="65" font-size="11" fill="#115e59">• TextAnchor &amp; Manual Capture</text>
+              <text x="14" y="83" font-size="11" fill="#115e59">• Note Composer (Drafts + Commit)</text>
+              <text x="14" y="101" font-size="11" fill="#115e59">• ResilientGateway &amp; LocalSugg.</text>
+              <text x="14" y="119" font-size="11" fill="#115e59">• Review Receipts (append-only)</text>
+              <text x="14" y="137" font-size="11" fill="#115e59">• Controlled Relations</text>
+              <text x="14" y="153" font-size="11" fill="#115e59">• Correction Burden Telemetry</text>
+            </g>
+
+            <g transform="translate(490, 66)">
+              <rect x="0" y="0" width="218" height="164" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.3"/>
+              <use href="#uml-comp-icon" x="190" y="10"/>
+              <text x="98" y="24" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">&lt;&lt;module&gt;&gt;</text>
+              <text x="109" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Connector Runtime</text>
+              <text x="14" y="65" font-size="11" fill="#1e40af">• ConnectorRegistry &amp; Policy</text>
+              <text x="14" y="83" font-size="11" fill="#1e40af">• ConnectorSyncOrchestrator</text>
+              <text x="14" y="101" font-size="11" fill="#1e40af">• GitHubPublicIssuesAdapter</text>
+              <text x="14" y="119" font-size="11" fill="#1e40af">• TeamsAdapter (thử nghiệm)</text>
+              <text x="14" y="137" font-size="11" fill="#1e40af">• JsonMockAdapter</text>
+              <text x="14" y="153" font-size="10.5" fill="#3b82f6">  (chỉ đọc → Evidence + Queue)</text>
+            </g>
+
+            <g transform="translate(722, 66)">
+              <rect x="0" y="0" width="212" height="164" rx="6" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.3"/>
+              <use href="#uml-comp-icon" x="184" y="10"/>
+              <text x="95" y="24" text-anchor="middle" font-size="10" font-weight="600" fill="#6d28d9">&lt;&lt;module&gt;&gt;</text>
+              <text x="106" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">Retrieval &amp; Portability</text>
+              <text x="14" y="65" font-size="11" fill="#5b21b6">• RetrievalService (Q&amp;A M4)</text>
+              <text x="14" y="83" font-size="11" fill="#5b21b6">• Graph Projection (handles)</text>
+              <text x="14" y="101" font-size="11" fill="#5b21b6">• LLM Config &amp; Secret Store</text>
+              <text x="14" y="119" font-size="11" fill="#5b21b6">• Portable Export (.projecta)</text>
+              <text x="14" y="137" font-size="11" fill="#5b21b6">• Portable Import (journal)</text>
+              <text x="14" y="153" font-size="11" fill="#5b21b6">• ProjectDeletionService</text>
+            </g>
+          </g>
+
+          <!-- ==================== EXTERNAL SYSTEMS (RIGHT) ==================== -->
+          <g class="comp-node" data-id="ext-llm" transform="translate(1062, 256)">
+            <rect class="comp-frame" x="0" y="0" width="286" height="76" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+            <use href="#uml-comp-icon" x="256" y="10"/>
+            <text x="132" y="22" text-anchor="middle" font-size="10" font-weight="600" fill="#b45309">&lt;&lt;external system&gt;&gt;</text>
+            <text x="132" y="41" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">LLM Provider</text>
+            <text x="143" y="60" text-anchor="middle" font-size="11" fill="#92400e">OpenAI-compatible / Ollama (tùy chọn)</text>
+          </g>
+
+          <g class="comp-node" data-id="ext-github" transform="translate(1062, 348)">
+            <rect class="comp-frame" x="0" y="0" width="286" height="74" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.6"/>
+            <use href="#uml-comp-icon" x="256" y="10"/>
+            <text x="132" y="22" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">&lt;&lt;external system&gt;&gt;</text>
+            <text x="132" y="41" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">GitHub Public Issues API</text>
+            <text x="143" y="59" text-anchor="middle" font-size="11" fill="#3b82f6">Read-only pull public repository issues</text>
+          </g>
+
+          <g class="comp-node" data-id="ext-teams" transform="translate(1062, 436)">
+            <rect class="comp-frame" x="0" y="0" width="286" height="72" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <use href="#uml-comp-icon" x="256" y="10"/>
+            <text x="132" y="22" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">&lt;&lt;external system&gt;&gt;</text>
+            <text x="132" y="41" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Microsoft Teams / Graph</text>
+            <text x="143" y="58" text-anchor="middle" font-size="11" fill="#64748b">Thử nghiệm · Cert/Token Exchange</text>
+          </g>
+
+          <!-- ==================== ROW 3: SEMANTIC CORE & ONTOLOGY ==================== -->
+          <g class="comp-node" data-id="comp-semantic" transform="translate(38, 574)">
+            <rect class="comp-frame" x="0" y="0" width="632" height="156" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+            <use href="#uml-comp-icon" x="600" y="12"/>
+            <!-- Port :18080 -->
+            <rect x="266" y="-7" width="76" height="16" rx="3" fill="#0f766e" stroke="#0f172a" stroke-width="1.2"/>
+            <text x="304" y="5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">:18080</text>
+
+            <text x="305" y="26" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">&lt;&lt;component · services/semantic-core · Java 21 / Javalin / Apache Jena&gt;&gt;</text>
+            <text x="305" y="46" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f172a">Semantic Core — Cổng ghi RDF duy nhất &amp; Thực thi SHACL</text>
+
+            <rect x="18" y="62" width="190" height="78" rx="5" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.2"/>
+            <text x="113" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="#134e4a">Capture &amp; Materialize</text>
+            <text x="113" y="100" text-anchor="middle" font-size="10.5" fill="#115e59">QuickNoteCaptureService</text>
+            <text x="113" y="116" text-anchor="middle" font-size="10.5" fill="#115e59">Confirmation / Rejection</text>
+            <text x="113" y="131" text-anchor="middle" font-size="10.5" fill="#115e59">GraphIriRouter (5 graphs)</text>
+
+            <rect x="220" y="62" width="192" height="78" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+            <text x="316" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">SHACL &amp; Inference</text>
+            <text x="316" y="100" text-anchor="middle" font-size="10.5" fill="#334155">CandidateValidationService</text>
+            <text x="316" y="116" text-anchor="middle" font-size="10.5" fill="#334155">M4InferenceRunner</text>
+            <text x="316" y="131" text-anchor="middle" font-size="10.5" fill="#334155">InferenceInvalidationRebuild</text>
+
+            <rect x="424" y="62" width="190" height="78" rx="5" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.2"/>
+            <text x="519" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="#4c1d95">Scoped Query &amp; Export</text>
+            <text x="519" y="100" text-anchor="middle" font-size="10.5" fill="#5b21b6">M4SemanticService (Q&amp;A)</text>
+            <text x="519" y="116" text-anchor="middle" font-size="10.5" fill="#5b21b6">ProjectScopedQueryService</text>
+            <text x="519" y="131" text-anchor="middle" font-size="10.5" fill="#5b21b6">PortableExport / Import / Delete</text>
+          </g>
+
+          <!-- Ontology Artifact -->
+          <g class="comp-node" data-id="art-ontology" transform="translate(724, 574)">
+            <rect class="comp-frame" x="0" y="0" width="268" height="156" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+            <use href="#uml-art-icon" x="238" y="12"/>
+            <text x="122" y="26" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b45309">&lt;&lt;artifact · ontology/&gt;&gt;</text>
+            <text x="122" y="46" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350f">Ontology, Shapes &amp; Rules</text>
+            <text x="16" y="70" font-size="11" fill="#78350f">• core.ttl, evidence.ttl, provenance.ttl</text>
+            <text x="16" y="88" font-size="11" fill="#78350f">• temporal.ttl, communication.ttl</text>
+            <text x="16" y="106" font-size="11" fill="#78350f">• m4-retrieval.ttl, llm-extraction-v04.ttl</text>
+            <text x="16" y="124" font-size="11" fill="#92400e">• shapes/*.ttl (SHACL constraints)</text>
+            <text x="16" y="142" font-size="11" fill="#92400e">• rules/m4-rules.ttl (Jena rules)</text>
+          </g>
+
+          <!-- Placeholder Note -->
+          <g class="comp-node" data-id="note-placeholders" transform="translate(1062, 574)">
+            <rect class="comp-frame" x="0" y="0" width="286" height="128" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+            <text x="143" y="25" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">&lt;&lt;note&gt;&gt; Thư mục chỉ có .gitkeep</text>
+            <text x="16" y="50" font-size="11" fill="#475569">Trong repo hiện tại, các thư mục sau chưa</text>
+            <text x="16" y="67" font-size="11" fill="#475569">triển khai service riêng (chỉ có .gitkeep):</text>
+            <text x="16" y="88" font-size="11" font-family="Consolas, monospace" fill="#334155">• services/action-router</text>
+            <text x="16" y="105" font-size="11" font-family="Consolas, monospace" fill="#334155">• services/agent-orchestrator</text>
+            <text x="16" y="122" font-size="11" font-family="Consolas, monospace" fill="#334155">• connectors/manual, mock, workers</text>
+          </g>
+
+          <!-- ==================== ROW 4: DATA & STORAGE LAYER ==================== -->
+          <!-- Fuseki TDB2 -->
+          <g class="comp-node" data-id="db-fuseki" transform="translate(38, 794)">
+            <rect class="comp-frame" x="0" y="0" width="290" height="130" rx="6" fill="#f3f1e9" stroke="#827657" stroke-width="1.8"/>
+            <rect x="108" y="-7" width="74" height="16" rx="3" fill="#827657" stroke="#0f172a" stroke-width="1.2"/>
+            <text x="145" y="5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">:18303</text>
+            <text x="145" y="26" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6b5e3e">&lt;&lt;datastore · RDF / SPARQL&gt;&gt;</text>
+            <text x="145" y="46" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2c2618">Apache Jena Fuseki + TDB2</text>
+            <text x="145" y="68" text-anchor="middle" font-size="11" fill="#4a412a">5 Named Graphs riêng cho mỗi dự án:</text>
+            <text x="145" y="86" text-anchor="middle" font-size="10.5" fill="#4a412a">/sources · /candidates · /asserted</text>
+            <text x="145" y="102" text-anchor="middle" font-size="10.5" fill="#4a412a">/inferred · /provenance</text>
+          </g>
+
+          <!-- PostgreSQL 16 -->
+          <g class="comp-node" data-id="db-postgres" transform="translate(348, 794)">
+            <rect class="comp-frame" x="0" y="0" width="290" height="130" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <rect x="108" y="-7" width="74" height="16" rx="3" fill="#1d4ed8" stroke="#0f172a" stroke-width="1.2"/>
+            <text x="145" y="5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">:15432</text>
+            <text x="145" y="26" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">&lt;&lt;datastore · Relational&gt;&gt;</text>
+            <text x="145" y="46" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">PostgreSQL 16 (Alembic 0012)</text>
+            <text x="145" y="68" text-anchor="middle" font-size="11" fill="#1e40af">• Review Decision Receipts (append-only)</text>
+            <text x="145" y="85" text-anchor="middle" font-size="11" fill="#1e40af">• Connector installs, sync runs &amp; cursors</text>
+            <text x="145" y="102" text-anchor="middle" font-size="11" fill="#1e40af">• Correction burden &amp; Identity/Sessions</text>
+          </g>
+
+          <!-- SQLite -->
+          <g class="comp-node" data-id="db-sqlite" transform="translate(658, 794)">
+            <rect class="comp-frame" x="0" y="0" width="188" height="130" rx="6" fill="#f8fafc" stroke="#475569" stroke-width="1.8"/>
+            <text x="94" y="26" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">&lt;&lt;datastore · File&gt;&gt;</text>
+            <text x="94" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">SQLite</text>
+            <text x="94" y="67" text-anchor="middle" font-size="10.5" fill="#334155">• Note drafts &amp; edits</text>
+            <text x="94" y="83" text-anchor="middle" font-size="10.5" fill="#334155">• Local suggestions</text>
+            <text x="94" y="99" text-anchor="middle" font-size="10.5" fill="#334155">• LLM profiles &amp; secrets</text>
+            <text x="94" y="115" text-anchor="middle" font-size="10.5" fill="#334155">• Selection &amp; Audit</text>
+          </g>
+
+          <!-- Evidence & Imports -->
+          <g class="comp-node" data-id="db-evidence" transform="translate(864, 794)">
+            <rect class="comp-frame" x="0" y="0" width="144" height="130" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+            <text x="72" y="26" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">&lt;&lt;datastore&gt;&gt;</text>
+            <text x="72" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">Evidence Store</text>
+            <text x="72" y="67" text-anchor="middle" font-size="10.5" fill="#115e59">data/evidence/</text>
+            <text x="72" y="83" text-anchor="middle" font-size="10.5" fill="#115e59">(SHA-256 bytes)</text>
+            <text x="72" y="102" text-anchor="middle" font-size="10.5" fill="#115e59">data/imports/</text>
+            <text x="72" y="117" text-anchor="middle" font-size="10.5" fill="#115e59">(gói .projecta)</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <aside class="card inspector" id="inspector">
+      <div class="sub" id="ins-category">Kiến trúc tổng quan</div>
+      <h2 id="ins-title">Chọn một Component hoặc Datastore</h2>
+      <p id="ins-desc">
+        Bấm trực tiếp vào bất kỳ thành phần nào trên biểu đồ UML để xem trách nhiệm kiến trúc, quy tắc sở hữu dữ liệu và đường dẫn file trong mã nguồn.
+      </p>
+      <div class="meta-block">
+        <div class="meta-label">3 Quy tắc kiến trúc bất biến</div>
+        <ul class="meta-list" id="ins-points">
+          <li><strong>Semantic Core là cổng ghi RDF duy nhất:</strong> React và FastAPI không bao giờ ghi thẳng vào Fuseki.</li>
+          <li><strong>Tách 4 kho dữ liệu:</strong> Graph (Fuseki), Biên nhận &amp; Connector (PostgreSQL), Nháp &amp; Config (SQLite), Bằng chứng thô (Evidence Store).</li>
+          <li><strong>Runtime Windows không Docker:</strong> <code>Projecta.exe</code> gọi <code>ProjectaLocal.exe</code> khởi động 4 tiến trình local trên loopback.</li>
+        </ul>
+      </div>
+      <div class="meta-block">
+        <div class="meta-label">Tệp nguồn liên quan</div>
+        <ul class="meta-list" id="ins-files">
+          <li><code class="path">apps/api/src/projecta_api/main.py</code></li>
+          <li><code class="path">services/semantic-core/src/main/java/org/projecta/semanticcore/SemanticCoreApplication.java</code></li>
+          <li><code class="path">scripts/projecta_local.py</code></li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <section class="summary-grid">
+    <div class="note-card">
+      <h3>Cách chạy Desktop vs Web (Không Docker)</h3>
+      <p><strong>Desktop:</strong> Mở <code>Projecta.exe</code> (Tauri v2) → tự động gọi <code>ProjectaLocal.exe</code> khởi động PostgreSQL, Fuseki, Semantic Core và FastAPI → hiển thị chính Web SPA trong WebView2.<br/><strong>Web:</strong> Khi runtime local đang chạy, có thể mở trình duyệt vào <code>http://127.0.0.1:18732/</code> (hoặc <code>npm --prefix apps/web run dev</code> lúc phát triển).</p>
+    </div>
+    <div class="note-card">
+      <h3>Phân chia quyền sở hữu dữ liệu</h3>
+      <p>Mỗi câu hỏi về hệ thống chỉ thuộc một kho: <em>"Tri thức nào đã xác nhận?"</em> → Fuseki TDB2. <em>"Ai đã ký duyệt &amp; trạng thái connector?"</em> → PostgreSQL. <em>"Bản nháp mới nhất?"</em> → SQLite. <em>"Byte nguồn có khớp?"</em> → Evidence Store (SHA-256).</p>
+    </div>
+    <div class="note-card">
+      <h3>Lưu ý khi đọc thư mục repo</h3>
+      <p>Mặc dù tài liệu khởi tạo ban đầu có liệt kê <code>connectors/</code> và <code>services/action-router</code>, <code>services/agent-orchestrator</code> ở root, trong mã nguồn thực tế các connector đã được gom vào <code>apps/api/src/projecta_api/connectors/</code>, còn các thư mục kia chỉ chứa <code>.gitkeep</code>.</p>
+    </div>
+  </section>
+
+  <script>
+    const DETAILS = {
+      "comp-browser": {
+        category: "<<client>> Trình duyệt Web",
+        title: "Web Browser (Loopback SPA)",
+        desc: "Người dùng có thể truy cập trực tiếp giao diện Projecta trên trình duyệt khi backend local đang chạy (http://127.0.0.1:18732/) hoặc chạy Vite dev server (cổng 5173 proxy sang API) trong lúc phát triển frontend.",
+        points: [
+          "Dùng chung 100% mã nguồn React SPA với ứng dụng Desktop.",
+          "Không hiển thị nút Desktop-only như Manage workspace (vì không có window.isTauri)."
+        ],
+        files: ["apps/web/vite.config.ts", "apps/api/src/projecta_api/main.py"]
+      },
+      "comp-desktop": {
+        category: "<<executable>> Windows Desktop Host",
+        title: "Projecta Desktop (Projecta.exe · Tauri v2)",
+        desc: "Cửa sổ native Windows (Tauri v2 + WebView2) sở hữu duy nhất một cây tiến trình con. Tự động provision/khởi động runtime qua 8 bước thực tế rồi chuyển thẳng vào Web SPA trên cùng cửa sổ.",
+        points: [
+          "Gắn supervisor vào Windows Job Object (KILL_ON_JOB_CLOSE) và dừng êm qua state/stop.json khi đóng cửa sổ.",
+          "Chặn điều hướng ra trang lạ; link ngoài hợp lệ được bàn giao sang trình duyệt hệ thống."
+        ],
+        files: ["apps/desktop/README.md", "apps/desktop/src-tauri/src/lifecycle.rs", "apps/web/src/shell/desktop-shell.ts"]
+      },
+      "comp-web": {
+        category: "<<component>> Giao diện người dùng",
+        title: "React SPA (apps/web · TypeScript)",
+        desc: "Giao diện web đơn trang (SPA) tổ chức theo 3 nhóm điều hướng: Workspace (Project Overview), Work (Notes, Graph, Review Queue, Knowledge, Q&A) và System (Connections, Settings, Diagnostics).",
+        points: [
+          "Chỉ hiển thị và gửi opaque handles, không tự đặt IRI hay tin cậy dữ liệu phía client.",
+          "Chuyển đổi tọa độ bôi đen từ UTF-16 của trình duyệt sang Unicode code point trước khi gửi capture."
+        ],
+        files: ["apps/web/src/shell/App.tsx", "apps/web/src/shell/navigation.ts", "apps/web/src/api/client.ts"]
+      },
+      "comp-supervisor": {
+        category: "<<supervisor>> Điều phối Runtime Local",
+        title: "ProjectaLocal.exe (scripts/projecta_local.py)",
+        desc: "Trình điều phối Windows không Docker: kiểm tra manifest đã ký (Ed25519), tạo workspace lần đầu, khởi động tuần tự 4 tiến trình (PostgreSQL → Fuseki → Semantic Core → FastAPI), theo dõi /health/ready và xử lý sao lưu/phục hồi.",
+        points: [
+          "Quản lý thư mục dữ liệu tại %LOCALAPPDATA%\\Projecta (data, config, secrets, state, logs, backups).",
+          "Bảo vệ secrets cục bộ bằng Windows DPAPI (launcher.dpapi)."
+        ],
+        files: ["scripts/projecta_local.py", "docs/site/articles/operations.html"]
+      },
+      "comp-api": {
+        category: "<<component>> Application Layer (:18732)",
+        title: "Projecta API (apps/api · FastAPI / Python 3.12)",
+        desc: "Tầng điều phối trung tâm: phục vụ REST API (/v1/...), static React SPA, xác thực/ngữ cảnh tin cậy, khóa ghi (ProjectWriteFence), luồng ghi chú/LLM/review receipts, connector runtime, Q&A và xuất/nhập/xóa dự án.",
+        points: [
+          "Không ghi trực tiếp vào Fuseki — mọi lệnh RDF đi qua HttpSemanticCoreClient tới cổng :18080.",
+          "Ghi trực tiếp vào PostgreSQL (receipts, connectors), SQLite (nháp, config) và Evidence Store."
+        ],
+        files: [
+          "apps/api/src/projecta_api/main.py",
+          "apps/api/src/projecta_api/routes.py",
+          "apps/api/src/projecta_api/semantic_core.py"
+        ]
+      },
+      "comp-semantic": {
+        category: "<<component>> Semantic Layer (:18080)",
+        title: "Semantic Core (services/semantic-core · Java 21)",
+        desc: "Dịch vụ Java 21 (Javalin + Apache Jena) đóng vai trò cổng ghi RDF duy nhất. Chuyển đổi các lệnh nghiệp vụ từ FastAPI thành kiểm tra SHACL, cập nhật RDF có điều kiện vào đúng named graph của dự án và chạy suy luận M4.",
+        points: [
+          "Cô lập dữ liệu theo 5 named graphs trên mỗi ProjectId (sources, candidates, asserted, inferred, provenance).",
+          "Theo dõi inference revision để cảnh báo stale khi dữ liệu asserted thay đổi."
+        ],
+        files: [
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/SemanticCoreApplication.java",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/GraphIriRouter.java",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/M4SemanticService.java"
+        ]
+      },
+      "art-ontology": {
+        category: "<<artifact>> Schema & Quy tắc ngữ nghĩa",
+        title: "Ontology, SHACL Shapes & Jena Rules (ontology/)",
+        desc: "Tập hợp các file Turtle (.ttl) định nghĩa mô hình tri thức của Projecta: thực thể cốt lõi, tọa độ bằng chứng (TextAnchor), provenance (PROV-O), thời gian, giao tiếp, ràng buộc SHACL và luật suy luận M4.",
+        points: [
+          "Ngăn dữ liệu chưa duyệt lọt vào /asserted hoặc liên kết chéo dự án ngay tại tầng SHACL.",
+          "Thay đổi ontology bắt buộc qua quy trình review riêng (projecta-evolve-ontology)."
+        ],
+        files: [
+          "ontology/core.ttl",
+          "ontology/evidence.ttl",
+          "ontology/shapes/isolation-shapes.ttl",
+          "ontology/rules/m4-rules.ttl"
+        ]
+      },
+      "db-fuseki": {
+        category: "<<datastore>> Kho Tri thức RDF (:18303)",
+        title: "Apache Jena Fuseki + TDB2",
+        desc: "Kho lưu trữ đồ thị RDF bền vững. Chỉ nhận thao tác ghi từ Semantic Core (:18080), đảm bảo toàn vẹn SHACL và ranh giới giữa nguồn thô (/sources), hàng đợi (/candidates), tri thức chốt (/asserted) và suy luận (/inferred).",
+        points: [
+          "Lưu trong %LOCALAPPDATA%\\Projecta\\data\\fuseki.",
+          "Chỉ một runtime được phép ghi TDB2 tại cùng một thời điểm."
+        ],
+        files: [
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/FusekiGateway.java",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/GraphRole.java"
+        ]
+      },
+      "db-postgres": {
+        category: "<<datastore>> Kho Vận hành & Kiểm toán (:15432)",
+        title: "PostgreSQL 16 (Alembic head 0012)",
+        desc: "Lưu dữ liệu quan hệ mang tính kiểm toán và trạng thái vận hành: biên nhận quyết định duyệt (append-only triggers), thống kê gánh nặng chỉnh sửa, cài đặt & lịch sử chạy connector, phiên/thành viên.",
+        points: [
+          "Biên nhận duyệt bị khóa sửa/xóa bởi trigger (trừ giao dịch xóa toàn dự án có kiểm soát ở migration 0012).",
+          "Lưu trong %LOCALAPPDATA%\\Projecta\\data\\postgres."
+        ],
+        files: [
+          "apps/api/alembic/versions/0009_review_decision_receipts.py",
+          "apps/api/alembic/versions/0011_review_receipts_append_only.py",
+          "apps/api/alembic/versions/0012_project_purge_exception.py"
+        ]
+      },
+      "db-sqlite": {
+        category: "<<datastore>> Kho Trạng thái Cục bộ",
+        title: "SQLite (operational.db)",
+        desc: "Cơ sở dữ liệu nhúng gọn nhẹ do FastAPI quản lý trực tiếp: lưu bản nháp Note Composer, bản sửa nhãn ứng viên (StructuredCandidateEditStore), gợi ý AI cục bộ, profile LLM, secret mã hóa và configuration audit.",
+        points: [
+          "Tách biệt hoàn toàn bản nháp chưa commit khỏi Fuseki.",
+          "Dùng optimistic concurrency (revision / If-Match) cho nháp và chỉnh sửa."
+        ],
+        files: [
+          "apps/api/src/projecta_api/configuration/storage.py",
+          "apps/api/src/projecta_api/structured_note_store.py",
+          "apps/api/src/projecta_api/structured_candidate_store.py"
+        ]
+      },
+      "db-evidence": {
+        category: "<<datastore>> Kho Bằng chứng & Gói chuyển",
+        title: "Evidence Store & Portable Imports",
+        desc: "Lưu trữ nội dung thô đánh địa chỉ theo mã băm SHA-256 (content-addressed) cho payload từ connector/ghi chú và vùng staging khi import/export gói .projecta.",
+        points: [
+          "Đảm bảo byte nguồn không bị sửa ngầm; mã băm dùng để xác minh toàn vẹn nội dung.",
+          "Lưu tại data/evidence/ và data/imports/."
+        ],
+        files: [
+          "apps/api/src/projecta_api/evidence/local.py",
+          "apps/api/src/projecta_api/portable_export.py",
+          "apps/api/src/projecta_api/portable_import.py"
+        ]
+      },
+      "ext-llm": {
+        category: "<<external system>> Dịch vụ AI tùy chọn",
+        title: "LLM Provider (OpenAI-compatible / Ollama)",
+        desc: "Model bên ngoài qua OpenAI Responses/compatible API hoặc model chạy local qua Ollama. Chỉ dùng khi người dùng bật Assisted import hoặc Local suggestions.",
+        points: [
+          "Bọc bởi ResilientGateway (không retry tự động gây lặp request ngoài ý muốn, timeout 90s).",
+          "Không bắt buộc để chạy các luồng ghi & duyệt thủ công."
+        ],
+        files: [
+          "apps/api/src/projecta_api/llm/openai_responses.py",
+          "apps/api/src/projecta_api/llm/resilience.py"
+        ]
+      },
+      "ext-github": {
+        category: "<<external system>> Nguồn ngoài chỉ đọc",
+        title: "GitHub Public Issues API",
+        desc: "Adapter chính thức kéo issue từ kho công khai về hàng đợi duyệt của dự án dựa trên setup handle ngắn hạn.",
+        points: [
+          "Tuân thủ giới hạn lookback và cursor; không ghi ngược lên GitHub."
+        ],
+        files: ["apps/api/src/projecta_api/connectors/github_public_issues.py"]
+      },
+      "ext-teams": {
+        category: "<<external system>> Nguồn ngoài thử nghiệm",
+        title: "Microsoft Teams / Graph API",
+        desc: "Adapter thử nghiệm hỗ trợ đọc dữ liệu từ Microsoft Graph bằng certificate token exchange.",
+        points: [
+          "Credential được bảo vệ qua DPAPI secret store (local) hoặc OpenBao (production)."
+        ],
+        files: ["apps/api/src/projecta_api/connectors/teams.py"]
+      },
+      "note-placeholders": {
+        category: "<<note>> Cấu trúc thư mục hiện tại",
+        title: "Thư mục placeholder trong repo",
+        desc: "Trong kế hoạch ban đầu có tách action-router, agent-orchestrator và connectors/ riêng ở thư mục gốc, nhưng mã nguồn v1.0.0 hiện tại đã đặt toàn bộ logic connector vào apps/api và chưa triển khai 2 service kia.",
+        points: [
+          "Giúp bạn tránh tìm nhầm khi đọc code trong repo."
+        ],
+        files: ["AGENTS.md", "apps/api/src/projecta_api/connectors/registry.py"]
+      }
+    };
+
+    const nodes = document.querySelectorAll(".comp-node");
+    const catEl = document.getElementById("ins-category");
+    const titleEl = document.getElementById("ins-title");
+    const descEl = document.getElementById("ins-desc");
+    const pointsEl = document.getElementById("ins-points");
+    const filesEl = document.getElementById("ins-files");
+
+    nodes.forEach((node) => {
+      node.addEventListener("click", () => {
+        nodes.forEach((n) => n.classList.remove("selected"));
+        node.classList.add("selected");
+        const data = DETAILS[node.dataset.id];
+        if (!data) return;
+        catEl.textContent = data.category;
+        titleEl.textContent = data.title;
+        descEl.textContent = data.desc;
+        pointsEl.innerHTML = data.points.map((p) => `<li>${p}</li>`).join("");
+        filesEl.innerHTML = data.files.map((f) => `<li><code class="path">${f}</code></li>`).join("");
+      });
+    });
+  </script>
+</body>
+</html>

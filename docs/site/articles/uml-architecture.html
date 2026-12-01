@@ -1,0 +1,58 @@
+<h1>UML Component Diagram (Chạy thực tế không Docker)</h1>
+<p class="lede">Bản đồ kiến trúc tĩnh của Projecta v1.0.0 trên máy Windows: ai nói chuyện với ai, tiến trình nào giữ quyền ghi từng kho dữ liệu, và những thư mục nào chỉ là khung giữ chỗ.</p>
+
+<div class="story-box">
+<p><strong>Đừng để cấu trúc thư mục đánh lừa khi mới clone repo:</strong> Projecta v1.0.0 đóng gói trọn bộ thành phần trên Windows bằng hai file thực thi: <code>Projecta.exe</code> (vỏ Tauri v2) và <code>ProjectaLocal.exe</code> (trình giám sát khởi động 4 tiến trình con qua loopback). Toàn bộ logic Connector thực tế nằm trong <code>apps/api/src/projecta_api/connectors/</code>, còn một số thư mục như <code>connectors/manual</code>, <code>services/action-router</code> chỉ chứa file <code>.gitkeep</code>.</p>
+</div>
+
+<h2 id="diagram">Sơ đồ UML Component tương tác</h2>
+<div class="diagram-box">
+<div class="diagram-toolbar">
+<span>Kiến trúc 5 tầng &amp; 4 kho lưu trữ trên 127.0.0.1</span>
+<a href="diagrams/architecture-diagram.html" target="_blank" rel="noopener">Mở sơ đồ tương tác toàn màn hình ↗</a>
+</div>
+<iframe class="diagram-frame" src="diagrams/architecture-diagram.html" title="UML Component Diagram của Projecta không dùng Docker" loading="lazy"></iframe>
+</div>
+
+<h2 id="write-boundaries">Ranh giới quyền ghi theo từng tầng</h2>
+<div class="table"><table>
+<thead><tr><th>Thành phần</th><th>Công nghệ &amp; Cổng</th><th>Quyền hạn &amp; Kho sở hữu</th><th>Mã nguồn chính</th></tr></thead>
+<tbody>
+<tr>
+<td><strong>Vỏ Desktop / Trình duyệt</strong></td>
+<td>Tauri v2 + WebView2 / React SPA</td>
+<td>Chỉ hiển thị và gửi lệnh theo opaque handle. Không có JS bridge tới OS và không gọi thẳng DB/Fuseki.</td>
+<td><a href="repo:apps/desktop/src-tauri/src/lib.rs">lib.rs</a>, <a href="repo:apps/web/src/shell/App.tsx">App.tsx</a></td>
+</tr>
+<tr>
+<td><strong>Application API</strong></td>
+<td>Python FastAPI · <code>:18732</code></td>
+<td>Điều phối phiên, context, nháp, AI gateway, connector, write fence. Ghi thẳng <strong>SQLite</strong>, <strong>PostgreSQL</strong> và <strong>Evidence Store</strong>.</td>
+<td><a href="repo:apps/api/src/projecta_api/main.py">main.py</a>, <a href="repo:apps/api/src/projecta_api/routes.py">routes.py</a></td>
+</tr>
+<tr>
+<td><strong>Semantic Core</strong></td>
+<td>Java 21 + Javalin + Apache Jena · <code>:18080</code></td>
+<td>Cổng ghi <strong>duy nhất</strong> vào tri thức RDF: chạy SHACL trước khi update SPARQL xuống <strong>Fuseki TDB2</strong>.</td>
+<td><a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/SemanticCoreApplication.java">SemanticCoreApplication.java</a></td>
+</tr>
+<tr>
+<td><strong>Semantic Store</strong></td>
+<td>Apache Jena Fuseki + TDB2 · <code>:18303</code></td>
+<td>Lưu 5 named graph cho mỗi dự án: <code>/sources</code>, <code>/candidates</code>, <code>/asserted</code>, <code>/inferred</code>, <code>/provenance</code>.</td>
+<td><a href="repo:ontology/">ontology/</a>, <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/GraphIriRouter.java">GraphIriRouter.java</a></td>
+</tr>
+<tr>
+<td><strong>PostgreSQL</strong></td>
+<td>PostgreSQL 16 · <code>:15432</code></td>
+<td>Lưu dữ liệu kiểm toán append-only: <code>review_decision_receipts</code>, lịch sử connector, OIDC sessions &amp; memberships.</td>
+<td><a href="repo:apps/api/src/projecta_api/extraction/review_receipts.py">review_receipts.py</a></td>
+</tr>
+<tr>
+<td><strong>SQLite &amp; Evidence Store</strong></td>
+<td><code>operational.db</code> &amp; Content-Addressed files</td>
+<td>SQLite lưu nháp Note, sửa nhãn candidate, gợi ý cục bộ, cấu hình LLM + <code>secret_records</code>. Evidence Store giữ file bytes thô từ Connector.</td>
+<td><a href="repo:apps/api/src/projecta_api/structured_note_store.py">structured_note_store.py</a></td>
+</tr>
+</tbody>
+</table></div>

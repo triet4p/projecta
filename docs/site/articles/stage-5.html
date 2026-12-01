@@ -1,0 +1,60 @@
+<h1>Chặng 5 · Windows Desktop &amp; Local Runtime không Docker (UC1 → UC15)</h1>
+<p class="lede">Cách Projecta biến một hệ thống gồm 4 tiến trình (PostgreSQL, Fuseki, Java 21, FastAPI) thành ứng dụng Windows mở lên là chạy, tắt cửa sổ là sạch tiến trình con, và sao lưu có kiểm chứng hash.</p>
+
+<div class="story-box">
+<p><strong>Cuối cùng, toàn bộ kiến trúc nhiều tầng đó chạy trên máy người dùng cuối bằng cách nào?</strong> Không bắt BrSE cài Docker Desktop hay mở 4 cửa sổ terminal. Trên Windows, người dùng chỉ bấm đúp <code>Projecta.exe</code> (<a href="#uc1">UC1</a>). Đằng sau chiếc cửa sổ Tauri v2 duy nhất đó là trình giám sát <code>ProjectaLocal.exe</code> lặng lẽ đánh thức từng dịch vụ trên các cổng loopback cố định, lưu mọi dữ liệu dưới <code>%LOCALAPPDATA%\Projecta</code> và bảo vệ dữ liệu qua cơ chế Backup/Rollback nghiêm ngặt (<a href="#uc15">UC15</a>).</p>
+</div>
+
+<h2 id="uc1">UC1 — Khởi chạy <code>Projecta.exe</code> (Tauri v2 + WebView2 Desktop Host)</h2>
+<h3>1. Một cửa sổ duy nhất &amp; Không có Tauri JS Bridge</h3>
+<ul>
+<li><strong>Chuyển cảnh ngay trong một WebView2 (<a href="repo:apps/desktop/src-tauri/src/lib.rs#L1-L35">lib.rs</a>):</strong> Khi mở app, cửa sổ <code>main</code> hiển thị màn hình quản lý workspace nội bộ tại <code>http://projecta-bootstrap.localhost/</code>. Ngay khi cả 4 dịch vụ báo sẵn sàng, chính cửa sổ đó chuyển sang tải React SPA tại <code>http://127.0.0.1:18732</code>. Mọi đường link ra ngoài web đều bị đẩy sang trình duyệt mặc định của Windows, không bao giờ mở cửa sổ phụ trong app.</li>
+<li><strong>Tắt hoàn toàn <code>window.__TAURI__</code> (<code>withGlobalTauri: false</code>):</strong> Giao diện React không có bất kỳ quyền gọi lệnh OS hay API native nào — bề mặt tin cậy của WebView2 giữ y hệt trình duyệt web thông thường. Ngay cả API chỉnh theme giao diện cục bộ (<code>/preferences/theme</code> ở <a href="repo:apps/desktop/src-tauri/src/lib.rs#L660-L758">lib.rs</a>) cũng kiểm tra <code>Origin</code> chặt chẽ để chống lookalike domain và CSRF.</li>
+</ul>
+
+<h3>2. Tám bước khởi tạo thật &amp; Double-safety chống tiến trình Zombie</h3>
+<p>Hàm <code>build_init_steps()</code> trong <a href="repo:apps/desktop/src-tauri/src/lifecycle.rs#L1554-L1694">lifecycle.rs</a> không giả lập tiến độ mà đo trạng thái cổng TCP thực tế, tiến trình con và endpoint <code>/health/ready</code> để dựng 8 bước:</p>
+<ol>
+<li><code>package</code> — Application package (<em>Local package manifest</em>)</li>
+<li><code>supervisor</code> — Supervisor process (spawn <code>ProjectaLocal.exe start</code>)</li>
+<li><code>postgres</code> — Local datastore (<code>PostgreSQL · port 15432</code>)</li>
+<li><code>fuseki</code> — Knowledge triple store (<code>Fuseki · port 18303</code>)</li>
+<li><code>semanticCore</code> — Semantic Core engine (<code>Semantic Core · port 18080</code>)</li>
+<li><code>api</code> — Application API (<code>API gateway · port 18732</code>)</li>
+<li><code>core-readiness</code> — Core readiness probe (<code>/health/ready · semanticCore</code>)</li>
+<li><code>auth-readiness</code> — Session and authentication probe (<code>/health/ready · oidc</code>)</li>
+</ol>
+<p><strong>Hai lớp bảo vệ khi tắt ứng dụng (<a href="repo:apps/desktop/src-tauri/src/lifecycle.rs#L672-L687">lifecycle.rs</a>):</strong></p>
+<ul>
+<li><strong>Tắt êm (<code>STOP_TIMEOUT = 120s</code>):</strong> Rust ghi nguyên tử file <code>state/stop.json</code> (<a href="repo:apps/desktop/src-tauri/src/lifecycle.rs#L1023-L1029">lifecycle.rs</a>) khớp đúng <code>runtimeId</code> và <code>managerPid</code> của tiến trình con để <code>ProjectaLocal.exe</code> đóng các dịch vụ theo thứ tự ngược.</li>
+<li><strong>Bảo hiểm tầng OS (Windows Job Object):</strong> Toàn bộ cây tiến trình con được gắn cờ <code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code> (<code>0x0000_2000</code>). Nếu <code>Projecta.exe</code> crash hoặc bị kill đột ngột trong Task Manager, Windows tự động dọn sạch toàn bộ 4 tiến trình con mà không để kẹt port.</li>
+</ul>
+
+<h2 id="uc15">UC15 — Vận hành Local Runtime (<code>ProjectaLocal.exe</code>)</h2>
+<h3>1. Vị trí dữ liệu &amp; Bộ lệnh CLI</h3>
+<p>Đóng gói từ <a href="repo:scripts/projecta_local.py#L229-L328">projecta_local.py</a>, <code>ProjectaLocal.exe</code> hỗ trợ các lệnh: <code>install</code>, <code>provision</code>, <code>start</code>, <code>stop</code>, <code>status</code>, <code>backup create</code>, <code>backup restore &lt;backup_id&gt; --confirm</code>, <code>update</code> (<a href="repo:scripts/projecta_local.py#L2793-L2866">dòng 2793–2866</a>).</p>
+<p>Toàn bộ dữ liệu nằm tập trung dưới <code>%LOCALAPPDATA%\Projecta</code>:</p>
+<ul>
+<li><code>data\postgres\</code>, <code>data\fuseki\</code>, <code>data\sqlite\operational.db</code>, <code>data\evidence\</code>, <code>data\imports\</code></li>
+<li><code>config\local-runtime.json</code> &amp; <code>installation.json</code></li>
+<li><code>secrets\launcher.dpapi</code> (bí mật local mã hóa bằng Windows DPAPI)</li>
+<li><code>state\runtime.json</code>, <code>state\stop.json</code>, <code>state\runtime.lock</code>, <code>state\import-restart.json</code></li>
+<li><code>logs\launcher.log</code>, <code>backups\</code>, <code>recovery\</code></li>
+</ul>
+
+<h3>2. Thứ tự khởi động 4 tiến trình &amp; Cấu hình <code>experience</code></h3>
+<p>Trong <a href="repo:scripts/projecta_local.py#L1402-L1698">projecta_local.py</a>:</p>
+<ol>
+<li>Làm sạch biến môi trường bí mật kế thừa (<code>_clear_inherited_secrets</code>).</li>
+<li>Khởi tạo PostgreSQL 16 (nếu thư mục rỗng sẽ chạy <code>initdb.exe</code>) trên <code>127.0.0.1:15432</code> và bật song song Fuseki trên <code>:18303</code> (kiểm tra bằng <code>ASK{}</code>).</li>
+<li>Tạo DB <code>projecta</code>, chạy migration SQLite/Postgres (<code>projecta_api.operational.migrate upgrade</code>) và nạp dữ liệu khởi tạo (<code>bootstrap_fuseki.py</code>).</li>
+<li>Bật Java <code>SemanticCoreApplication</code> trên <code>:18080</code> trỏ <code>PROJECTA_SHAPES_DIRECTORY</code> tới <code>ontology\shapes</code>.</li>
+<li>Bật Python embeddable chạy <code>projecta_api.local_server</code> trên <code>:18732</code>, truyền cứng <code>PROJECTA_API_RUNTIME_MODE="experience"</code>, secret từ DPAPI, và cờ khóa native export/import.</li>
+</ol>
+
+<h3>3. Sao lưu &amp; Khôi phục (<code>BackupManager</code>)</h3>
+<p>Trong <a href="repo:scripts/projecta_local.py#L2185-L2400">projecta_local.py</a>, cả <code>backup create</code> và <code>backup restore</code> đều bắt buộc runtime <strong>đã dừng hẳn</strong> (<code>_require_quiescent</code> dưới khóa <code>runtime.lock</code>) và chặn mọi symlink/junction (<code>BACKUP_REPARSE_POINT</code>):</p>
+<ul>
+<li><strong>Create:</strong> Copy 4 thành phần <code>SNAPSHOT_PATHS</code> (<code>data</code>, <code>config/local-runtime.json</code>, <code>config/installation.json</code>, <code>secrets/launcher.dpapi</code>) vào thư mục tạm, xuất <code>manifest.json</code> chứa SHA-256 cùng <code>projectaVersion</code>/<code>runtimeVersions</code> rồi mới đổi tên thành <code>&lt;timestamp&gt;-&lt;8hex&gt;</code>.</li>
+<li><strong>Restore:</strong> Phải truyền <code>--confirm</code>, kiểm tra <strong>khớp chính xác <code>projectaVersion</code> và <code>runtimeVersions</code></strong>, kiểm tra toàn bộ checksum, staging qua <code>recovery\restore-stage-...</code>, giữ lại bản trước khi restore tại <code>recovery\pre-restore-...</code> và tự rollback nếu gặp lỗi.</li>
+</ul>

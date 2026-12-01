@@ -1,0 +1,35 @@
+<h1>UML Use Case Diagram (UC1–UC15)</h1>
+<p class="lede">Góc nhìn nghiệp vụ toàn hệ thống: ranh giới trách nhiệm giữa Người dùng, Người vận hành, AI hỗ trợ và các nguồn dữ liệu bên ngoài.</p>
+
+<div class="story-box">
+<p><strong>Đọc nhanh một nguyên tắc sống còn trên sơ đồ:</strong> Trong Projecta, cả con người lẫn LLM Provider và Connector ngoài (GitHub Issues, Teams) đều gặp nhau ở một cửa hẹp: mọi thông tin mới đưa vào hệ thống tối đa chỉ dừng ở <strong>Nguồn gốc (Source)</strong> và <strong>Ứng viên (Candidate)</strong>. Không một tác nhân tự động nào được phép tự gật đầu biến ứng viên thành tri thức đã chốt trên Graph.</p>
+</div>
+
+<h2 id="diagram">Sơ đồ UML Use Case tương tác</h2>
+<p>Bạn có thể bấm trực tiếp vào từng Use Case trên sơ đồ bên dưới để xem định nghĩa file nguồn và tóm tắt luồng xử lý, hoặc mở ở tab riêng để xem toàn màn hình.</p>
+<div class="diagram-box">
+<div class="diagram-toolbar">
+<span>Nhấp vào từng UC1–UC15 để xem file neo</span>
+<a href="diagrams/use-case-diagram.html" target="_blank" rel="noopener">Mở sơ đồ tương tác toàn màn hình ↗</a>
+</div>
+<iframe class="diagram-frame" src="diagrams/use-case-diagram.html" title="UML Use Case Diagram của Projecta (UC1–UC15)" loading="lazy"></iframe>
+</div>
+
+<h2 id="actors">Các Tác nhân (Actors)</h2>
+<ul>
+<li><strong>Người dùng chính (BrSE / Coordinator / Member):</strong> Mở dự án, ghi chép nguyên văn, soạn biên bản nháp, nhờ AI gợi ý, kiểm duyệt ứng viên, duyệt Graph và đặt câu hỏi Q&amp;A.</li>
+<li><strong>Quản trị / Vận hành (kế thừa Người dùng chính):</strong> Cấu hình LLM Provider (ở chế độ local <code>experience</code>), cài đặt/chạy Connector, Export/Import gói <code>.projecta</code>, Xóa dự án, và sao lưu/khôi phục qua <code>ProjectaLocal.exe</code>.</li>
+<li><strong>Tác nhân ngoài (LLM Provider, GitHub Public Issues, Microsoft Teams):</strong> Chỉ đóng vai trò cung cấp gợi ý hoặc sự kiện thô chỉ đọc — không có quyền ghi vào kho sự thật <code>/asserted</code>.</li>
+</ul>
+
+<h2 id="subsystems">5 Phân hệ chức năng chính</h2>
+<div class="table"><table>
+<thead><tr><th>Phân hệ</th><th>Use Case</th><th>Mục tiêu chính</th></tr></thead>
+<tbody>
+<tr><td><strong>1. Vỏ Desktop &amp; Ngữ cảnh</strong></td><td><code>UC1</code>, <code>UC2</code></td><td>Khởi động an toàn không Docker và chọn khóa dự án theo opaque handle (<a href="stage-5.html">Chặng 5</a>, <a href="stage-1.html">Chặng 1</a>).</td></tr>
+<tr><td><strong>2. Ghi nhận &amp; Biên bản</strong></td><td><code>UC5</code>, <code>UC6</code>, <code>UC7</code></td><td>Lưu nguyên văn trích đoạn <code>TextAnchor</code>, soạn nháp SQLite và nhận gợi ý AI (<a href="stage-1.html">Chặng 1</a>, <a href="stage-2.html">Chặng 2</a>).</td></tr>
+<tr><td><strong>3. Kiểm duyệt &amp; Tri thức</strong></td><td><code>UC8</code>, <code>UC9</code>, <code>UC11</code>, <code>UC12</code></td><td>Sửa nhãn phụ trợ, chạy SHACL, tách biên nhận duyệt khỏi Graph và hỏi đáp suy luận M4 (<a href="stage-1.html">Chặng 1</a>, <a href="stage-3.html">Chặng 3</a>).</td></tr>
+<tr><td><strong>4. Nguồn ngoài &amp; Di chuyển</strong></td><td><code>UC14</code>, <code>UC3</code>, <code>UC4</code></td><td>Đồng bộ chỉ đọc từ Connector, đóng gói <code>.projecta</code> và xóa sạch dự án đa kho (<a href="stage-4.html">Chặng 4</a>).</td></tr>
+<tr><td><strong>5. Cấu hình &amp; Vận hành</strong></td><td><code>UC13</code>, <code>UC15</code></td><td>Mã hóa LLM API key bằng Fernet/DPAPI và sao lưu không cần Docker (<a href="stage-2.html">Chặng 2</a>, <a href="stage-5.html">Chặng 5</a>).</td></tr>
+</tbody>
+</table></div>

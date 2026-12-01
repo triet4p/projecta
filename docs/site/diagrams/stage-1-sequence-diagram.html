@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projecta — Chặng 1: UML Sequence Diagram (UC2 → UC5 → UC8 → UC9)</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f8;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --primary: #0f766e;
+      --primary-soft: #e6f4f1;
+      --accent: #1d4ed8;
+      --amber: #b45309;
+      --purple: #6d28d9;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(15, 118, 110, 0.25);
+    }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    nav.top-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .nav-btn {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1200px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .diagram-toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .svg-wrap {
+      padding: 12px;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+
+    svg {
+      width: 100%;
+      min-width: 1080px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .seq-step { cursor: pointer; transition: opacity 0.15s ease; }
+    .seq-step:hover rect.step-hit { fill: rgba(15, 118, 110, 0.08); }
+    .seq-step.selected rect.step-hit {
+      fill: rgba(15, 118, 110, 0.12);
+      stroke: #0f766e;
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+    }
+
+    .inspector {
+      position: sticky;
+      top: 86px;
+      padding: 18px;
+    }
+    .inspector h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .inspector .sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+    .inspector p {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: #334155;
+    }
+    .meta-block {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    .meta-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 5px;
+    }
+    .meta-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .meta-list li { margin-bottom: 4px; }
+    code.path {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+      word-break: break-all;
+    }
+
+    .summary-grid {
+      max-width: 1580px;
+      margin: 0 auto 32px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+    .note-card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .note-card p { margin: 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>
+        Chặng 1 — UML Sequence Diagram (UC2 → UC5 → UC8 → UC9)
+        <span class="badge">Lát cắt dọc xương sống</span>
+      </h1>
+      <p>Luồng chạy thực tế từ lúc chọn dự án → trích nguyên văn (TextAnchor) → kiểm tra SHACL → ghi quyết định duyệt.</p>
+    </div>
+    <nav class="top-links">
+      <a class="nav-btn" href="use-case-diagram.html">Use Case Diagram</a>
+      <a class="nav-btn" href="architecture-diagram.html">Component Diagram</a>
+      <a class="nav-btn active" href="stage-1-sequence-diagram.html">Chặng 1: Sequence Diagram</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="diagram-toolbar">
+        <div class="legend-inline">
+          <span class="legend-item">
+            <svg width="34" height="12" style="min-width:34px"><line x1="2" y1="6" x2="28" y2="6" stroke="#0f172a" stroke-width="1.6"/><polygon points="24,2 32,6 24,10" fill="#0f172a"/></svg>
+            Synchronous Call
+          </span>
+          <span class="legend-item">
+            <svg width="34" height="12" style="min-width:34px"><line x1="2" y1="6" x2="28" y2="6" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/><polyline points="23,2 30,6 23,10" fill="none" stroke="#475569" stroke-width="1.5"/></svg>
+            Return / Response
+          </span>
+          <span class="legend-item">
+            <svg width="28" height="14" style="min-width:28px"><rect x="2" y="2" width="24" height="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.3"/></svg>
+            alt (Rẽ nhánh điều kiện)
+          </span>
+        </div>
+        <span>💡 Bấm vào từng bước (nhóm mũi tên) để xem code thực tế</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="uml-sequence" viewBox="0 0 1380 1240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UML Sequence Diagram Chặng 1">
+          <defs>
+            <marker id="sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a"/>
+            </marker>
+            <marker id="sync-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+            </marker>
+            <marker id="sync-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+            </marker>
+            <marker id="ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#475569" stroke-width="1.6"/>
+            </marker>
+          </defs>
+
+          <!-- ==================== LIFELINE HEADERS (TOP) ==================== -->
+          <!-- x positions: User=75, Web=265, API=495, SQLite=695, Core=915, Fuseki=1120, PG=1295 -->
+          <g font-family="Segoe UI, sans-serif">
+            <!-- User Actor -->
+            <circle cx="75" cy="30" r="10" fill="#fff" stroke="#1e293b" stroke-width="1.8"/>
+            <line x1="75" y1="40" x2="75" y2="60" stroke="#1e293b" stroke-width="1.8"/>
+            <line x1="61" y1="48" x2="89" y2="48" stroke="#1e293b" stroke-width="1.8"/>
+            <line x1="75" y1="60" x2="65" y2="74" stroke="#1e293b" stroke-width="1.8"/>
+            <line x1="75" y1="60" x2="85" y2="74" stroke="#1e293b" stroke-width="1.8"/>
+            <text x="75" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">:Người dùng</text>
+
+            <!-- React SPA -->
+            <rect x="180" y="24" width="170" height="56" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+            <text x="265" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">:React SPA</text>
+            <text x="265" y="63" text-anchor="middle" font-size="10.5" fill="#475569">apps/web (UI)</text>
+
+            <!-- FastAPI -->
+            <rect x="405" y="24" width="180" height="56" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+            <text x="495" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">:FastAPI (:18732)</text>
+            <text x="495" y="63" text-anchor="middle" font-size="10.5" fill="#0f766e">apps/api (routes + context)</text>
+
+            <!-- SQLite -->
+            <rect x="625" y="24" width="140" height="56" rx="6" fill="#f8fafc" stroke="#475569" stroke-width="1.8"/>
+            <text x="695" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">:SQLite</text>
+            <text x="695" y="63" text-anchor="middle" font-size="10.5" fill="#475569">operational.db</text>
+
+            <!-- Semantic Core -->
+            <rect x="815" y="24" width="200" height="56" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+            <text x="915" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">:Semantic Core (:18080)</text>
+            <text x="915" y="63" text-anchor="middle" font-size="10.5" fill="#0f766e">Java / Javalin / Jena</text>
+
+            <!-- Fuseki -->
+            <rect x="1045" y="24" width="150" height="56" rx="6" fill="#f3f1e9" stroke="#827657" stroke-width="1.8"/>
+            <text x="1120" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2c2618">:Fuseki (:18303)</text>
+            <text x="1120" y="63" text-anchor="middle" font-size="10.5" fill="#6b5e3e">TDB2 Named Graphs</text>
+
+            <!-- PostgreSQL -->
+            <rect x="1220" y="24" width="145" height="56" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <text x="1292" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">:PostgreSQL (:15432)</text>
+            <text x="1292" y="63" text-anchor="middle" font-size="10.5" fill="#1d4ed8">Review Receipts</text>
+          </g>
+
+          <!-- Vertical Lifelines -->
+          <g stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="6 5">
+            <line x1="75" y1="96" x2="75" y2="1205"/>
+            <line x1="265" y1="80" x2="265" y2="1205"/>
+            <line x1="495" y1="80" x2="495" y2="1205"/>
+            <line x1="695" y1="80" x2="695" y2="1205"/>
+            <line x1="915" y1="80" x2="915" y2="1205"/>
+            <line x1="1120" y1="80" x2="1120" y2="1205"/>
+            <line x1="1292" y1="80" x2="1292" y2="1205"/>
+          </g>
+
+          <!-- ==================== PHASE A: UC2 SELECT PROJECT ==================== -->
+          <g class="seq-step" data-id="phase-uc2">
+            <rect class="step-hit" x="18" y="108" width="1344" height="175" rx="8" fill="rgba(248, 250, 252, 0.72)" stroke="#cbd5e1" stroke-width="1.2"/>
+            <rect x="18" y="108" width="290" height="24" rx="4" fill="#e2e8f0"/>
+            <text x="30" y="124" font-size="12" font-weight="700" fill="#1e293b">1. UC2: Chọn &amp; Khóa ngữ cảnh Dự án</text>
+
+            <!-- Activation bars -->
+            <rect x="259" y="146" width="12" height="122" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
+            <rect x="489" y="166" width="12" height="90" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="909" y="180" width="12" height="28" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+
+            <line x1="75" y1="150" x2="257" y2="150" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="166" y="143" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">1. Chọn project (ProjectsScreen)</text>
+
+            <line x1="271" y1="170" x2="487" y2="170" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="380" y="163" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">2. POST /v1/projects/selection (handle, rev)</text>
+
+            <line x1="501" y1="184" x2="907" y2="184" stroke="#0f766e" stroke-width="1.6" marker-end="url(#sync-teal)"/>
+            <text x="704" y="177" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">3. GET /v1/projects/catalog (xác minh revision &amp; ánh xạ handle → projectId)</text>
+
+            <line x1="907" y1="205" x2="501" y2="205" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+
+            <line x1="501" y1="230" x2="689" y2="230" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="595" y="223" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">4. replace(actorId, handle, projectId)</text>
+
+            <line x1="487" y1="256" x2="271" y2="256" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <text x="380" y="250" text-anchor="middle" font-size="11" fill="#475569">5. 200 OK (selectionRevision, project)</text>
+          </g>
+
+          <!-- ==================== PHASE B: UC5 CAPTURE EXACT SPANS ==================== -->
+          <g class="seq-step" data-id="phase-uc5">
+            <rect class="step-hit" x="18" y="298" width="1344" height="254" rx="8" fill="rgba(240, 253, 250, 0.68)" stroke="#99f6e4" stroke-width="1.2"/>
+            <rect x="18" y="298" width="365" height="24" rx="4" fill="#ccfbf1"/>
+            <text x="30" y="314" font-size="12" font-weight="700" fill="#134e4a">2. UC5: Trích nguyên văn (Capture exact spans)</text>
+
+            <!-- Activation bars -->
+            <rect x="259" y="340" width="12" height="196" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
+            <rect x="489" y="395" width="12" height="130" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="909" y="415" width="12" height="95" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="1114" y="458" width="12" height="36" fill="#f3f1e9" stroke="#827657" stroke-width="1.2"/>
+
+            <line x1="75" y1="345" x2="257" y2="345" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="166" y="338" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">6. Dán note &amp; bôi đen đoạn → Capture</text>
+
+            <!-- Self call: UTF-16 -> CodePoint -->
+            <path d="M 271 360 L 312 360 L 312 382 L 273 382" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#sync-teal)"/>
+            <text x="320" y="375" font-size="11" font-weight="600" fill="#0f766e">7. selectedTypedSegment(): đổi UTF-16 → Unicode code point</text>
+
+            <line x1="271" y1="400" x2="487" y2="400" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="380" y="393" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">8. POST /v1/quick-notes (+ Idempotency-Key)</text>
+
+            <line x1="501" y1="420" x2="907" y2="420" stroke="#0f766e" stroke-width="1.6" marker-end="url(#sync-teal)"/>
+            <text x="704" y="413" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">9. POST /v1/quick-notes/captures (kèm TrustedContext từ server)</text>
+
+            <!-- Self call: SHACL CaptureValidator -->
+            <path d="M 921 432 L 958 432 L 958 450 L 923 450" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#sync-teal)"/>
+            <text x="964" y="445" font-size="10.5" font-weight="600" fill="#134e4a">10. SHACL CaptureValidator</text>
+
+            <line x1="921" y1="464" x2="1112" y2="464" stroke="#0f766e" stroke-width="1.6" marker-end="url(#sync-teal)"/>
+            <text x="1016" y="457" text-anchor="middle" font-size="10.5" font-weight="600" fill="#134e4a">11. SPARQL INSERT atomically</text>
+            <text x="1016" y="480" text-anchor="middle" font-size="10" fill="#6b5e3e">(/sources, /candidates, /provenance — KHÔNG /asserted)</text>
+
+            <line x1="1112" y1="494" x2="921" y2="494" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <line x1="907" y1="510" x2="501" y2="510" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <line x1="487" y1="525" x2="271" y2="525" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <text x="380" y="519" text-anchor="middle" font-size="11" fill="#475569">12. 201 Created (note + candidates[] chưa duyệt)</text>
+          </g>
+
+          <!-- ==================== PHASE C: UC8 VALIDATE CANDIDATE ==================== -->
+          <g class="seq-step" data-id="phase-uc8">
+            <rect class="step-hit" x="18" y="568" width="1344" height="178" rx="8" fill="rgba(255, 251, 235, 0.72)" stroke="#fde68a" stroke-width="1.2"/>
+            <rect x="18" y="568" width="385" height="24" rx="4" fill="#fef3c7"/>
+            <text x="30" y="584" font-size="12" font-weight="700" fill="#78350f">3. UC8: Kiểm tra ứng viên trong Review Queue (Validate)</text>
+
+            <!-- Activation bars -->
+            <rect x="259" y="608" width="12" height="122" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
+            <rect x="489" y="624" width="12" height="96" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="909" y="640" width="12" height="52" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="1114" y="654" width="12" height="24" fill="#f3f1e9" stroke="#827657" stroke-width="1.2"/>
+
+            <line x1="75" y1="612" x2="257" y2="612" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="166" y="605" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">13. Mở ReviewScreen → bấm Validate</text>
+
+            <line x1="271" y1="628" x2="487" y2="628" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="380" y="621" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">14. POST /v1/projects/{h}/candidates/{c}/validations</text>
+
+            <line x1="501" y1="644" x2="907" y2="644" stroke="#0f766e" stroke-width="1.6" marker-end="url(#sync-teal)"/>
+            <text x="704" y="637" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">15. POST .../validations (kiểm tra SHACL + ngữ cảnh nguồn)</text>
+
+            <line x1="921" y1="658" x2="1112" y2="658" stroke="#0f766e" stroke-width="1.6" marker-end="url(#sync-teal)"/>
+            <text x="1016" y="651" text-anchor="middle" font-size="10.5" font-weight="600" fill="#134e4a">16. Đánh dấu status = validated</text>
+
+            <line x1="1112" y1="678" x2="921" y2="678" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <line x1="907" y1="690" x2="501" y2="690" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+
+            <line x1="501" y1="704" x2="689" y2="704" stroke="#0f172a" stroke-width="1.5" marker-end="url(#sync)"/>
+            <text x="595" y="698" text-anchor="middle" font-size="10.5" fill="#334155">17. Đọc bản sửa nhãn (nếu có)</text>
+
+            <line x1="487" y1="720" x2="271" y2="720" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <text x="380" y="714" text-anchor="middle" font-size="11" fill="#475569">18. 200 OK (conforms: true — CHƯA phải quyết định duyệt)</text>
+          </g>
+
+          <!-- ==================== PHASE D: UC9 HUMAN DECISION (ALT) ==================== -->
+          <g class="seq-step" data-id="phase-uc9">
+            <rect class="step-hit" x="18" y="762" width="1344" height="430" rx="8" fill="rgba(255, 255, 255, 0.9)" stroke="#94a3b8" stroke-width="1.6"/>
+            <rect x="18" y="762" width="380" height="24" rx="4" fill="#dbeafe"/>
+            <text x="30" y="778" font-size="12" font-weight="700" fill="#1e3a8a">4. UC9: Ghi quyết định duyệt (alt — 2 nhánh tách biệt)</text>
+
+            <!-- ALT Frame -->
+            <rect x="30" y="796" width="1320" height="384" rx="6" fill="none" stroke="#1d4ed8" stroke-width="1.6"/>
+            <rect x="30" y="796" width="52" height="22" fill="#1d4ed8"/>
+            <text x="56" y="811" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">alt</text>
+
+            <!-- Branch 1: Manual Capture Receipt -->
+            <text x="94" y="812" font-size="11.5" font-weight="700" fill="#1e3a8a">[Nhánh 1 — Manual Capture trên UI 1.0.0: Record manual approval / rejection]</text>
+
+            <rect x="259" y="828" width="12" height="150" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
+            <rect x="489" y="844" width="12" height="120" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="909" y="862" width="12" height="24" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="1286" y="914" width="12" height="30" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>
+
+            <line x1="75" y1="834" x2="257" y2="834" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="166" y="827" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">19a. Bấm Record manual approval</text>
+
+            <line x1="271" y1="850" x2="487" y2="850" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="380" y="843" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">20a. POST .../manual-approvals (+ quoteDigest, rev)</text>
+
+            <line x1="501" y1="868" x2="907" y2="868" stroke="#0f766e" stroke-width="1.5" marker-end="url(#sync-teal)"/>
+            <text x="704" y="861" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">21a. Kiểm tra snapshot: đã validated &amp; quoteDigest khớp?</text>
+            <line x1="907" y1="886" x2="501" y2="886" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+
+            <line x1="501" y1="920" x2="1284" y2="920" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#sync-blue)"/>
+            <text x="892" y="912" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">22a. INSERT append-only vào review_decision_receipts (KHÔNG gọi Semantic Core ghi /asserted)</text>
+            <line x1="1284" y1="944" x2="501" y2="944" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+
+            <line x1="487" y1="964" x2="271" y2="964" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <text x="380" y="958" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b45309">23a. 201 Created (receipt, materializationState: "blocked")</text>
+
+            <!-- Divider between alt branches -->
+            <line x1="30" y1="992" x2="1350" y2="992" stroke="#1d4ed8" stroke-width="1.4" stroke-dasharray="6 4"/>
+            <text x="48" y="1012" font-size="11.5" font-weight="700" fill="#0f766e">[Nhánh 2 — Confirmation API (M2 / non-manual): Confirm Requirement → Materialize lên Graph]</text>
+
+            <rect x="259" y="1028" width="12" height="136" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
+            <rect x="489" y="1044" width="12" height="106" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="909" y="1062" width="12" height="70" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+            <rect x="1114" y="1082" width="12" height="34" fill="#f3f1e9" stroke="#827657" stroke-width="1.2"/>
+
+            <line x1="75" y1="1034" x2="257" y2="1034" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="166" y="1027" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">19b. Confirm Requirement (hoặc headless API)</text>
+
+            <line x1="271" y1="1050" x2="487" y2="1050" stroke="#0f172a" stroke-width="1.6" marker-end="url(#sync)"/>
+            <text x="380" y="1043" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">20b. POST .../confirmations (chặn 409 nếu là manual capture)</text>
+
+            <line x1="501" y1="1068" x2="907" y2="1068" stroke="#0f766e" stroke-width="1.6" marker-end="url(#sync-teal)"/>
+            <text x="704" y="1061" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">21b. POST .../confirmations (kiểm tra allowlist type == Requirement)</text>
+
+            <line x1="921" y1="1088" x2="1112" y2="1088" stroke="#0f766e" stroke-width="1.6" marker-end="url(#sync-teal)"/>
+            <text x="1016" y="1081" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">22b. FusekiLifecycleService.confirmDecision()</text>
+            <text x="1016" y="1104" text-anchor="middle" font-size="10" fill="#6b5e3e">Ghi vào /asserted + /provenance</text>
+
+            <line x1="1112" y1="1116" x2="921" y2="1116" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <line x1="907" y1="1132" x2="501" y2="1132" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <line x1="487" y1="1150" x2="271" y2="1150" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ret)"/>
+            <text x="380" y="1144" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">23b. 201 Created (confirmed, assertedItemId)</text>
+          </g>
+
+          <!-- Lifeline Footers -->
+          <g font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="700" fill="#475569">
+            <rect x="25" y="1202" width="100" height="26" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/><text x="75" y="1219" text-anchor="middle">:Người dùng</text>
+            <rect x="205" y="1202" width="120" height="26" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/><text x="265" y="1219" text-anchor="middle">:React SPA</text>
+            <rect x="430" y="1202" width="130" height="26" rx="4" fill="#f0fdfa" stroke="#99f6e4"/><text x="495" y="1219" text-anchor="middle">:FastAPI</text>
+            <rect x="640" y="1202" width="110" height="26" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/><text x="695" y="1219" text-anchor="middle">:SQLite</text>
+            <rect x="840" y="1202" width="150" height="26" rx="4" fill="#f0fdfa" stroke="#99f6e4"/><text x="915" y="1219" text-anchor="middle">:Semantic Core</text>
+            <rect x="1060" y="1202" width="120" height="26" rx="4" fill="#f3f1e9" stroke="#d6d0bd"/><text x="1120" y="1219" text-anchor="middle">:Fuseki TDB2</text>
+            <rect x="1232" y="1202" width="120" height="26" rx="4" fill="#eff6ff" stroke="#bfdbfe"/><text x="1292" y="1219" text-anchor="middle">:PostgreSQL</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <aside class="card inspector" id="inspector">
+      <div class="sub" id="ins-category">Chặng 1 · Lát cắt dọc xương sống</div>
+      <h2 id="ins-title">Bấm vào từng giai đoạn trên sơ đồ</h2>
+      <p id="ins-desc">
+        Biểu đồ này mô tả trọn vẹn đường đi của một câu ghi chú từ trình duyệt xuống các tầng xử lý và 3 kho dữ liệu (SQLite, Fuseki TDB2, PostgreSQL).
+      </p>
+      <div class="meta-block">
+        <div class="meta-label">3 điểm mấu chốt cần nhớ ở Chặng 1</div>
+        <ul class="meta-list" id="ins-points">
+          <li><strong>Ngữ cảnh đến từ Server:</strong> UI không tự gửi <code>projectId</code> hay <code>actorId</code> tin cậy; FastAPI đọc từ SQLite/middleware.</li>
+          <li><strong>Capture không tự khẳng định sự thật:</strong> Ghi vào <code>/sources</code> + <code>/candidates</code> + <code>/provenance</code>, không ghi <code>/asserted</code>.</li>
+          <li><strong>Hai nhánh duyệt tách biệt:</strong> UI 1.0.0 với manual capture ghi biên nhận vào PostgreSQL (<code>materializationState: blocked</code>), còn nhánh <code>confirmations</code> mới ghi vào <code>/asserted</code>.</li>
+        </ul>
+      </div>
+      <div class="meta-block">
+        <div class="meta-label">File nguồn chính của Chặng 1</div>
+        <ul class="meta-list" id="ins-files">
+          <li><code class="path">apps/web/src/workflows.ts</code></li>
+          <li><code class="path">apps/api/src/projecta_api/routes.py</code></li>
+          <li><code class="path">services/semantic-core/src/main/java/org/projecta/semanticcore/QuickNoteCaptureService.java</code></li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <section class="summary-grid">
+    <div class="note-card">
+      <h3>Tại sao bước 7 phải đổi UTF-16 → Code point?</h3>
+      <p>JavaScript đếm vị trí chuỗi theo UTF-16 (1 emoji có thể dài 2 đơn vị), trong khi Python/Java/RDF SHACL đếm theo Unicode code point. Hàm <code>utf16OffsetToCodePoint</code> trong <code>apps/web/src/workflows.ts</code> đảm bảo bôi đen tiếng Việt hoặc emoji luôn khớp từng ký tự ở backend.</p>
+    </div>
+    <div class="note-card">
+      <h3>Tại sao bước 11 dùng FILTER NOT EXISTS?</h3>
+      <p><code>QuickNoteCaptureService</code> dùng câu lệnh SPARQL Update có điều kiện kèm <code>Idempotency-Key</code>. Nếu bạn bấm gửi lại cùng key và cùng nội dung, hệ thống trả kết quả cũ (<code>200</code>); nếu giữ key cũ mà đổi nội dung, hệ thống từ chối xung đột thay vì ghi trùng.</p>
+    </div>
+    <div class="note-card">
+      <h3>Tại sao Nhánh 1 chặn materialization?</h3>
+      <p>Trong bản 1.0.0, khi người dùng chọn đoạn thủ công trên UI, hệ thống ghi <em>Review Decision Receipt</em> bất biến vào PostgreSQL (gắn <code>anchorQuoteDigest</code>) và khóa bước đẩy lên <code>/asserted</code> (<code>RM-63</code>) để đảm bảo tách biệt ranh giới kiểm soát. Chỉ luồng <code>/confirmations</code> (như test M2 hoặc ứng viên không thuộc manual capture) mới ghi vào <code>/asserted</code>.</p>
+    </div>
+  </section>
+
+  <script>
+    const DETAILS = {
+      "phase-uc2": {
+        category: "Giai đoạn 1 · UC2 (Project Selection)",
+        title: "Chọn & Khóa ngữ cảnh Dự án",
+        desc: "Trước khi Capture hay Review, người dùng phải chọn dự án tại ProjectsScreen. FastAPI đối chiếu catalogRevision với Semantic Core rồi lưu projectId thật vào SQLite theo actorId, chỉ trả opaque handle ra UI.",
+        points: [
+          "Ngăn trường hợp UI giả mạo projectId hoặc thao tác trên danh mục dự án đã cũ (409 PROJECT_SELECTION_STALE).",
+          "Các request sau đó lấy projectId từ repository/middleware phía server."
+        ],
+        files: [
+          "apps/web/src/screens/ProjectsScreen.tsx",
+          "apps/api/src/projecta_api/routes.py (L347-L375)",
+          "apps/api/src/projecta_api/project_workspace_store.py"
+        ]
+      },
+      "phase-uc5": {
+        category: "Giai đoạn 2 · UC5 (Capture Exact Spans)",
+        title: "Trích nguyên văn & Ghi vào /sources + /candidates",
+        desc: "CaptureScreen chuyển vùng bôi đen sang code point offset rồi gọi POST /v1/quick-notes. FastAPI chuyển tiếp sang Semantic Core để chạy CaptureValidator (SHACL) và ghi nguyên tử vào 3 named graph của dự án.",
+        points: [
+          "Không có bất kỳ câu lệnh ghi nào chạm vào named graph /asserted.",
+          "Hỗ trợ idempotency: trùng key + trùng nội dung trả 200 replayed; trùng key + khác nội dung báo lỗi."
+        ],
+        files: [
+          "apps/web/src/screens/CaptureScreen.tsx",
+          "apps/web/src/workflows.ts",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/QuickNoteCaptureService.java"
+        ]
+      },
+      "phase-uc8": {
+        category: "Giai đoạn 3 · UC8 (Validate Candidate)",
+        title: "Kiểm tra ứng viên trước khi quyết định",
+        desc: "Tại ReviewScreen, người duyệt bấm Validate. Semantic Core kiểm tra SHACL shape và bằng chứng của ứng viên trên Fuseki rồi đánh dấu validated; FastAPI ghép thêm bản chỉnh sửa nhãn mới nhất từ SQLite (nếu có).",
+        points: [
+          "Chỉnh sửa nhãn (Structured correction) lưu ở SQLite, không bao giờ sửa nguyên văn nguồn.",
+          "Validation passed là điều kiện cần để mở bước duyệt, chưa phải quyết định nghiệp vụ."
+        ],
+        files: [
+          "apps/web/src/screens/ReviewScreen.tsx",
+          "apps/api/src/projecta_api/routes.py (L2081-L2112)",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/SemanticCoreApplication.java (L250-L263)"
+        ]
+      },
+      "phase-uc9": {
+        category: "Giai đoạn 4 · UC9 (Human Decision Gate)",
+        title: "Rẽ 2 nhánh: Biên nhận thủ công vs Confirm Requirement",
+        desc: "Nhánh 1 (UI 1.0.0 manual capture) gọi /manual-approvals để ghi biên nhận bất biến (append-only) vào PostgreSQL kèm SHA-256 của đoạn trích và trả materializationState: blocked. Nhánh 2 (/confirmations) gọi Semantic Core ghi thực thể Requirement vào /asserted.",
+        points: [
+          "Nếu cố gọi /confirmations cho một manual capture, FastAPI chủ động chặn với 409 MATERIALIZATION_NOT_AUTHORIZED.",
+          "Biên nhận trong PostgreSQL bị khóa sửa/xóa bởi trigger (migration 0011)."
+        ],
+        files: [
+          "apps/api/src/projecta_api/routes.py (L1127-L1224, L2114-L2153)",
+          "apps/api/src/projecta_api/extraction/review_receipts.py",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/SemanticCoreApplication.java (L264-L292)"
+        ]
+      }
+    };
+
+    const steps = document.querySelectorAll(".seq-step");
+    const catEl = document.getElementById("ins-category");
+    const titleEl = document.getElementById("ins-title");
+    const descEl = document.getElementById("ins-desc");
+    const pointsEl = document.getElementById("ins-points");
+    const filesEl = document.getElementById("ins-files");
+
+    steps.forEach((step) => {
+      step.addEventListener("click", () => {
+        steps.forEach((s) => s.classList.remove("selected"));
+        step.classList.add("selected");
+        const data = DETAILS[step.dataset.id];
+        if (!data) return;
+        catEl.textContent = data.category;
+        titleEl.textContent = data.title;
+        descEl.textContent = data.desc;
+        pointsEl.innerHTML = data.points.map((p) => `<li>${p}</li>`).join("");
+        filesEl.innerHTML = data.files.map((f) => `<li><code class="path">${f}</code></li>`).join("");
+      });
+    });
+  </script>
+</body>
+</html>

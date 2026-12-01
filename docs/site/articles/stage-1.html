@@ -1,0 +1,85 @@
+<h1>Chặng 1 · Lát cắt xương sống (UC2 → UC5 → UC8 → UC9)</h1>
+<p class="lede">Hành trình đầy đủ nhất của một mẩu thông tin thuần thủ công: từ khi khóa ngữ cảnh dự án, bôi đen nguyên văn tạo ứng viên, chỉnh nhãn và kiểm tra SHACL, cho tới ngã rẽ duyệt thành biên nhận hay ghi lên Graph.</p>
+
+<div class="story-box">
+<p><strong>Câu chuyện xuyên suốt Chặng 1:</strong> Sáng thứ Hai, bạn mở Projecta, chọn đúng dự án mình phụ trách (<a href="#uc2">UC2</a>). Khách hàng vừa gửi một câu ngắn: <em>«Confirm address. Tax timeout.»</em>. Bạn dán vào máy, bôi đen từng ý để tạo hai ứng viên giữ nguyên từng dấu chấm (<a href="#uc5">UC5</a>). Vào hàng đợi duyệt, bạn chỉnh lại nhãn tiếng Anh cho gọn hơn rồi bấm Validate để kiểm tra hình dáng dữ liệu theo Ontology (<a href="#uc8">UC8</a>). Cuối cùng bạn bấm nút duyệt — và phát hiện ra một thiết kế bất ngờ: trên giao diện v1.0.0, nút duyệt thủ công tạo ra <strong>Biên nhận kiểm toán ở PostgreSQL</strong> thay vì vẽ ngay node lên Graph (<a href="#uc9">UC9</a>).</p>
+<p>Xem kèm <a href="uml-sequence-stage-1.html">UML Sequence Diagram Chặng 1</a> và <a href="uml-identity-boundary.html">Sơ đồ Danh tính &amp; Ranh giới</a>.</p>
+</div>
+
+<h2 id="uc2">UC2 — Chọn &amp; Khóa ngữ cảnh Dự án (<code>select_project</code>)</h2>
+<p><strong>Điểm vào:</strong> <a href="repo:apps/web/src/screens/ProjectsScreen.tsx">ProjectsScreen.tsx</a> → <code>POST /v1/projects/selection</code> (<a href="repo:apps/api/src/projecta_api/routes.py#L347-L375">routes.py</a>).</p>
+
+<h3>1. Giải thích đầu vào, danh tính Actor và kết quả trả về</h3>
+<ul>
+<li><strong><code>actor: TrustedActorContext</code> (<a href="repo:apps/api/src/projecta_api/context.py#L30-L40">context.py</a>) — «Ai đang thao tác?»</strong>
+<p>Gồm <code>actor_id</code>, <code>request_id</code>, <code>operation_id</code>. Trình duyệt không bao giờ tự khai danh tính: ở chế độ <code>experience</code>, <a href="repo:apps/api/src/projecta_api/context.py#L125-L160">LocalExperienceContextMiddleware</a> tự gắn <code>actor_id</code> từ cấu hình máy; ở <code>production</code>, <code>IdentityService</code> rút từ phiên OIDC đã đăng nhập. Dùng <code>ActorContext</code> chưa có <code>project_id</code> vì lúc gọi hàm này, người dùng chưa mở dự án nào.</p></li>
+<li><strong><code>payload: ProjectSelectionRequest</code> (<a href="repo:apps/api/src/projecta_api/project_workspace.py#L80-L85">project_workspace.py</a>) — «Chọn dự án nào, dựa trên danh sách nào?»</strong>
+<p><code>handle</code> là mã đại diện gián tiếp (<em>opaque handle</em> dạng <code>project-h-&lt;40 hex SHA-256&gt;</code>), che giấu <code>projectId</code> thật và Graph IRI. <code>catalogRevision</code> là dấu vân tay SHA-256 của tập dự án UI vừa tải: nếu có tab khác vừa import thêm hoặc xóa bớt dự án, server chặn ngay <code>409 PROJECT_SELECTION_STALE</code>.</p></li>
+<li><strong>Trả về <code>ProjectSelectionResponse</code> (<a href="repo:apps/api/src/projecta_api/project_workspace.py#L87-L92">project_workspace.py</a>):</strong>
+<p>Gồm <code>requestId</code>, <code>selectionRevision</code> (<code>selection-r-...</code>) và tóm tắt dự án (<code>name</code>, <code>status</code>, <code>counts</code>, <code>lastActivityAt</code>, <code>health</code>, <code>freshness</code>) — vẫn hoàn toàn không chứa <code>projectId</code> thật.</p></li>
+</ul>
+
+<h3>2. Ba nghiệp vụ đáng chú ý khi gọi <code>project_catalog</code></h3>
+<p>Hàm gọi <code>_read_project_catalog(...)</code> → <code>GET /v1/projects/catalog</code> của Semantic Core (<a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/ProjectWorkspaceQueryService.java#L32-L44">ProjectWorkspaceQueryService.java</a>) với 3 cơ chế phòng vệ:</p>
+<ol>
+<li><strong>Xóa lựa chọn cũ ngay đầu hàm (<code>repository.clear(actor.actor_id)</code>):</strong> Trước khi tìm dự án mới, server xóa trắng dòng chọn cũ trong SQLite (<a href="repo:apps/api/src/projecta_api/project_workspace_store.py#L71-L72">project_workspace_store.py</a>). Nếu chọn mới bị <code>409</code> hay <code>404</code>, user rơi về trạng thái <em>chưa chọn dự án</em> thay vì bị kẹt và ghi nhầm sang dự án cũ (<em>fail-closed</em>).</li>
+<li><strong>Tách 2 bản <code>result</code> và <code>internal</code> để giải mã ngược <code>handle → projectId</code>:</strong> FastAPI đọc allowlist <code>experience_project_catalog</code>, nhờ Semantic Core truy vấn Fuseki trả danh sách dự án thật, rồi tách thành <code>result</code> (chỉ giữ <code>handle</code> trả UI) và <code>internal</code> (giữ <code>projectId</code> trong RAM server để đối chiếu).</li>
+<li><strong>Lưu «dự án đang mở» ở SQLite server, không lưu ở Browser:</strong> Ghi vào bảng <code>project_selections</code> (khóa chính <code>actor_id</code> → mỗi actor chỉ active 1 dự án tại một thời điểm). Mọi request sau đó (Capture, Review...) được middleware tự đọc bảng này để bơm <code>X-Projecta-Project-Id</code> và đối chiếu lại <code>catalog_revision</code>.</li>
+</ol>
+
+<h3>3. Tóm tắt Danh tính Actor &amp; Chế độ phát hành v1.0.0</h3>
+<p>Trong <a href="repo:scripts/projecta_local.py#L1656-L1669">projecta_local.py</a>, app Desktop v1.0.0 truyền cứng <code>PROJECTA_API_RUNTIME_MODE = "experience"</code>. Mã nguồn cho chế độ <code>production</code> (OIDC PKCE + PostgreSQL session + OpenBao + <a href="repo:compose.prod.yaml">compose.prod.yaml</a>) đã tồn tại và có test trong CI (<a href="repo:apps/api/src/projecta_api/identity/oidc.py">oidc.py</a>, <a href="repo:apps/api/src/projecta_api/identity/routes.py">identity/routes.py</a>, <a href="repo:.github/workflows/release.yml">release.yml</a> — xem thêm bản đồ chi tiết tại <a href="uml-identity-boundary.html">Danh tính &amp; Ranh giới Secret</a>).</p>
+
+<h2 id="uc5">UC5 — Trích nguyên văn (<code>Capture exact spans</code>)</h2>
+<h3>1. Tại sao UC5 tồn tại bên cạnh Note Composer &amp; AI?</h3>
+<p>Trong đoạn chat hoặc biên bản họp thô, nhiều loại thông tin lẫn vào nhau. Nếu tóm tắt thành ticket ngay, đội dự án dễ mất câu chữ gốc khi đối chất và đánh đồng ý ghi vội với yêu cầu đã chốt. <strong>UC5</strong> ra đời để:</p>
+<ul>
+<li>Lưu toàn văn vào graph <code>/sources</code> không cho sửa ngầm.</li>
+<li>Neo tọa độ trích dẫn <code>[startOffset, endOffset)</code> theo Unicode code point để luôn quay lại đúng câu trong ngữ cảnh gốc.</li>
+<li>Chỉ sinh ra <code>Candidate</code> trong <code>/candidates</code> và dấu vết <code>/provenance</code> — tuyệt đối chưa chạm <code>/asserted</code>.</li>
+<li>Chạy thuần bằng tay + SHACL (100% deterministic, không phụ thuộc AI).</li>
+</ul>
+
+<h3>2. Luồng thực thi code qua 4 bước</h3>
+<ol>
+<li><strong>Frontend bôi đen &amp; đổi tọa độ (<a href="repo:apps/web/src/screens/CaptureScreen.tsx#L61-L89">CaptureScreen.tsx</a>):</strong> Bắt <code>selectionStart</code>/<code>selectionEnd</code>, gọi <code>selectedTypedSegment()</code> và <code>canAddSegment()</code> (<a href="repo:apps/web/src/workflows.ts#L7-L29">workflows.ts</a>) để chuẩn hóa <code>\r\n → \n</code>, đổi offset <strong>UTF-16 → Unicode code point</strong>, kiểm tra không chồng lấn rồi gọi <code>POST /v1/quick-notes</code> kèm <code>Idempotency-Key</code>.</li>
+<li><strong>FastAPI kiểm tra &amp; chuyển tiếp (<a href="repo:apps/api/src/projecta_api/models.py#L31-L54">models.py</a>):</strong> <code>CaptureRequest.validate_evidence()</code> xác minh lại từng lát cắt khớp chính xác <code>normalized[startOffset:endOffset] == text</code>. Route <code>capture()</code> (<a href="repo:apps/api/src/projecta_api/routes.py#L2366-L2374">routes.py</a>) chuyển sang <a href="repo:apps/api/src/projecta_api/semantic_core.py#L96-L127">HttpSemanticCoreClient.capture()</a>.</li>
+<li><strong>Semantic Core dựng RDF &amp; kiểm tra SHACL (<a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/QuickNoteCaptureService.java#L46-L119">QuickNoteCaptureService.java</a>):</strong> Kiểm tra lại <code>raw.codePointCount(...)</code>, tạo triples cho <code>/sources</code> (<code>Note</code>, <code>NoteItem</code>), <code>/candidates</code> (<code>candidateStatus = extracted</code>) và <code>/provenance</code> (idempotency record + <code>attemptToken</code>). Gọi <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/RemoteCandidateValidationService.java#L140-L165">RemoteCandidateValidationService.validateCapture()</a> chạy <strong>SHACL in-memory</strong> trước khi đụng vào DB.</li>
+<li><strong>Ghi nguyên tử vào Fuseki:</strong> Chạy 1 câu SPARQL Update duy nhất <code>INSERT { GRAPH &lt;/sources&gt; ... GRAPH &lt;/candidates&gt; ... GRAPH &lt;/provenance&gt; ... } WHERE { FILTER NOT EXISTS { GRAPH &lt;/provenance&gt; { &lt;record&gt; ?p ?o } } }</code>. Sau đó chạy 2 câu <code>ASK</code> kiểm tra <code>fingerprint</code> (trùng key mà khác nội dung → lỗi xung đột) và <code>attemptToken</code> (biết đây là tạo mới <code>201</code> hay replay <code>200</code>).</li>
+</ol>
+
+<h3>3. Điểm đáng học hỏi trong UC5</h3>
+<ul>
+<li><strong>Idempotency nguyên tử bằng SPARQL + mẹo <code>attemptToken</code>:</strong> Vì SPARQL Update không trả về row count như SQL, việc kẹp <code>FILTER NOT EXISTS</code> và đối chiếu <code>attemptToken</code> bằng <code>ASK</code> giúp an toàn tuyệt đối dưới concurrency.</li>
+<li><strong>Đồng bộ tọa độ chuỗi xuyên 3 ngôn ngữ (JS UTF-16 → Python/Java Code Point):</strong> <code>Array.from(value.slice(0, offset)).length</code> bên JS khớp hoàn toàn với <code>len()</code> của Python và <code>codePointCount()</code> của Java, tránh lệch offset khi văn bản có tiếng Việt tổ hợp hoặc emoji.</li>
+<li><strong>Tách schema công khai/nội bộ:</strong> <a href="repo:apps/api/src/projecta_api/models.py#L31-L66">models.py</a> tách <code>CaptureRequest</code> (từ browser) khỏi <code>SemanticCaptureRequest</code> (nội bộ sang Java) để client không thể tự giả mạo <code>sourceKind</code> hay <code>sourceContentHash</code>.</li>
+</ul>
+
+<h2 id="uc8">UC8 — Kiểm tra &amp; Sửa nhãn ứng viên (<code>Detail → Edit → Validate</code>)</h2>
+<p><strong>Điểm vào:</strong> <a href="repo:apps/web/src/screens/ReviewScreen.tsx">ReviewScreen.tsx</a> → <a href="repo:apps/api/src/projecta_api/routes.py">routes.py</a>.</p>
+
+<h3>1. Luồng đọc code qua 3 bước</h3>
+<ol>
+<li><strong>Tải hàng đợi &amp; ghép chi tiết từ 3 kho:</strong> <code>review_candidate_detail()</code> (<a href="repo:apps/api/src/projecta_api/routes.py#L1040-L1125">routes.py</a>) gom thông tin ứng viên + bằng chứng từ <code>Fuseki</code>, biên nhận gần nhất từ <code>PostgreSQL</code> (<code>reviewReceipt</code>), và bản chỉnh sửa nhãn mới nhất từ <code>SQLite</code> (<code>structured_candidate_edit_store</code>). Riêng phần lấy <code>evidence</code> được bọc <em>fail-soft</em> để màn hình Review vẫn mở được trạng thái <code>unavailable</code> nếu thiếu context, không sập 500 cả hàng đợi.</li>
+<li><strong>Sửa nhãn không đụng nguyên văn nguồn (tùy chọn):</strong> Hàm <code>edit()</code> (<a href="repo:apps/web/src/screens/ReviewScreen.tsx#L672-L715">ReviewScreen.tsx</a>) gửi <code>POST /v1/projects/{handle}/candidates/{candidate_handle}/edits</code> kèm <code>expectedRevision</code>. <a href="repo:apps/api/src/projecta_api/structured_candidate_store.py#L51-L95">StructuredCandidateEditStore.append()</a> kiểm tra <code>expected_revision == current_revision + 1</code> (lệch → <code>409 CANDIDATE_EDIT_CONFLICT</code>) và chèn thêm 1 dòng lịch sử vào SQLite. Sau đó UI xóa trạng thái validation cũ để ép kiểm tra lại.</li>
+<li><strong>Kiểm tra SHACL &amp; đánh dấu <code>validated</code>:</strong> Hàm <code>validate()</code> (<a href="repo:apps/web/src/screens/ReviewScreen.tsx#L312-L336">ReviewScreen.tsx</a>) gọi <code>POST .../validations</code> → <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/FusekiQueryService.java#L37-L84">FusekiQueryService.validateAndMarkValidated()</a> chạy SHACL trên đồ thị Fuseki và chạy SPARQL <code>DELETE ... INSERT ... WHERE</code> chuyển <code>candidateStatus</code> từ <code>extracted</code> sang <code>validated</code> kèm <code>prov:Activity</code>. FastAPI ghép thêm phần edit từ SQLite và lọc qua <code>_id_free_payload()</code>.</li>
+</ol>
+<p class="note"><strong>Lưu ý quan trọng:</strong> <code>Validation passed</code> mới là trạng thái kỹ thuật đủ điều kiện duyệt (mở khóa các nút ở UC9), chưa phải quyết định duyệt và chưa ghi gì vào <code>/asserted</code>. Mọi chỉnh sửa nhãn ở SQLite đều được kiểm tra khớp <code>correctionRevision</code> tận lúc Confirm qua <a href="repo:apps/api/src/projecta_api/routes.py#L3404-L3429">_apply_candidate_correction()</a>.</p>
+
+<h2 id="uc9">UC9 — Hai nhánh quyết định duyệt (Manual Receipt vs Confirm Requirement)</h2>
+
+<h3>1. Nghiệp vụ sâu xa đằng sau 2 nhánh (Cổng kiểm soát RM-63)</h3>
+<p>Projecta phân biệt rạch ròi hai thẩm quyền hoàn toàn khác nhau: <strong>«Đồng ý với một ứng viên»</strong> khác với <strong>«Xuất bản thành sự thật trên Knowledge Graph»</strong>.</p>
+<ul>
+<li><strong>Thẩm quyền 1 (<code>candidate.review</code>):</strong> Người duyệt xác nhận <em>«Tôi đã đối chiếu đoạn văn bản gốc tại version này, tọa độ này và chấp thuận/từ chối/hoãn»</em>.</li>
+<li><strong>Thẩm quyền 2 (<code>MaterializationAuthorization</code>):</strong> Quyền ghi thực thể chính thức vào graph <code>/asserted</code> — nơi Q&amp;A và suy luận M4 coi là chân lý.</li>
+</ul>
+
+<h3>2. Luồng thực thi code của 2 nhánh</h3>
+<ul>
+<li><strong>Nhánh A — Manual Capture Receipt (đường UI v1.0.0 khi <code>detail.manualCapture == true</code>):</strong>
+<p>Gọi <code>POST .../manual-approvals</code>, <code>.../manual-rejections</code> hoặc <code>.../manual-abstentions</code> (<a href="repo:apps/api/src/projecta_api/routes.py#L1127-L1317">routes.py</a>). API đối chiếu <code>_manual_capture_snapshot()</code> chống stale (<code>409 REVIEW_RECEIPT_STALE</code>), tính <code>decision_digest</code> rồi <a href="repo:apps/api/src/projecta_api/extraction/review_receipts.py#L362-L459">PostgresReviewDecisionReceiptRepository.append()</a> chèn 1 dòng bất biến vào bảng <code>review_decision_receipts</code> (PostgreSQL). Dòng sau nối SHA-256 của dòng trước qua <code>previousDecisionDigest</code> và bị trigger DB khóa cứng <code>UPDATE</code>/<code>DELETE</code>.</p>
+<p>Ở bản <code>1.0.0</code>, bộ nối tự động sang <code>/asserted</code> (<a href="repo:services/semantic-core/src/test/java/org/projecta/semanticcore/ManualApprovedReviewBinding.java">ManualApprovedReviewBinding.java</a>) cố tình giữ tắt mặc định. Do đó response trả <code>materializationState: "blocked"</code> (biên nhận đã lưu hợp lệ, không phải lỗi, chỉ là Graph chưa tự tạo node mới).</p></li>
+<li><strong>Nhánh B — Confirm Requirement lên Graph (đường API M2 / non-manual):</strong>
+<p>Gọi <code>POST .../confirmations</code> (<a href="repo:apps/api/src/projecta_api/routes.py#L2114-L2189">routes.py</a>). FastAPI chặn thẳng <code>409 MATERIALIZATION_NOT_AUTHORIZED</code> nếu ứng viên vốn thuộc Nhánh A nhưng lại cố gọi qua đường này. Khi hợp lệ, <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/FusekiLifecycleService.java#L36-L150">FusekiLifecycleService.confirmDecision()</a> chạy 1 SPARQL Update nguyên tử chuyển ứng viên thành <code>asserted</code>, tạo <code>KnowledgeItem</code> + <code>Requirement</code> trong <code>/asserted</code> (có kiểm tra ngược <code>WHERE</code> vào <code>/sources</code> để cấm ép kiểu <code>Risk</code> thành <code>Requirement</code>) và ghi <code>prov:Activity</code> vào <code>/provenance</code>.</p></li>
+</ul>

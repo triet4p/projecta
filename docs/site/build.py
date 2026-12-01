@@ -15,33 +15,32 @@ REPO = ROOT.parent.parent
 SOURCE = "https://github.com/triet4p/projecta/blob/v1.0.0/"
 
 NAV = {
-    "Sử dụng": {
-        "Bắt đầu": ("use", "use-workflows", "use-limits"),
-        "Ghi và duyệt": ("compose", "review", "assisted-authoring"),
-        "Tra cứu và quản lý": ("lookup", "connections", "transfer"),
+    "Bản đồ UML": {
+        "Tổng quan hệ thống": ("uml-overview", "uml-use-cases", "uml-architecture"),
+        "Sơ đồ tương tác & Bảo mật": ("uml-sequence-stage-1", "uml-identity-boundary"),
     },
-    "Kỹ thuật": {
-        "Phát triển": ("build", "build-change", "change-retrieval", "change-connector"),
-        "Kiến trúc": ("architecture", "capture-flow", "retrieval-flow", "connector-flow", "portable-flow"),
-        "Mẫu thiết kế": ("patterns", "text-anchor", "review-receipts", "inference-revisions"),
-        "Vận hành": ("operations",),
+    "5 Chặng Code": {
+        "Lõi nghiệp vụ & AI": ("stage-1", "stage-2"),
+        "Tri thức, Nguồn ngoài & Desktop": ("stage-3", "stage-4", "stage-5"),
     },
-    "Tham chiếu": {"Hợp đồng": ("reference", "ontology")},
+    "Tham chiếu": {
+        "Tra cứu nhanh": ("reference-map",),
+    },
 }
 LABELS = {
-    "use": "Duyệt ghi chú đầu tiên", "use-workflows": "Phạm vi và cách làm việc",
-    "use-limits": "Cài đặt và sự cố", "compose": "Soạn biên bản", "review": "Duyệt ứng viên",
-    "assisted-authoring": "Dùng gợi ý AI", "lookup": "Graph và hỏi đáp", "connections": "Nhập GitHub Issues",
-    "transfer": "Chuyển hoặc xóa dự án", "build": "Dựng môi trường phát triển",
-    "build-change": "Sửa hành vi chọn đoạn", "change-retrieval": "Thêm cách hỏi Q&A",
-    "change-connector": "Đổi lookback của connector", "architecture": "Ranh giới các tầng",
-    "capture-flow": "Luồng ghi và duyệt", "retrieval-flow": "Luồng hỏi đáp",
-    "connector-flow": "Luồng đồng bộ", "portable-flow": "Luồng nhập và xóa",
-    "patterns": "Chọn mẫu theo vấn đề", "text-anchor": "TextAnchor",
-    "review-receipts": "Biên nhận bất biến", "inference-revisions": "Revision của suy luận",
-    "operations": "Chẩn đoán và sao lưu", "reference": "API, cấu hình và lỗi", "ontology": "RDF và SHACL",
+    "uml-overview": "Tổng quan & Lộ trình 5 Chặng",
+    "uml-use-cases": "UML Use Case (UC1–UC15)",
+    "uml-architecture": "UML Component (Không Docker)",
+    "uml-sequence-stage-1": "UML Sequence Chặng 1",
+    "uml-identity-boundary": "Danh tính & Ranh giới Secret",
+    "stage-1": "Chặng 1 · UC2, UC5, UC8, UC9",
+    "stage-2": "Chặng 2 · UC6, UC13, UC7",
+    "stage-3": "Chặng 3 · UC11, UC12",
+    "stage-4": "Chặng 4 · UC14, UC3, UC4",
+    "stage-5": "Chặng 5 · UC1, UC15",
+    "reference-map": "Kho dữ liệu, Port & Mã lỗi",
 }
-STARTS = ("use", "build", "reference")
+STARTS = ("uml-overview", "stage-1", "reference-map")
 LOCALS = ("assets", "diagrams")
 
 
@@ -167,7 +166,7 @@ def validate(index):
                 continue
             if url.scheme or url.netloc:
                 continue
-            if not url.path or url.path.endswith(".html"):
+            if (not url.path or url.path.endswith(".html")) and not url.path.startswith(("diagrams/", "assets/")):
                 page = route if not url.path else url.path.removesuffix(".html")
                 if page not in index or (url.fragment and unquote(url.fragment) not in index[page].ids):
                     fails.append(f"{route}: page or anchor not found: {target}")

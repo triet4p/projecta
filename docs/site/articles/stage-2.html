@@ -1,0 +1,67 @@
+<h1>Chặng 2 · Soạn biên bản họp &amp; Trợ giúp AI (UC6 → UC13 → UC7)</h1>
+<p class="lede">Cách Projecta cho phép soạn nháp thoải mái ở SQLite trước khi chốt lên Fuseki, dùng AI trích ý mà không tự tiện ghi sự thật, và cất giữ API Key một chiều an toàn.</p>
+
+<div class="story-box">
+<p><strong>Khi buổi họp diễn ra quá nhanh hoặc biên bản quá dài:</strong> Bạn không chỉ dán nguyên văn có sẵn như UC5 — đôi khi bạn tự gõ từng ý trong cuộc họp vào <strong>Note Composer</strong> (<a href="#uc6">UC6</a>), sửa đi sửa lại bản nháp nhiều lần trong SQLite, hoặc dán cả trang ghi chép thô vào ô <strong>Assisted import</strong> nhờ AI tách hộ thành các item rồi tự tay sửa lại. Muốn AI chạy được ở bản Desktop, bạn nhập key vào màn Settings được mã hóa bảo mật (<a href="#uc13">UC13</a>), còn mọi đề xuất từ AI hay Ollama cục bộ đều tuân thủ giới hạn ngân sách và không bao giờ tự xác nhận tri thức (<a href="#uc7">UC7</a>).</p>
+</div>
+
+<h2 id="uc6">UC6 — Soạn biên bản họp có cấu trúc &amp; Assisted import</h2>
+<h3>1. Tại sao UC6 tồn tại bên cạnh UC5?</h3>
+<ul>
+<li><strong>UC5 (<em>Quick Note</em>):</strong> Có sẵn đoạn văn bản nguyên văn → tự bôi đen từng câu (<code>TextAnchor</code>).</li>
+<li><strong>UC6 (<em>Note Composer</em>):</strong> Gõ mới hoặc tổng hợp từng mục có kiểu (<code>requirement</code>, <code>decision</code>, <code>question</code>, <code>task</code>, <code>risk</code>, <code>assumption</code>, <code>constraint</code>, <code>progress-update</code>, <code>research-need</code>), kéo đổi thứ tự lên/xuống và lưu nháp sửa nhiều lần.</li>
+</ul>
+<p>Ranh giới cốt lõi: <strong>Khi đang là <code>draft</code></strong>, dữ liệu chỉ nằm trong bảng <code>structured_note_drafts</code> (SQLite), thậm chí được phép lưu nháp rỗng (<code>items = []</code>). Chỉ khi bấm <strong>Commit Note</strong>, hệ thống mới khóa bản nháp và chuyển nó thành nguồn chính thức trên Fuseki.</p>
+
+<h3>2. Luồng thực thi code từ UI đến DB</h3>
+<ol>
+<li><strong>Lưu nháp với <code>If-Match</code> (<a href="repo:apps/web/src/screens/NotesScreen.tsx#L122-L140">NotesScreen.tsx</a>):</strong> Bấm <em>Save draft</em> lần đầu gọi <code>POST /v1/projects/{handle}/notes/drafts</code> kèm <code>Idempotency-Key</code>; các lần sửa sau gọi <code>PUT .../drafts/{draftHandle}</code> kèm header <code>If-Match: &lt;revision&gt;</code>. Ở backend, <a href="repo:apps/api/src/projecta_api/structured_note_store.py#L45-L165">StructuredNoteDraftStore</a> kiểm tra revision và <code>committed_note_id IS NULL</code> (lệch → <code>409 NOTE_DRAFT_CONFLICT</code>).</li>
+<li><strong>Commit Note tái sử dụng đường ống UC5 (<a href="repo:apps/api/src/projecta_api/routes.py#L630-L684">routes.py</a>):</strong> Khi bấm <em>Commit Note</em>, server kiểm tra <code>items</code> không rỗng, gọi <a href="repo:apps/api/src/projecta_api/structured_note.py#L244-L273">canonicalize_structured_note()</a> nối các item bằng <code>\n</code> và tính sẵn tọa độ <code>startOffset</code>–<code>endOffset</code> rồi đóng gói thành đúng <code>CaptureRequest</code> của UC5 đẩy qua <code>QuickNoteCaptureService</code>! Ghi Fuseki xong mới gọi <code>store.mark_committed()</code> biến nháp thành bất biến.</li>
+<li><strong>Hợp nhất danh sách đọc:</strong> <code>GET /v1/projects/{handle}/notes</code> ghép phần <code>drafts</code> (SQLite) với phần <code>committed</code> (Fuseki).</li>
+</ol>
+
+<h3>3. Đi sâu nhánh Assisted import (<code>POST /v1/projects/{handle}/notes/import</code>)</h3>
+<p>Ngay cạnh Note Composer, hộp dán text thô gọi <code>importTextIntoComposer()</code> (<a href="repo:apps/web/src/screens/NotesScreen.tsx#L161-L180">NotesScreen.tsx</a>) → <a href="repo:apps/api/src/projecta_api/routes.py#L732-L776">routes.py</a>:</p>
+<ul>
+<li><strong>Thuần gợi ý, không ghi DB (<code>non-persisting</code>):</strong> Không dùng <code>Idempotency-Key</code>. Nếu AI trả <code>proposals</code>, UI chỉ đổ vào React state trên form; chưa bấm Save/Commit thì chưa lưu gì cả. Nếu AI từ chối, trả tường minh <code>status = "abstained"</code> kèm <code>abstentionReason</code>.</li>
+<li><strong>Giữ nguyên văn trích dẫn (<code>entity.evidence.text</code>), bỏ câu tóm tắt của AI (<code>label</code>):</strong> Hàm <a href="repo:apps/api/src/projecta_api/routes.py#L3379-L3401">_note_item_proposals()</a> sắp xếp các entity theo thứ tự xuất hiện trong văn bản gốc và lấy nguyên đoạn trích dẫn làm <code>content</code>.</li>
+<li><strong>Fail-closed <code>422 IMPORT_PROPOSAL_UNREPRESENTABLE</code>:</strong> Vì danh sách phẳng của Note Composer chưa biểu diễn được cạnh quan hệ (<code>relations</code>) hay <code>links</code>, nếu AI trích ra hai thứ đó, API chủ động báo <code>422</code> thay vì âm thầm cắt bỏ thông tin.</li>
+</ul>
+
+<h3>4. Điểm đáng học hỏi trong UC6</h3>
+<ul>
+<li><strong>Server-derived canonical text:</strong> Client không bao giờ tự gửi <code>rawText</code> hay offset khi soạn thảo. Toàn bộ việc chuẩn hóa <code>\r\n → \n</code> và đếm con trỏ offset nằm ở 1 hàm duy nhất <code>canonicalize_structured_note()</code>.</li>
+<li><strong>Pydantic <code>extra="forbid"</code> &amp; <code>str_strip_whitespace=False</code> (<a href="repo:apps/api/src/projecta_api/structured_note.py#L78-L92">structured_note.py</a>):</strong> Không tự strip khoảng trắng để giữ chính xác 100% từng ký tự cho offset gốc.</li>
+</ul>
+
+<h2 id="uc13">UC13 — Cấu hình LLM Provider &amp; Quản lý Secret</h2>
+<h3>1. Nghiệp vụ: Tại sao khóa sửa Key trên UI ở <code>production</code>?</h3>
+<ul>
+<li><strong>Chế độ <code>experience</code> (Desktop / local):</strong> User cần nhập OpenAI-compatible <code>baseUrl</code> (cả <code>http://</code> cho Ollama/LM Studio), <code>model</code>, API Key trên <a href="repo:apps/web/src/screens/SettingsScreen.tsx">SettingsScreen.tsx</a>, test kết nối, xoay vòng (<code>rotate</code>) hoặc xóa profile.</li>
+<li><strong>Chế độ <code>production</code>:</strong> Để chống SSRF và tránh user trình duyệt tự đổi endpoint dùng chung, <a href="repo:apps/api/src/projecta_api/configuration/service.py#L144-L146">LLMConfigurationService._ensure_enabled()</a> khóa cứng cả 4 endpoint <code>GET/PUT/POST rotate/DELETE /v1/settings/llm</code> bằng <strong><code>403 CONFIGURATION_DISABLED</code></strong> (<a href="repo:apps/api/src/projecta_api/configuration/errors.py#L36-L44">errors.py</a>). Server đọc cố định từ biến môi trường qua <a href="repo:apps/api/src/projecta_api/configuration/environment.py#L9-L37">EnvironmentRuntimeConfigurationProvider</a> (4 biến <code>PROJECTA_LLM_TYPE</code>, <code>PROJECTA_LLM_BASE_URL</code>, <code>PROJECTA_LLM_MODEL</code>, <code>PROJECTA_LLM_API_KEY</code> trong <a href="repo:apps/api/src/projecta_api/config.py#L37-L42">config.py</a>). Chỉ Admin/Ops lúc deploy server mới đổi được.</li>
+</ul>
+
+<h3>2. Luồng thực thi code &amp; Bảo mật Secret</h3>
+<ol>
+<li><strong>Đọc cấu hình đã che (<code>GET /v1/settings/llm</code>):</strong> Trả <code>profile.public_model()</code> (<a href="repo:apps/api/src/projecta_api/configuration/storage.py#L228-L242">storage.py</a>) chỉ có <code>credentialConfigured: true/false</code>; trường <code>secret_reference</code> gắn <code>exclude=True, repr=False</code> (<a href="repo:apps/api/src/projecta_api/configuration/models.py#L32-L37">models.py</a>).</li>
+<li><strong>Lưu / Xoay vòng qua tham chiếu mù (<code>PUT /v1/settings/llm</code> &amp; <code>POST .../rotate</code>):</strong> Trên UI, gửi xong là xóa trắng ô nhập key (<code>clearCredential()</code>). Ở backend (<a href="repo:apps/api/src/projecta_api/configuration/service.py#L43-L109">service.py</a>), nếu có key mới, <a href="repo:apps/api/src/projecta_api/configuration/secret_store.py#L21-L36">ApplicationEncryptedSecretStore.create()</a> mã hóa bằng <code>Fernet(master_key)</code> lưu ciphertext vào bảng <code>secret_records</code> và trả về mã trỏ <code>secret_&lt;token&gt;</code> cho bảng <code>llm_profiles</code>. Nếu lưu metadata lỗi (ví dụ <code>409 CONFIGURATION_CONFLICT</code>), khối <code>except</code> lập tức <strong>xóa bù (compensating delete)</strong> secret mới để không để lại rác; khi xoay vòng thành công cũng xóa luôn secret cũ.</li>
+<li><strong>Kiểm tra kết nối (<code>POST .../connection-check</code>):</strong> <a href="repo:apps/api/src/projecta_api/configuration/runtime.py#L20-L46">OperationalRuntimeConfigurationProvider.resolve_llm()</a> giải mã key ở giây cuối cùng trong RAM thành dataclass <code>LLMConfigurationSnapshot(api_key=SecretStr)</code>, gọi nhẹ <code>client.models.list()</code> (<a href="repo:apps/api/src/projecta_api/configuration/connection.py#L25-L59">connection.py</a>), sanitize mọi lỗi thành <code>healthy</code> / <code>unhealthy</code> / <code>unavailable</code>, và chỉ cập nhật cột <code>health</code> nếu <code>revision</code> còn khớp.</li>
+<li><strong>Audit sạch URL (<a href="repo:apps/api/src/projecta_api/configuration/audit.py#L18-L40">audit.py</a>):</strong> Tách chỉ lấy hostname bằng <code>_safe_host()</code> trước khi lưu bảng <code>configuration_audit</code>.</li>
+</ol>
+
+<h2 id="uc7">UC7 — AI trích xuất Candidate &amp; Local Suggestions</h2>
+<h3>1. Luồng A: Trích xuất nguyên ghi chú M3 (<code>POST /v1/quick-notes/extractions</code>)</h3>
+<ol>
+<li><a href="repo:apps/web/src/screens/ExtractionScreen.tsx#L19-L35">ExtractionScreen.tsx</a> gửi ghi chú thô kèm <code>Idempotency-Key</code> → <a href="repo:apps/api/src/projecta_api/extraction/service.py#L337-L440">ExtractionOrchestrator.extract()</a>.</li>
+<li><code>_normalize()</code> lấy cấu hình LLM, kéo danh sách thực thể giới hạn trong cùng dự án (<code>entity_link_context</code>), dựng JSON Schema khóa cứng <code>additionalProperties: False</code> (đúng 9 class &amp; 7 predicate hoặc <code>abstentionReason</code>), rồi chạy <a href="repo:apps/api/src/projecta_api/extraction/normalize.py#L16-L38">normalize_extraction()</a> để đối chiếu, lọc ID lạ và khử trùng lặp.</li>
+<li>Đẩy sang Semantic Core: <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/LlmCandidateIngestionService.java#L46-L100">LlmCandidateIngestionService.ingest()</a> giới hạn tối đa 100 phần tử, chạy SHACL in-memory, và ghi nguyên tử bằng SPARQL <code>INSERT ... WHERE { FILTER NOT EXISTS ... }</code> vào <code>/sources</code>, <code>/candidates</code>, <code>/provenance</code>.</li>
+</ol>
+
+<h3>2. Luồng B: Local Suggestions qua Ollama ở Review Workbench</h3>
+<ul>
+<li>Các route <code>GET/POST .../local-suggestions</code> và <code>.../decisions</code> tại <a href="repo:apps/api/src/projecta_api/routes.py#L1338-L1430">routes.py</a> gọi <a href="repo:apps/api/src/projecta_api/extraction/local_suggestions.py#L38-L58">LocalSuggestionService</a> kết nối Ollama cục bộ (<code>127.0.0.1:11434/api/generate</code>).</li>
+<li>Tắt hẳn ở chế độ <code>production</code> (<a href="repo:apps/api/src/projecta_api/main.py#L200-L205">main.py</a>), và khóa cứng ngân sách theo ngày trong SQLite: tối đa <strong>5 lượt/user/ngày</strong> (<code>USER_DAILY_SUGGESTION_LIMIT</code>) và <strong>25 lượt/dự án/ngày</strong> (<code>PROJECT_DAILY_SUGGESTION_LIMIT</code>). Quyết định của người dùng ghi vào biên nhận, không bao giờ tự ghi lên Graph.</li>
+</ul>
+
+<h3>3. Điểm đáng học hỏi trong UC7</h3>
+<p><strong>Cấm LLM tự đếm vị trí ký tự (<code>m3.v2</code> &amp; <code>proposal_only</code>):</strong> Mô hình ngôn ngữ rất dễ đếm sai chỉ số <code>startOffset</code>/<code>endOffset</code>. Do đó prompt và JSON Schema của <a href="repo:apps/api/src/projecta_api/extraction/service.py#L404-L421">service.py</a> buộc LLM chỉ trả về <em>đoạn trích nguyên văn <code>text</code></em> + <em>số thứ tự xuất hiện <code>occurrence</code> (tính từ 1)</em>, còn backend tự tính tọa độ Unicode code point chính xác 100% trước khi đưa sang Java.</p>

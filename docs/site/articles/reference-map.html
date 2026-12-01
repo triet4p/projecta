@@ -1,0 +1,37 @@
+<h1>Tham chiếu nhanh · Kho dữ liệu, Port, Ontology &amp; Mã lỗi</h1>
+<p class="lede">Bảng tra cứu nhanh phục vụ lúc đọc code và chẩn đoán lỗi: tiến trình nào mở cổng nào, bảng nào nằm ở đâu, 5 named graph trên Fuseki, và ý nghĩa các mã lỗi thường gặp.</p>
+
+<h2 id="ports">4 Tiến trình &amp; Cổng loopback cố định</h2>
+<div class="table"><table>
+<thead><tr><th>Dịch vụ</th><th>Cổng <code>127.0.0.1</code></th><th>Công nghệ</th><th>File khởi đầu</th></tr></thead>
+<tbody>
+<tr><td><strong>PostgreSQL</strong></td><td><code>15432</code></td><td>PostgreSQL 16 (kiểm toán append-only, OIDC session, connector state)</td><td><a href="repo:scripts/projecta_local.py#L182">projecta_local.py</a></td></tr>
+<tr><td><strong>Apache Jena Fuseki</strong></td><td><code>18303</code></td><td>Fuseki + TDB2 (5 named graphs theo dự án)</td><td><a href="repo:scripts/projecta_local.py#L1454-L1462">projecta_local.py</a></td></tr>
+<tr><td><strong>Semantic Core</strong></td><td><code>18080</code></td><td>Java 21 + Javalin + Apache Jena + SHACL</td><td><a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/SemanticCoreApplication.java">SemanticCoreApplication.java</a></td></tr>
+<tr><td><strong>Application API</strong></td><td><code>18732</code></td><td>Python FastAPI (+ serve tĩnh React SPA ở Desktop)</td><td><a href="repo:apps/api/src/projecta_api/main.py">main.py</a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="ontology">5 Named Graphs, 9 Loại Thực thể &amp; 7 Quan hệ</h2>
+<ul>
+<li><strong>5 Named Graph cho mỗi dự án (<a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/GraphIriRouter.java">GraphIriRouter.java</a>):</strong> <code>SOURCES</code> (nguyên văn <code>Note</code> &amp; <code>NoteItem</code>), <code>CANDIDATES</code> (ứng viên chờ duyệt), <code>ASSERTED</code> (tri thức đã chốt <code>KnowledgeItem</code>), <code>INFERRED</code> (suy luận M4), và <code>PROVENANCE</code> (<code>prov:Activity</code> &amp; idempotency).</li>
+<li><strong>9 Loại Thực thể Ontology:</strong> <code>Requirement</code>, <code>Decision</code>, <code>Question</code>, <code>Task</code>, <code>Risk</code>, <code>Assumption</code>, <code>Constraint</code>, <code>ProgressClaim</code>, <code>ResearchFinding</code>.</li>
+<li><strong>7 Quan hệ (Predicates):</strong> <code>implements</code>, <code>blocks</code>, <code>dependsOn</code>, <code>supports</code>, <code>answers</code>, <code>resolves</code>, <code>constrainedBy</code>.</li>
+<li><strong>3 Luật suy luận M4 (<a href="repo:ontology/rules/m4-rules.ttl">m4-rules.ttl</a>):</strong> <code>m4.unresolved-dependency</code>, <code>m4.delivery-risk</code>, <code>m4.impact-review</code>.</li>
+</ul>
+
+<h2 id="errors">Bảng tra cứu mã lỗi phổ biến khi đọc code</h2>
+<div class="table"><table>
+<thead><tr><th>Mã lỗi / HTTP</th><th>Nơi phát sinh</th><th>Ý nghĩa nghiệp vụ</th></tr></thead>
+<tbody>
+<tr><td><code>401 / 403 PROJECT_FORBIDDEN</code></td><td><a href="repo:apps/api/src/projecta_api/context.py">context.py</a></td><td>Chưa đăng nhập OIDC hoặc không có membership trong dự án (<code>production</code>).</td></tr>
+<tr><td><code>403 CONFIGURATION_DISABLED</code></td><td><a href="repo:apps/api/src/projecta_api/configuration/errors.py#L36-L44">errors.py</a></td><td>Cố gọi <code>/v1/settings/llm</code> ở chế độ <code>production</code> (UI bị khóa sửa LLM key).</td></tr>
+<tr><td><code>409 PROJECT_SELECTION_STALE</code></td><td><a href="repo:apps/api/src/projecta_api/routes.py#L347-L375">routes.py</a></td><td>Danh mục dự án thay đổi sau khi tải; UI phải reload trước khi chọn dự án.</td></tr>
+<tr><td><code>409 NOTE_DRAFT_CONFLICT</code></td><td><a href="repo:apps/api/src/projecta_api/routes.py#L598-L628">routes.py</a></td><td>Thiếu/lệch header <code>If-Match</code> hoặc bản nháp đã được <code>Commit Note</code> rồi.</td></tr>
+<tr><td><code>409 CANDIDATE_EDIT_CONFLICT</code></td><td><a href="repo:apps/api/src/projecta_api/structured_candidate_store.py#L51-L95">structured_candidate_store.py</a></td><td>Hai tab sửa đè revision nhau khi chỉnh nhãn ứng viên ở SQLite.</td></tr>
+<tr><td><code>409 MATERIALIZATION_NOT_AUTHORIZED</code></td><td><a href="repo:apps/api/src/projecta_api/routes.py#L2114-L2189">routes.py</a></td><td>Ứng viên thuộc luồng Manual Capture nhưng cố gọi <code>/confirmations</code> lách cổng <code>RM-63</code>.</td></tr>
+<tr><td><code>422 IMPORT_PROPOSAL_UNREPRESENTABLE</code></td><td><a href="repo:apps/api/src/projecta_api/routes.py#L756-L761">routes.py</a></td><td>Assisted import trích ra <code>relations</code>/<code>links</code> mà danh sách phẳng của Note Composer không chứa được.</td></tr>
+<tr><td><code>STALE_PROJECTION / NO_EVIDENCE</code></td><td><a href="repo:apps/api/src/projecta_api/retrieval/renderer.py#L7-L30">renderer.py</a></td><td>Q&amp;A phát hiện dữ liệu suy luận đã lỗi thời, biến động giữa lúc đọc hoặc thiếu citation.</td></tr>
+<tr><td><code>EXPORT_BUSY / IMPORT_BUSY / DELETE_BUSY</code></td><td><a href="repo:apps/api/src/projecta_api/export_fence.py#L157-L166">export_fence.py</a></td><td><code>ProjectWriteFence</code> đang khóa giao dịch để Export, Import hoặc Xóa dự án đa kho.</td></tr>
+</tbody>
+</table></div>

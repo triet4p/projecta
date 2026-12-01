@@ -1,11 +1,28 @@
-<h1>Ghi lại điều dự án đã chốt</h1>
-<p>Projecta giúp BrSE, người điều phối và nhóm kỹ thuật lưu câu chữ gốc của cuộc họp, phân biệt đề xuất với nội dung đã xác nhận, và tìm lại bằng chứng khi có người hỏi: «Ai đã chốt việc này, dựa trên đoạn nào?»</p>
-<div class="start">
-<p><a href="use.html"><strong>Sử dụng Projecta</strong></a> — cài bản Windows, duyệt ghi chú đầu tiên rồi mở lại bằng chứng.</p>
-<p><a href="build.html"><strong>Phát triển Projecta</strong></a> — dựng Web với backend thật, lần theo luồng và tìm nơi sửa một tính năng.</p>
+<h1>Từ một câu ghi vội đến tri thức có bằng chứng</h1>
+<p class="lede">Tài liệu kiến trúc &amp; giải mã mã nguồn Projecta (v1.0.0) theo 2 chiều nhìn UML và 5 Chặng Use Case (<code>UC1</code>–<code>UC15</code>), bám sát từng hàm chạy thật từ WebView2 đến Fuseki, PostgreSQL, SQLite và Evidence Store.</p>
+
+<div class="story-box">
+<p><strong>Câu chuyện bắt đầu từ một buổi họp thực tế:</strong> Khách hàng nhắn nhanh cho BrSE hai câu liền nhau: <em>«Confirm address. Tax timeout.»</em> Thoạt nhìn chỉ là 26 ký tự ngắn ngủi, nhưng trong dự án phần mềm chúng mang hai số phận hoàn toàn khác: vế đầu là một <strong>Requirement</strong> cần triển khai, vế sau là một <strong>Risk</strong> cần kiểm soát. Nếu ghi vội vào hệ thống như nhau, vài tuần sau không ai trả lời nổi: <em>«Ai đã chốt yêu cầu này, vào ngày nào, dựa trên đúng câu chữ nào của khách?»</em></p>
+<p>Projecta sinh ra để giải bài toán đó theo kỷ luật bốn lớp: <strong>Nguyên văn nguồn bất biến</strong> (<code>/sources</code>) → <strong>Ứng viên đề xuất</strong> (<code>/candidates</code>) → <strong>Biên nhận quyết định kiểm toán</strong> (<code>PostgreSQL</code>) → <strong>Tri thức đã xác nhận &amp; Suy luận</strong> (<code>/asserted</code>, <code>/inferred</code>).</p>
 </div>
-<h2 id="example">Từ một cuộc họp đến quyết định có thể kiểm tra</h2>
-<p>Trong cùng một ghi chú, «xác nhận địa chỉ» là một yêu cầu còn «dịch vụ tính thuế hết thời gian chờ» là một rủi ro. Người duyệt quyết định riêng cho từng đoạn. Ở bài thử đầu tiên, kết quả là biên nhận gắn với đúng câu nguồn, không phải một dữ kiện mới tự xuất hiện trên Graph.</p>
-<p><a href="use.html#canonical-example">Làm thử với ghi chú mẫu</a> hoặc <a href="build.html#canonical-example">xem dữ liệu đi qua những đâu</a>.</p>
-<h2 id="scope">Khi nào nên dùng?</h2>
-<p>Dùng khi cần giữ lịch sử yêu cầu, câu hỏi, quyết định và rủi ro theo từng dự án. Không dùng Projecta để thay bảng sprint hoặc giao cho AI quyền xác nhận nội dung. Bản desktop hiện phát hành cho Windows x64; xem <a href="use-limits.html">hỗ trợ và điều kiện máy</a> trước khi cài lên máy công ty.</p>
+
+<div class="start">
+<p><a href="uml-overview.html"><strong>1. Bản đồ UML &amp; Tổng quan hệ thống</strong></a> — Bắt đầu từ Use Case (<code>UC1</code>–<code>UC15</code>), Component không Docker, Sequence Chặng 1 và Ranh giới Danh tính/Secret.</p>
+<p><a href="stage-1.html"><strong>2. Đi theo 5 Chặng đọc code (<code>UC1</code>–<code>UC15</code>)</strong></a> — Lần xuyên từng lát cắt: nghiệp vụ tại sao tồn tại, luồng chạy qua từng file/hàm, và các kỹ thuật đáng học hỏi.</p>
+<p><a href="reference-map.html"><strong>3. Tham chiếu nhanh (Kho dữ liệu, Port &amp; Mã lỗi)</strong></a> — Tra cứu tức thì các cổng loopback, 5 named graphs và mã lỗi khi kiểm tra mã nguồn.</p>
+</div>
+
+<h2 id="layers">5 Chặng tìm hiểu mã nguồn đầy đủ</h2>
+<div class="table"><table>
+<thead><tr><th>Chặng</th><th>Phạm vi UC</th><th>Nội dung chính</th></tr></thead>
+<tbody>
+<tr><td><a href="stage-1.html"><strong>Chặng 1</strong></a></td><td><code>UC2 → UC5 → UC8 → UC9</code></td><td>Khóa dự án bằng opaque handle, bôi đen <code>TextAnchor</code> UTF-16 → code point, SHACL validate và ngã rẽ Manual Receipt vs Confirm Requirement.</td></tr>
+<tr><td><a href="stage-2.html"><strong>Chặng 2</strong></a></td><td><code>UC6 → UC13 → UC7</code></td><td>Note Composer nháp SQLite (<code>If-Match</code>) &amp; Assisted import, bảo mật LLM API key (Fernet vs khóa <code>403</code> ở production), AI extraction <code>m3.v2</code> &amp; Ollama cục bộ.</td></tr>
+<tr><td><a href="stage-3.html"><strong>Chặng 3</strong></a></td><td><code>UC11 → UC12</code></td><td>Graph Projection che IRI, truy vết 3 named graph lấy bằng chứng, Q&amp;A theo 3 template allowlist và phát hiện <code>partial</code>/<code>stale</code> ở suy luận M4.</td></tr>
+<tr><td><a href="stage-4.html"><strong>Chặng 4</strong></a></td><td><code>UC14 → UC3 → UC4</code></td><td>Connector đồng bộ chỉ đọc, xuất/nhập gói <code>.projecta</code> dưới khóa <code>ProjectWriteFence</code> và xóa dự án đa kho với journal 8 pha.</td></tr>
+<tr><td><a href="stage-5.html"><strong>Chặng 5</strong></a></td><td><code>UC1 → UC15</code></td><td>Vỏ Desktop Tauri v2 không JS bridge, 8 bước khởi tạo thật, bảo hiểm <code>KILL_ON_JOB_CLOSE</code> và sao lưu/rollback của <code>ProjectaLocal.exe</code>.</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="why-learn">Vì sao bộ tài liệu này viết theo cấu trúc của <code>docs/learn</code>?</h2>
+<p>Thay vì chỉ tóm tắt khái niệm rời rạc ở bề mặt, toàn bộ site tài liệu mới đối chiếu trực tiếp mã nguồn thực tế của Projecta v1.0.0 — giữ lại đầy đủ câu chuyện nghiệp vụ, đường dẫn chính xác tới từng hàm ở <a href="repo:apps/web/src/shell/App.tsx">Web SPA</a>, <a href="repo:apps/api/src/projecta_api/routes.py">FastAPI</a>, <a href="repo:services/semantic-core/src/main/java/org/projecta/semanticcore/SemanticCoreApplication.java">Semantic Core</a>, <a href="repo:apps/desktop/src-tauri/src/lib.rs">Tauri Desktop</a> và các sơ đồ UML tương tác.</p>
