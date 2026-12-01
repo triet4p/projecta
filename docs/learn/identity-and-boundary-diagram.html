@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projecta — Cơ chế Danh tính Actor &amp; Ranh giới Bí mật Server/Client</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f8;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --primary: #0f766e;
+      --primary-soft: #e6f4f1;
+      --accent: #1d4ed8;
+      --rose: #be123c;
+      --amber: #b45309;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(15, 118, 110, 0.25);
+    }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    nav.top-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .nav-btn {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+    .card-head span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .svg-wrap {
+      padding: 14px;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+
+    svg {
+      width: 100%;
+      min-width: 1020px;
+      height: auto;
+      display: block;
+    }
+
+    .notes-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .note-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+    .note-box h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+    }
+    .note-box ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+    .note-box li { margin-bottom: 4px; }
+    code {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>
+        Projecta — Danh tính Actor &amp; Ranh giới Bí mật (Server vs Client)
+        <span class="badge">context.py · identity/ · routes.py</span>
+      </h1>
+      <p>So sánh chế độ experience vs production và quy tắc dữ liệu nào giữ ở server, dữ liệu nào trả về client.</p>
+    </div>
+    <nav class="top-links">
+      <a class="nav-btn" href="use-case-diagram.html">Use Case Diagram</a>
+      <a class="nav-btn" href="architecture-diagram.html">Component Diagram</a>
+      <a class="nav-btn" href="stage-1-sequence-diagram.html">Chặng 1: Sequence</a>
+      <a class="nav-btn active" href="identity-and-boundary-diagram.html">Danh tính &amp; Ranh giới</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <!-- DIAGRAM 1: EXPERIENCE VS PRODUCTION ACTOR IDENTITY -->
+    <section class="card">
+      <div class="card-head">
+        <h2>1. Luồng xác lập danh tính Actor: experience (Local) vs production (OIDC)</h2>
+        <span>Client không bao giờ được tự chọn x-projecta-actor-id hay x-projecta-project-id</span>
+      </div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1340 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ xác lập danh tính Actor experience vs production">
+          <defs>
+            <marker id="arr-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+            </marker>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+            </marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+            </marker>
+          </defs>
+
+          <!-- Left Lane: experience -->
+          <rect x="20" y="16" width="635" height="578" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+          <rect x="20" y="16" width="635" height="36" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.4"/>
+          <text x="337" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#134e4a">Chế độ A: runtime_mode = "experience" (Desktop / Local Web)</text>
+
+          <!-- Right Lane: production -->
+          <rect x="685" y="16" width="635" height="578" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+          <rect x="685" y="16" width="635" height="36" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.4"/>
+          <text x="1002" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Chế độ B: runtime_mode = "production" (OIDC + Session)</text>
+
+          <!-- ===== LEFT FLOW STEPS ===== -->
+          <rect x="70" y="74" width="535" height="62" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+          <text x="337" y="96" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Trình duyệt / WebView2 gửi HTTP Request</text>
+          <text x="337" y="118" text-anchor="middle" font-size="11.5" fill="#475569">Không cần login OIDC (vì chạy cục bộ 1 người dùng trên loopback)</text>
+
+          <line x1="337" y1="136" x2="337" y2="168" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+          <rect x="52" y="170" width="570" height="128" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+          <text x="337" y="194" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">2. LocalExperienceContextMiddleware (context.py)</text>
+          <text x="72" y="216" font-size="11.5" fill="#115e59">• Xóa sạch x-projecta-project-id nếu client cố tình gửi giả mạo</text>
+          <text x="72" y="236" font-size="11.5" fill="#115e59">• Bơm x-projecta-actor-id = settings.experience_actor_id (vd: local-operator)</text>
+          <text x="72" y="256" font-size="11.5" fill="#115e59">• Bơm x-projecta-context-secret = settings.trusted_context_secret</text>
+          <text x="72" y="276" font-size="11.5" fill="#115e59">• Tra SQLite (project_selections): nếu đã chọn → bơm project_id + revision</text>
+
+          <line x1="337" y1="298" x2="337" y2="332" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+          <rect x="52" y="334" width="570" height="118" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+          <text x="337" y="358" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">3. Dependency: trusted_actor_context() / trusted_context()</text>
+          <text x="72" y="380" font-size="11.5" fill="#115e59">• So khớp constant-time compare_digest(context_secret, expected) (sai → 401)</text>
+          <text x="72" y="400" font-size="11.5" fill="#115e59">• Nếu là route theo dự án: kiểm tra project_id ∈ visible_projects &amp; revision khớp</text>
+          <text x="72" y="420" font-size="11.5" fill="#be123c">  (lệch catalog → tự xóa selection trong SQLite &amp; trả 409 selection is stale)</text>
+          <text x="72" y="438" font-size="11" fill="#475569">• /v1/auth/session trả identity: "server-owned-experience" → UI ẩn nút Sign out</text>
+
+          <line x1="337" y1="452" x2="337" y2="486" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+          <rect x="95" y="488" width="485" height="74" rx="8" fill="#134e4a" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="337" y="516" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">4. TrustedActorContext / TrustedRequestContext</text>
+          <text x="337" y="540" text-anchor="middle" font-size="11.5" fill="#ccfbf1">Route &amp; Semantic Core chỉ nhận context sạch do Server cấp</text>
+
+          <!-- ===== RIGHT FLOW STEPS ===== -->
+          <rect x="735" y="74" width="535" height="86" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+          <text x="1002" y="96" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Đăng nhập OIDC (PKCE + JWKS RS256)</text>
+          <text x="752" y="117" font-size="11.5" fill="#475569">• /auth/login → tạo state, nonce, code_verifier → redirect OIDC Provider</text>
+          <text x="752" y="137" font-size="11.5" fill="#475569">• /auth/callback → xác thực chữ ký id_token → lấy claim "sub" làm actor_id</text>
+          <text x="752" y="153" font-size="11" fill="#1d4ed8">→ Lưu SessionRecord ở PostgreSQL + set HttpOnly session cookie &amp; CSRF cookie</text>
+
+          <line x1="1002" y1="160" x2="1002" y2="190" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+          <rect x="717" y="192" width="570" height="90" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+          <text x="1002" y="216" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">2. LocalExperienceContextMiddleware + CsrfMiddleware</text>
+          <text x="735" y="238" font-size="11.5" fill="#1e40af">• Gỡ bỏ TOÀN BỘ 5 header x-projecta-* nếu client tự ý gửi lên</text>
+          <text x="735" y="258" font-size="11.5" fill="#1e40af">• Với request ghi (POST/PUT/DELETE): đối chiếu X-CSRF-Token với session.csrf_token</text>
+
+          <line x1="1002" y1="282" x2="1002" y2="314" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+          <rect x="717" y="316" width="570" height="136" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+          <text x="1002" y="340" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">3. IdentityService.actor_context / context_for_request()</text>
+          <text x="735" y="362" font-size="11.5" fill="#1e40af">• Đọc session_cookie → kiểm tra SessionRecord còn hạn &amp; chưa bị revoke (lỗi → 401)</text>
+          <text x="735" y="382" font-size="11.5" fill="#1e40af">• Route theo dự án: đọc project_selections (SQLite) theo session.actor_id (thiếu → 409)</text>
+          <text x="735" y="402" font-size="11.5" fill="#1e40af">• Gọi principal(session_id, project_id): kiểm tra bảng membership ở PostgreSQL</text>
+          <text x="735" y="422" font-size="11.5" fill="#be123c">  (không thuộc dự án → 403 PROJECT_FORBIDDEN; thiếu capability → 403)</text>
+          <text x="735" y="440" font-size="11" fill="#475569">• /v1/auth/session trả identity: "authenticated-user" + danh sách projects/roles</text>
+
+          <line x1="1002" y1="452" x2="1002" y2="486" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+
+          <rect x="760" y="488" width="485" height="74" rx="8" fill="#1e3a8a" stroke="#1d4ed8" stroke-width="1.5"/>
+          <text x="1002" y="516" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">4. TrustedActorContext / TrustedRequestContext</text>
+          <text x="1002" y="540" text-anchor="middle" font-size="11.5" fill="#dbeafe">Xác thực người dùng thật + phân quyền theo từng dự án</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- DIAGRAM 2: SECRET VS PUBLIC BOUNDARY -->
+    <section class="card">
+      <div class="card-head">
+        <h2>2. Ranh giới thông tin: Giữ bí mật ở Server vs Được phép trả về Client</h2>
+        <span>Tách bạch dữ liệu vận hành/nội bộ khỏi opaque handle hiển thị trên UI</span>
+      </div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1340 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ phân loại thông tin giữ ở Server và trả về Client">
+          <defs>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+            </marker>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+            </marker>
+          </defs>
+
+          <!-- Box 1: Strictly Kept on Server -->
+          <rect x="20" y="20" width="465" height="476" rx="10" fill="#fff1f2" stroke="#be123c" stroke-width="2"/>
+          <rect x="20" y="20" width="465" height="38" rx="8" fill="#ffe4e6" stroke="#be123c" stroke-width="1.4"/>
+          <text x="252" y="44" text-anchor="middle" font-size="13.5" font-weight="700" fill="#881337">GIỮ BÍ MẬT Ở SERVER (Không trả ra UI)</text>
+
+          <rect x="38" y="74" width="429" height="96" rx="6" fill="#ffffff" stroke="#fda4af" stroke-width="1.3"/>
+          <text x="52" y="96" font-size="12.5" font-weight="700" fill="#881337">1. Khóa &amp; Thông tin xác thực (Secrets)</text>
+          <text x="52" y="116" font-size="11.5" fill="#475569">• trusted_context_secret, secret_store_master_key, DPAPI</text>
+          <text x="52" y="135" font-size="11.5" fill="#475569">• LLM API Key, Teams Cert/Token (UI chỉ thấy: configured: yes)</text>
+          <text x="52" y="154" font-size="11.5" fill="#475569">• OIDC code_verifier &amp; session_id (HttpOnly cookie, JS không đọc được)</text>
+
+          <rect x="38" y="186" width="429" height="136" rx="6" fill="#ffffff" stroke="#fda4af" stroke-width="1.3"/>
+          <text x="52" y="208" font-size="12.5" font-weight="700" fill="#881337">2. Định danh nội bộ &amp; RDF Storage (_id_free_payload)</text>
+          <text x="52" y="228" font-size="11.5" fill="#475569">• Bị lọc bỏ trước khi trả về UI (routes.py L3526-3535):</text>
+          <text x="64" y="248" font-size="11" font-family="Consolas, monospace" fill="#9f1239">projectId, candidateId, itemId, assertedItemId,</text>
+          <text x="64" y="266" font-size="11" font-family="Consolas, monospace" fill="#9f1239">sourceId, graphName, graphIri</text>
+          <text x="52" y="288" font-size="11.5" fill="#475569">• Mọi URL/IRI dạng "scheme://..." bị băm thành resource-h-...</text>
+          <text x="52" y="307" font-size="11.5" fill="#475569">• Lý do: tránh biến SPA thành RDF browser hoặc lộ cấu trúc kho</text>
+
+          <rect x="38" y="338" width="429" height="140" rx="6" fill="#ffffff" stroke="#fda4af" stroke-width="1.3"/>
+          <text x="52" y="360" font-size="12.5" font-weight="700" fill="#881337">3. Ngữ cảnh tin cậy &amp; Raw Error nội bộ</text>
+          <text x="52" y="380" font-size="11.5" fill="#475569">• experience_project_catalog (allowlist dự án trong server)</text>
+          <text x="52" y="399" font-size="11.5" fill="#475569">• projectId đang active (nằm trong SQLite project_selections)</text>
+          <text x="52" y="418" font-size="11.5" fill="#475569">• Stacktrace, thông báo lỗi thô từ LLM Provider / Fuseki / OS path</text>
+          <text x="52" y="437" font-size="11.5" fill="#475569">  → Đều được chuẩn hóa sang mã lỗi RFC 7807 (kèm X-Request-Id)</text>
+          <text x="52" y="456" font-size="11.5" fill="#475569">• Đường dẫn thư mục data trên máy (UI Desktop không render path)</text>
+
+          <!-- Vertical Firewall / Filter Barrier -->
+          <rect x="520" y="20" width="84" height="476" rx="8" fill="#eef2f6" stroke="#475569" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <text x="562" y="258" text-anchor="middle" font-size="13" font-weight="700" fill="#334155" transform="rotate(-90 562 258)">LỚP CHUYỂN ĐỔI &amp; LỌC TẠI FASTAPI</text>
+
+          <!-- Arrows crossing the barrier -->
+          <line x1="485" y1="150" x2="640" y2="150" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-green)"/>
+          <text x="562" y="138" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">băm / ẩn</text>
+
+          <line x1="485" y1="395" x2="640" y2="395" stroke="#b45309" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-amber)"/>
+          <text x="562" y="383" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">ngoại lệ</text>
+
+          <!-- Box 2: Allowed to Client (Normal Workspace) -->
+          <rect x="642" y="20" width="678" height="256" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+          <rect x="642" y="20" width="678" height="36" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.4"/>
+          <text x="981" y="43" text-anchor="middle" font-size="13.5" font-weight="700" fill="#134e4a">ĐƯỢC PHÉP TRẢ VỀ CLIENT — Luồng làm việc thường ngày</text>
+
+          <rect x="660" y="72" width="310" height="186" rx="6" fill="#ffffff" stroke="#5eead4" stroke-width="1.3"/>
+          <text x="674" y="95" font-size="12.5" font-weight="700" fill="#134e4a">Opaque Handles &amp; Revisions</text>
+          <text x="674" y="117" font-size="11.5" fill="#115e59">• project-h-&lt;sha256&gt; (thay projectId)</text>
+          <text x="674" y="136" font-size="11.5" fill="#115e59">• candidate-h-..., node-h-..., note-h-...</text>
+          <text x="674" y="155" font-size="11.5" fill="#115e59">• resource-h-... (thay URI có "://")</text>
+          <text x="674" y="174" font-size="11.5" fill="#115e59">• catalogRevision, selectionRevision</text>
+          <text x="674" y="193" font-size="11.5" fill="#115e59">• requestId, operationId (truy vết lỗi)</text>
+          <text x="674" y="216" font-size="11" fill="#475569">→ Client dùng handle để điều hướng &amp; gọi</text>
+          <text x="674" y="232" font-size="11" fill="#475569">   API, nhưng không suy ngược được ID gốc.</text>
+
+          <rect x="988" y="72" width="314" height="186" rx="6" fill="#ffffff" stroke="#5eead4" stroke-width="1.3"/>
+          <text x="1002" y="95" font-size="12.5" font-weight="700" fill="#134e4a">Dữ liệu hiển thị an toàn (Display-safe)</text>
+          <text x="1002" y="117" font-size="11.5" fill="#115e59">• Tên dự án, summary, status, counts, health</text>
+          <text x="1002" y="136" font-size="11.5" fill="#115e59">• Văn bản nguồn (rawText) + tọa độ TextAnchor</text>
+          <text x="1002" y="155" font-size="11.5" fill="#115e59">• Nhãn, loại ứng viên, trạng thái validation</text>
+          <text x="1002" y="174" font-size="11.5" fill="#115e59">• Biên nhận duyệt (receipt, quoteDigest)</text>
+          <text x="1002" y="193" font-size="11.5" fill="#115e59">• Kết quả Q&amp;A (Facts, Citations, stale flag)</text>
+          <text x="1002" y="216" font-size="11.5" fill="#115e59">• Metadata LLM (baseUrl, model, configured: yes)</text>
+
+          <!-- Box 3: Controlled Exceptions -->
+          <rect x="642" y="294" width="678" height="202" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+          <rect x="642" y="294" width="678" height="36" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/>
+          <text x="981" y="317" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350f">NGOẠI LỆ CÓ KIỂM SOÁT — Khi nào projectId thật ra Client?</text>
+
+          <rect x="660" y="346" width="204" height="134" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3"/>
+          <text x="672" y="368" font-size="12" font-weight="700" fill="#78350f">A. /v1/auth/session (Prod)</text>
+          <text x="672" y="390" font-size="11" fill="#475569">Khi đã login OIDC hợp lệ,</text>
+          <text x="672" y="407" font-size="11" fill="#475569">server trả danh sách quyền:</text>
+          <text x="672" y="427" font-size="10.5" font-family="Consolas, monospace" fill="#92400e">projects: [{projectId,</text>
+          <text x="672" y="443" font-size="10.5" font-family="Consolas, monospace" fill="#92400e">roles, revision}]</text>
+          <text x="672" y="464" font-size="10.5" fill="#64748b">(ở experience trả projects: [])</text>
+
+          <rect x="878" y="346" width="208" height="134" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3"/>
+          <text x="890" y="368" font-size="12" font-weight="700" fill="#78350f">B. Xóa dự án (Deletion)</text>
+          <text x="890" y="390" font-size="11" fill="#475569">Tại /projects/deletion/preview,</text>
+          <text x="890" y="407" font-size="11" fill="#475569">trả projectId &amp; projectName</text>
+          <text x="890" y="424" font-size="11" fill="#475569">để người dùng gõ lại đúng</text>
+          <text x="890" y="441" font-size="11" fill="#475569">tên/ID xác nhận trước khi</text>
+          <text x="890" y="458" font-size="11" fill="#475569">xóa vĩnh viễn.</text>
+
+          <rect x="1100" y="346" width="202" height="134" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3"/>
+          <text x="1112" y="368" font-size="12" font-weight="700" fill="#78350f">C. Xuất gói .projecta</text>
+          <text x="1112" y="390" font-size="11" fill="#475569">Khi Export (đã xác nhận),</text>
+          <text x="1112" y="407" font-size="11" fill="#475569">gói tải về chứa dữ liệu</text>
+          <text x="1112" y="424" font-size="11" fill="#475569">dự án (không mã hóa) để</text>
+          <text x="1112" y="441" font-size="11" fill="#475569">chuyển sang máy khác.</text>
+          <text x="1112" y="458" font-size="10.5" fill="#be123c">Không kèm DPAPI / secrets.</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="notes-row">
+      <div class="note-box">
+        <h3>Còn chế độ thứ 3: <code>headless</code></h3>
+        <ul>
+          <li>Trong <code>config.py</code> có <code>runtime_mode: "headless" | "experience" | "production"</code> (mặc định là <code>headless</code> nếu không cấu hình).</li>
+          <li>Ở <code>headless</code> (thường dùng cho test tự động / API nội bộ), caller tin cậy phải truyền đủ <code>X-Projecta-Project-Id</code>, <code>X-Projecta-Actor-Id</code>, <code>X-Request-Id</code> và <code>X-Projecta-Context-Secret</code> khớp với server; nếu thiếu secret, mọi request đều bị từ chối fail-closed (<code>401</code>).</li>
+        </ul>
+      </div>
+      <div class="note-box">
+        <h3>Điểm cốt lõi của thiết kế Opaque Handle</h3>
+        <ul>
+          <li>Handle không phải là mã hóa ngẫu nhiên khó hiểu, mà là <strong>hash một chiều</strong> (<code>project-h-</code> + 40 ký tự hex SHA-256 của <code>project_id</code>).</li>
+          <li>Lợi ích kép: vừa ổn định giữa các lần gọi để UI làm key/navigation, vừa chặn triệt để việc client đoán hoặc ghép chuỗi IRI nội bộ (như <code>https://w3id.org/projecta/...</code>).</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

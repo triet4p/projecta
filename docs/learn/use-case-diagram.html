@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projecta — UML Use Case Diagram</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f8;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --primary: #0f766e;
+      --primary-soft: #e6f4f1;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(15, 118, 110, 0.25);
+    }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    nav.top-links {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .nav-btn {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1180px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .diagram-toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .svg-wrap {
+      padding: 12px;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+
+    svg {
+      width: 100%;
+      min-width: 980px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    /* Interactive UML styling */
+    .uc-node { cursor: pointer; transition: filter 0.15s ease; }
+    .uc-node:hover ellipse, .uc-node:hover rect.actor-box { filter: drop-shadow(0 3px 8px rgba(15, 118, 110, 0.22)); }
+    .uc-node.selected ellipse {
+      stroke-width: 2.6px !important;
+      filter: drop-shadow(0 0 0 3px rgba(15, 118, 110, 0.2));
+    }
+    .uc-node.selected rect.actor-box {
+      stroke-width: 2.6px !important;
+      filter: drop-shadow(0 0 0 3px rgba(29, 78, 216, 0.18));
+    }
+
+    .inspector {
+      position: sticky;
+      top: 86px;
+      padding: 18px;
+    }
+    .inspector h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .inspector .sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+    .inspector p {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: #334155;
+    }
+    .meta-block {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    .meta-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 5px;
+    }
+    .meta-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .meta-list li { margin-bottom: 4px; }
+    code.path {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+      word-break: break-all;
+    }
+
+    .summary-grid {
+      max-width: 1560px;
+      margin: 0 auto 32px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+    .note-card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .note-card p { margin: 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>
+        Projecta v1.0.0 — UML Use Case Diagram
+        <span class="badge">Desktop (Tauri) + Web UI · Non-Docker</span>
+      </h1>
+      <p>Toàn bộ các ca sử dụng thực tế dựa trên mã nguồn hiện hành (apps/web, apps/api, apps/desktop, services/semantic-core).</p>
+    </div>
+    <nav class="top-links">
+      <a class="nav-btn active" href="use-case-diagram.html">1. Use Case Diagram (UML)</a>
+      <a class="nav-btn" href="architecture-diagram.html">2. Architecture / Component Diagram (UML)</a>
+      <a class="nav-btn" href="stage-1-sequence-diagram.html">3. Chặng 1: Sequence Diagram (UML)</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="diagram-toolbar">
+        <div class="legend-inline">
+          <span class="legend-item">
+            <svg width="26" height="12" style="min-width:26px"><line x1="2" y1="6" x2="24" y2="6" stroke="#334155" stroke-width="1.6"/></svg>
+            Association (Tương tác)
+          </span>
+          <span class="legend-item">
+            <svg width="34" height="12" style="min-width:34px"><line x1="2" y1="6" x2="28" y2="6" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4 3"/><polyline points="23,2 30,6 23,10" fill="none" stroke="#0f766e" stroke-width="1.5"/></svg>
+            &lt;&lt;include&gt;&gt; (Bắt buộc kèm theo)
+          </span>
+          <span class="legend-item">
+            <svg width="34" height="12" style="min-width:34px"><line x1="2" y1="6" x2="28" y2="6" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4 3"/><polyline points="23,2 30,6 23,10" fill="none" stroke="#b45309" stroke-width="1.5"/></svg>
+            &lt;&lt;extend&gt;&gt; (Tùy chọn / mở rộng)
+          </span>
+          <span class="legend-item">
+            <svg width="26" height="14" style="min-width:26px"><line x1="2" y1="7" x2="17" y2="7" stroke="#475569" stroke-width="1.5"/><polygon points="17,2 25,7 17,12" fill="#fff" stroke="#475569" stroke-width="1.5"/></svg>
+            Generalization (Kế thừa Actor)
+          </span>
+        </div>
+        <span>💡 Bấm vào từng Use Case hoặc Actor để xem chi tiết nguồn code</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="uml-use-case" viewBox="0 0 1340 930" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UML Use Case Diagram của hệ thống Projecta">
+          <defs>
+            <marker id="arrow-include" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0f766e" stroke-width="1.6"/>
+            </marker>
+            <marker id="arrow-extend" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b45309" stroke-width="1.6"/>
+            </marker>
+            <marker id="arrow-gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+              <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+            </marker>
+          </defs>
+
+          <!-- System Boundary -->
+          <rect x="235" y="24" width="820" height="882" rx="10" fill="#fcfcfd" stroke="#334155" stroke-width="2"/>
+          <rect x="235" y="24" width="320" height="30" rx="4" fill="#eef2f6" stroke="#334155" stroke-width="1.5"/>
+          <text x="395" y="44" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">&lt;&lt;system&gt;&gt; Projecta (Desktop &amp; Web)</text>
+
+          <!-- Subsystem Package Regions inside System Boundary -->
+          <!-- Pkg 1: Workspace & Project Lifecycle -->
+          <rect x="255" y="72" width="380" height="232" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5 4" stroke-width="1.2"/>
+          <text x="270" y="92" font-size="12" font-weight="700" fill="#334155">1. Quản lý Workspace &amp; Dự án</text>
+
+          <!-- Pkg 4: Knowledge Lookup & Q&A -->
+          <rect x="655" y="72" width="380" height="232" rx="8" fill="#f5f3ff" stroke="#a78bfa" stroke-dasharray="5 4" stroke-width="1.2"/>
+          <text x="670" y="92" font-size="12" font-weight="700" fill="#5b21b6">4. Tra cứu Graph &amp; Hỏi đáp có trích dẫn</text>
+
+          <!-- Pkg 2: Capture & Authoring -->
+          <rect x="255" y="330" width="380" height="252" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-dasharray="5 4" stroke-width="1.2"/>
+          <text x="270" y="350" font-size="12" font-weight="700" fill="#0f766e">2. Ghi nhận nguồn &amp; Soạn thảo</text>
+
+          <!-- Pkg 3: Human Review Gate -->
+          <rect x="655" y="330" width="380" height="252" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-dasharray="5 4" stroke-width="1.2"/>
+          <text x="670" y="350" font-size="12" font-weight="700" fill="#92400e">3. Hàng đợi duyệt &amp; Quan hệ (Human Gate)</text>
+
+          <!-- Pkg 5: Connectors, Settings & Operations -->
+          <rect x="255" y="606" width="780" height="282" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-dasharray="5 4" stroke-width="1.2"/>
+          <text x="270" y="626" font-size="12" font-weight="700" fill="#1e40af">5. Kết nối nguồn ngoài, Cấu hình &amp; Vận hành cục bộ</text>
+
+          <!-- ==================== ASSOCIATIONS (DRAWN UNDER NODES) ==================== -->
+          <g stroke="#475569" stroke-width="1.45" fill="none">
+            <!-- Generalization: Admin/Operator inherits from Primary User -->
+            <path d="M 105 568 L 105 342" marker-end="url(#arrow-gen)"/>
+
+            <!-- Primary User -> Package 1 -->
+            <path d="M 142 238 L 210 238 L 210 132 L 315 132"/>
+            <path d="M 210 198 L 315 198"/>
+            <path d="M 210 264 L 275 264"/>
+
+            <!-- Primary User -> Package 2 -->
+            <path d="M 142 260 L 195 260 L 195 392 L 315 392"/>
+            <path d="M 195 462 L 315 462"/>
+
+            <!-- Primary User -> Package 3 (via clean horizontal corridor y=316) -->
+            <path d="M 142 250 L 203 250 L 203 316 L 645 316 L 645 394 L 710 394"/>
+            <path d="M 645 394 L 645 478 L 710 478"/>
+            <path d="M 645 478 L 645 548 L 710 548"/>
+
+            <!-- Primary User -> Package 4 (via corridor y=58) -->
+            <path d="M 130 208 L 130 58 L 645 58 L 645 148 L 710 148"/>
+            <path d="M 645 148 L 645 234 L 710 234"/>
+
+            <!-- Admin/Operator -> Admin-specific UCs -->
+            <path d="M 142 630 L 178 630 L 178 292 L 455 292 L 455 270"/>
+            <path d="M 142 660 L 212 660 L 212 690 L 300 690"/>
+            <path d="M 212 690 L 212 770 L 660 770 L 660 704 L 690 704"/>
+            <path d="M 212 770 L 212 835 L 365 835"/>
+
+            <!-- External System: LLM Provider -> UC7 & UC13 -->
+            <path d="M 1082 528 L 1042 528 L 1042 595 L 575 595 L 575 538 L 560 538"/>
+            <path d="M 1042 595 L 1042 652 L 580 652 L 580 690 L 565 690"/>
+
+            <!-- External System: GitHub Public Issues -> UC14 -->
+            <path d="M 1082 678 L 1005 678 L 1005 696 L 975 696"/>
+
+            <!-- External System: MS Teams -> UC14 -->
+            <path d="M 1082 770 L 1005 770 L 1005 712 L 975 712"/>
+          </g>
+
+          <!-- Generalization label -->
+          <text x="114" y="458" font-size="11" fill="#475569" font-style="italic">kế thừa vai trò</text>
+
+          <!-- UML <<include>> and <<extend>> relationships -->
+          <!-- UC7 <<extend>> UC6 -->
+          <path d="M 445 512 L 445 488" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-extend)"/>
+          <text x="453" y="505" font-size="11" font-weight="600" fill="#b45309">&lt;&lt;extend&gt;&gt;</text>
+
+          <!-- UC9 <<include>> UC8 -->
+          <path d="M 845 452 L 845 424" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-include)"/>
+          <text x="853" y="443" font-size="11" font-weight="600" fill="#0f766e">&lt;&lt;include&gt;&gt;</text>
+
+          <!-- UC10 <<include>> UC9 (requires confirmed entities) -->
+          <path d="M 845 524 L 845 504" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-include)"/>
+          <text x="853" y="519" font-size="11" font-weight="600" fill="#0f766e">&lt;&lt;include&gt;&gt;</text>
+
+          <!-- UC5 & UC6 <<include>> UC8? Actually capture feeds Review Queue; show UC14 feeds Review Queue via <<extend>> or clean note -->
+          <path d="M 845 672 L 845 592 L 975 592 L 975 478 L 966 478" fill="none" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-include)"/>
+          <text x="908" y="618" font-size="11" font-weight="600" fill="#0f766e">đưa ứng viên vào hàng đợi</text>
+
+          <!-- ==================== ACTORS (LEFT & RIGHT) ==================== -->
+          <!-- Actor 1: Primary User -->
+          <g class="uc-node" data-id="actor-user" transform="translate(105, 225)">
+            <circle cx="0" cy="0" r="14" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+            <line x1="0" y1="14" x2="0" y2="50" stroke="#1e293b" stroke-width="2"/>
+            <line x1="-20" y1="28" x2="20" y2="28" stroke="#1e293b" stroke-width="2"/>
+            <line x1="0" y1="50" x2="-15" y2="74" stroke="#1e293b" stroke-width="2"/>
+            <line x1="0" y1="50" x2="15" y2="74" stroke="#1e293b" stroke-width="2"/>
+            <text x="0" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Người dùng chính</text>
+            <text x="0" y="108" text-anchor="middle" font-size="11" fill="#475569">BrSE / Coordinator / BA</text>
+          </g>
+
+          <!-- Actor 2: Admin / Operator -->
+          <g class="uc-node" data-id="actor-admin" transform="translate(105, 600)">
+            <circle cx="0" cy="0" r="14" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+            <line x1="0" y1="14" x2="0" y2="50" stroke="#1e293b" stroke-width="2"/>
+            <line x1="-20" y1="28" x2="20" y2="28" stroke="#1e293b" stroke-width="2"/>
+            <line x1="0" y1="50" x2="-15" y2="74" stroke="#1e293b" stroke-width="2"/>
+            <line x1="0" y1="50" x2="15" y2="74" stroke="#1e293b" stroke-width="2"/>
+            <text x="0" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Quản trị / Vận hành</text>
+            <text x="0" y="108" text-anchor="middle" font-size="11" fill="#475569">Admin / Operator</text>
+          </g>
+
+          <!-- Secondary Actor 1: LLM Provider -->
+          <g class="uc-node" data-id="actor-llm" transform="translate(1082, 492)">
+            <rect class="actor-box" x="0" y="0" width="232" height="72" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <text x="116" y="21" text-anchor="middle" font-size="11" font-weight="600" fill="#1d4ed8">&lt;&lt;external actor&gt;&gt;</text>
+            <text x="116" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">LLM Provider</text>
+            <text x="116" y="57" text-anchor="middle" font-size="11" fill="#475569">OpenAI-compatible / Ollama</text>
+          </g>
+
+          <!-- Secondary Actor 2: GitHub Public Issues -->
+          <g class="uc-node" data-id="actor-github" transform="translate(1082, 642)">
+            <rect class="actor-box" x="0" y="0" width="232" height="72" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <text x="116" y="21" text-anchor="middle" font-size="11" font-weight="600" fill="#1d4ed8">&lt;&lt;external actor&gt;&gt;</text>
+            <text x="116" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">GitHub Public Issues API</text>
+            <text x="116" y="57" text-anchor="middle" font-size="11" fill="#475569">Read-only source pull</text>
+          </g>
+
+          <!-- Secondary Actor 3: Microsoft Teams -->
+          <g class="uc-node" data-id="actor-teams" transform="translate(1082, 734)">
+            <rect class="actor-box" x="0" y="0" width="232" height="72" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 3"/>
+            <text x="116" y="21" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">&lt;&lt;external actor&gt;&gt;</text>
+            <text x="116" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Microsoft Teams / Graph</text>
+            <text x="116" y="57" text-anchor="middle" font-size="11" fill="#64748b">Thử nghiệm (cert + token)</text>
+          </g>
+
+          <!-- ==================== USE CASE OVALS ==================== -->
+          <!-- Package 1 -->
+          <g class="uc-node" data-id="uc1">
+            <ellipse cx="445" cy="132" rx="135" ry="25" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+            <text x="445" y="130" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">UC1: Khởi tạo &amp; Mở Workspace</text>
+            <text x="445" y="145" text-anchor="middle" font-size="10.5" fill="#475569">Desktop auto-start · 8 bước</text>
+          </g>
+
+          <g class="uc-node" data-id="uc2">
+            <ellipse cx="445" cy="198" rx="135" ry="25" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+            <text x="445" y="196" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">UC2: Chọn &amp; Xem Tổng quan Dự án</text>
+            <text x="445" y="211" text-anchor="middle" font-size="10.5" fill="#475569">Projects · Project Overview</text>
+          </g>
+
+          <g class="uc-node" data-id="uc3">
+            <ellipse cx="352" cy="264" rx="85" ry="25" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+            <text x="352" y="262" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">UC3: Xuất / Nhập</text>
+            <text x="352" y="276" text-anchor="middle" font-size="10.5" fill="#475569">gói .projecta</text>
+          </g>
+
+          <g class="uc-node" data-id="uc4">
+            <ellipse cx="536" cy="264" rx="84" ry="25" fill="#fff1f2" stroke="#be123c" stroke-width="1.8"/>
+            <text x="536" y="262" text-anchor="middle" font-size="12" font-weight="700" fill="#881337">UC4: Xóa Dự án</text>
+            <text x="536" y="276" text-anchor="middle" font-size="10.5" fill="#9f1239">Xóa sạch vĩnh viễn</text>
+          </g>
+
+          <!-- Package 4 -->
+          <g class="uc-node" data-id="uc11">
+            <ellipse cx="845" cy="150" rx="145" ry="27" fill="#ffffff" stroke="#6d28d9" stroke-width="1.8"/>
+            <text x="845" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">UC11: Duyệt Graph &amp; Đối chiếu nguồn</text>
+            <text x="845" y="163" text-anchor="middle" font-size="10.5" fill="#5b21b6">Graph · Knowledge · Bằng chứng</text>
+          </g>
+
+          <g class="uc-node" data-id="uc12">
+            <ellipse cx="845" cy="236" rx="145" ry="27" fill="#ffffff" stroke="#6d28d9" stroke-width="1.8"/>
+            <text x="845" y="234" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">UC12: Hỏi đáp theo ngữ cảnh (Q&amp;A)</text>
+            <text x="845" y="249" text-anchor="middle" font-size="10.5" fill="#5b21b6">Facts · Citations · Cảnh báo stale</text>
+          </g>
+
+          <!-- Package 2 -->
+          <g class="uc-node" data-id="uc5">
+            <ellipse cx="445" cy="392" rx="142" ry="25" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+            <text x="445" y="390" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">UC5: Trích nguyên văn (Capture)</text>
+            <text x="445" y="405" text-anchor="middle" font-size="10.5" fill="#0f766e">Tọa độ TextAnchor · gắn loại</text>
+          </g>
+
+          <g class="uc-node" data-id="uc6">
+            <ellipse cx="445" cy="462" rx="142" ry="25" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+            <text x="445" y="460" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">UC6: Soạn biên bản (Composer)</text>
+            <text x="445" y="475" text-anchor="middle" font-size="10.5" fill="#0f766e">Save draft (If-Match) · Commit Note</text>
+          </g>
+
+          <g class="uc-node" data-id="uc7">
+            <ellipse cx="445" cy="538" rx="142" ry="25" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+            <text x="445" y="536" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">UC7: Đề xuất đầu mục bằng AI</text>
+            <text x="445" y="551" text-anchor="middle" font-size="10.5" fill="#92400e">Assisted import · Local suggestions</text>
+          </g>
+
+          <!-- Package 3 -->
+          <g class="uc-node" data-id="uc8">
+            <ellipse cx="845" cy="396" rx="142" ry="25" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+            <text x="845" y="394" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">UC8: Kiểm tra &amp; Sửa ứng viên</text>
+            <text x="845" y="409" text-anchor="middle" font-size="10.5" fill="#92400e">Validate · Structured correction</text>
+          </g>
+
+          <g class="uc-node" data-id="uc9">
+            <ellipse cx="845" cy="478" rx="142" ry="25" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+            <text x="845" y="476" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">UC9: Ghi quyết định duyệt</text>
+            <text x="845" y="491" text-anchor="middle" font-size="10.5" fill="#92400e">Receipt / Confirm / Reject / Abstain</text>
+          </g>
+
+          <g class="uc-node" data-id="uc10">
+            <ellipse cx="845" cy="550" rx="142" ry="24" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+            <text x="845" y="548" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">UC10: Nối quan hệ có kiểm soát</text>
+            <text x="845" y="563" text-anchor="middle" font-size="10.5" fill="#92400e">Controlled Relations (blocks, ...)</text>
+          </g>
+
+          <!-- Package 5 -->
+          <g class="uc-node" data-id="uc13">
+            <ellipse cx="430" cy="690" rx="135" ry="27" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <text x="430" y="688" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">UC13: Cấu hình &amp; Test LLM</text>
+            <text x="430" y="703" text-anchor="middle" font-size="10.5" fill="#1d4ed8">Profile · Credential DPAPI · Rotate</text>
+          </g>
+
+          <g class="uc-node" data-id="uc14">
+            <ellipse cx="835" cy="704" rx="145" ry="27" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+            <text x="835" y="702" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">UC14: Cài &amp; Đồng bộ Connector</text>
+            <text x="835" y="717" text-anchor="middle" font-size="10.5" fill="#1d4ed8">Setup handle · Enable · Run sync (Read-only)</text>
+          </g>
+
+          <g class="uc-node" data-id="uc15">
+            <ellipse cx="515" cy="835" rx="152" ry="27" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+            <text x="515" y="833" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">UC15: Sao lưu, Phục hồi &amp; Chẩn đoán</text>
+            <text x="515" y="848" text-anchor="middle" font-size="10.5" fill="#475569">ProjectaLocal backup · status · Diagnostics</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <aside class="card inspector" id="inspector">
+      <div class="sub" id="ins-category">Hướng dẫn đọc nhanh</div>
+      <h2 id="ins-title">Chọn một Use Case hoặc Actor</h2>
+      <p id="ins-desc">
+        Bấm trực tiếp vào bất kỳ hình oval (Use Case) hoặc hình người/khối ngoài (Actor) trên biểu đồ UML để xem mô tả nghiệp vụ, ranh giới dữ liệu và file mã nguồn tương ứng.
+      </p>
+      <div class="meta-block">
+        <div class="meta-label">Nguyên tắc cốt lõi của Projecta</div>
+        <ul class="meta-list" id="ins-points">
+          <li><strong>Ghi nguồn ≠ Sự thật:</strong> Capture và Note Composer tạo nguồn nguyên văn + ứng viên chờ duyệt, không tự đưa vào đồ thị <code>/asserted</code>.</li>
+          <li><strong>Con người là cổng duyệt:</strong> Chỉ quyết định xác nhận có bằng chứng mới tạo tri thức chính thức (UI 1.0.0 với manual capture ghi biên nhận <code>materializationState: blocked</code>).</li>
+          <li><strong>Chạy cục bộ không Docker:</strong> Cài trên Windows qua <code>Projecta.exe</code> (Tauri) + Web SPA trên cổng <code>127.0.0.1:18732</code>.</li>
+        </ul>
+      </div>
+      <div class="meta-block">
+        <div class="meta-label">Mã nguồn &amp; Tài liệu tham chiếu</div>
+        <ul class="meta-list" id="ins-files">
+          <li><code class="path">apps/web/src/shell/navigation.ts</code></li>
+          <li><code class="path">apps/api/src/projecta_api/routes.py</code></li>
+          <li><code class="path">docs/site/articles/use-workflows.html</code></li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <section class="summary-grid">
+    <div class="note-card">
+      <h3>Hai nhánh quyết định duyệt trong UC9</h3>
+      <p><strong>1) Manual Capture (UI 1.0.0):</strong> Ghi biên nhận bất biến (<code>Review Decision Receipt</code>) vào PostgreSQL kèm bản đồ đoạn văn bản; không tự tạo Requirement trên Graph.<br/><strong>2) Confirmation API (M2 / nhánh xác nhận):</strong> Gọi Semantic Core xác thực SHACL và materialize thực thể vào named graph <code>/asserted</code>.</p>
+    </div>
+    <div class="note-card">
+      <h3>Ranh giới AI (UC7 &amp; UC13)</h3>
+      <p>Luồng ghi và duyệt thủ công hoạt động 100% không cần AI. Nếu cấu hình OpenAI-compatible hoặc Ollama cục bộ, AI chỉ đề xuất ứng viên/liên kết (có thể trả <code>abstained</code>), con người vẫn phải đọc nguồn và quyết định.</p>
+    </div>
+    <div class="note-card">
+      <h3>Connector chỉ đọc (UC14)</h3>
+      <p>GitHub Public Issues (live) và Teams (thử nghiệm) kéo dữ liệu một chiều vào Evidence Store + hàng đợi ứng viên. Connector không bao giờ comment, sửa issue hoặc tự biến issue thành Requirement.</p>
+    </div>
+  </section>
+
+  <script>
+    const DETAILS = {
+      "actor-user": {
+        category: "Primary Actor",
+        title: "Người dùng chính (BrSE / Coordinator / BA)",
+        desc: "Người sử dụng Projecta hằng ngày qua cửa sổ Desktop (Projecta.exe) hoặc Web UI (SPA) để ghi chú từ cuộc họp, đối chiếu ứng viên trong hàng đợi duyệt, tra cứu đồ thị tri thức và hỏi đáp theo bằng chứng.",
+        points: [
+          "Tạo/chọn dự án, ghi nhận nguyên văn hoặc soạn biên bản có cấu trúc.",
+          "Thẩm định ứng viên, chỉnh nhãn nếu cần và ghi quyết định duyệt/từ chối/hoãn.",
+          "Tra cứu Graph, kiểm tra tọa độ nguồn gốc và đặt câu hỏi Q&A."
+        ],
+        files: ["apps/web/src/shell/App.tsx", "docs/site/articles/use-workflows.html"]
+      },
+      "actor-admin": {
+        category: "Primary Actor (Mở rộng)",
+        title: "Quản trị viên / Kỹ sư vận hành",
+        desc: "Kế thừa các quyền sử dụng thông thường và đảm nhận cấu hình hệ thống, cấp setup handle cho connector, quản lý khóa/profile LLM, xóa dự án, sao lưu/phục hồi toàn bộ dữ liệu local.",
+        points: [
+          "Cấu hình kết nối LLM, xoay vòng hoặc gỡ credential.",
+          "Cài đặt, bật/tắt connector và xử lý lỗi sync/retry.",
+          "Chạy ProjectaLocal.exe backup/status hoặc xử lý xóa/recovery đa kho."
+        ],
+        files: ["scripts/projecta_local.py", "docs/site/articles/operations.html"]
+      },
+      "actor-llm": {
+        category: "Secondary External Actor",
+        title: "LLM Provider (OpenAI-compatible / Ollama)",
+        desc: "Dịch vụ model bên ngoài hoặc model chạy cục bộ (Ollama). Chỉ được gọi khi có profile hợp lệ (Assisted import) hoặc local_suggestion_model (Local suggestions).",
+        points: [
+          "Đi qua ResilientGateway với timeout và kiểm tra hợp đồng đầu ra.",
+          "Mọi kết quả đều qua validation bằng chứng; không bao giờ tự ghi vào /asserted."
+        ],
+        files: [
+          "apps/api/src/projecta_api/llm/openai_responses.py",
+          "apps/api/src/projecta_api/extraction/local_suggestions.py"
+        ]
+      },
+      "actor-github": {
+        category: "Secondary External Actor",
+        title: "GitHub Public Issues API",
+        desc: "Nguồn dữ liệu bên ngoài để đồng bộ issue công khai theo cơ chế chỉ đọc (pull-only), giới hạn lookback lần đầu và có cursor/retry rõ ràng.",
+        points: [
+          "Cài đặt qua short-lived setup handle do quản trị viên cấp.",
+          "Kéo issue về Evidence Store và tạo ứng viên chờ duyệt, không ghi ngược lên GitHub."
+        ],
+        files: [
+          "apps/api/src/projecta_api/connectors/github_public_issues.py",
+          "docs/site/articles/connections.html"
+        ]
+      },
+      "actor-teams": {
+        category: "Secondary External Actor (Thử nghiệm)",
+        title: "Microsoft Teams / Graph API",
+        desc: "Adapter thử nghiệm kết nối Microsoft Graph để lấy tin nhắn kênh Teams thông qua xác thực chứng chỉ/token.",
+        points: [
+          "Yêu cầu credential trong Secret Store (DPAPI ở local hoặc OpenBao ở production).",
+          "Cùng tuân thủ mô hình pull-only vào hàng đợi duyệt."
+        ],
+        files: [
+          "apps/api/src/projecta_api/connectors/teams.py",
+          "apps/api/src/projecta_api/connectors/teams_auth.py"
+        ]
+      },
+      "uc1": {
+        category: "Use Case · Workspace Lifecycle",
+        title: "UC1: Khởi tạo & Mở Workspace",
+        desc: "Khi mở Projecta.exe trên Windows, cửa sổ Tauri kiểm tra dữ liệu local: nếu chưa có workspace sẽ hiện form tạo workspace (gọi ProjectaLocal.exe provision); nếu đã có sẽ tự động khởi động 4 dịch vụ local qua 8 bước quan sát thực tế rồi chuyển sang Web SPA.",
+        points: [
+          "Không cần start screen hay bấm Start thủ công khi đã có workspace.",
+          "Đóng cửa sổ sẽ dừng sạch toàn bộ cây tiến trình qua stop.json và Windows Job Object."
+        ],
+        files: ["apps/desktop/README.md", "apps/desktop/src-tauri/src/lifecycle.rs", "scripts/projecta_local.py"]
+      },
+      "uc2": {
+        category: "Use Case · Project Workspace",
+        title: "UC2: Chọn & Xem Tổng quan Dự án",
+        desc: "Màn hình Projects liệt kê danh mục dự án (định danh bằng opaque handle thay vì IRI nội bộ). Sau khi chọn dự án, Project Overview tóm tắt số lượng nguồn, hàng đợi duyệt và trạng thái tri thức của riêng dự án đó.",
+        points: [
+          "Cô lập dữ liệu hoàn toàn theo project scope.",
+          "Khi import hoặc xóa dự án, UI làm mới selection thay vì đoán."
+        ],
+        files: ["apps/web/src/screens/ProjectsScreen.tsx", "apps/web/src/screens/ProjectOverviewScreen.tsx"]
+      },
+      "uc3": {
+        category: "Use Case · Portability",
+        title: "UC3: Xuất / Nhập gói .projecta",
+        desc: "Đóng gói toàn bộ dữ liệu một dự án (RDF graphs, receipts, drafts, evidence) thành file .projecta để chuyển sang máy khác, hoặc xem trước & import vào máy đích với write fence chống ghi đè đồng thời.",
+        points: [
+          "Không xuất kèm mật khẩu, khóa DPAPI hay phiên đăng nhập.",
+          "Import có bước Review package (phát hiện xung đột/đã nhập) trước khi Apply."
+        ],
+        files: [
+          "apps/api/src/projecta_api/portable_export.py",
+          "apps/api/src/projecta_api/portable_import.py",
+          "docs/site/articles/transfer.html"
+        ]
+      },
+      "uc4": {
+        category: "Use Case · Project Deletion",
+        title: "UC4: Xóa vĩnh viễn Dự án",
+        desc: "Thực thi hợp đồng projecta-deletion.v1: sau khi người dùng xác nhận rõ tên/ID, hệ thống xóa toàn bộ dữ liệu dự án trên cả 4 kho (Fuseki 5 graphs, PostgreSQL, SQLite, Evidence) và cho phép re-import lại cùng ID như mới.",
+        points: [
+          "Hỗ trợ recovery journal nếu gián đoạn giữa các kho.",
+          "Không ảnh hưởng tới các dự án khác hoặc file export/backup bên ngoài."
+        ],
+        files: [
+          "apps/api/src/projecta_api/project_deletion.py",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/ProjectDataDeleteService.java"
+        ]
+      },
+      "uc5": {
+        category: "Use Case · Capture",
+        title: "UC5: Trích nguyên văn (Capture exact spans)",
+        desc: "Người dùng dán văn bản gốc và bôi đen chính xác từng đoạn (ví dụ câu yêu cầu, câu rủi ro). Trình duyệt đổi offset UTF-16 sang Unicode code point để lưu nguyên văn cùng tọa độ TextAnchor không sai lệch với tiếng Việt/emoji.",
+        points: [
+          "Gửi kèm Idempotency key qua POST /v1/quick-notes.",
+          "Chỉ lưu vào /sources và /candidates, tuyệt đối chưa ghi vào /asserted."
+        ],
+        files: ["apps/web/src/screens/CaptureScreen.tsx", "apps/web/src/workflows.ts", "apps/api/src/projecta_api/extraction/text_anchor.py"]
+      },
+      "uc6": {
+        category: "Use Case · Authoring",
+        title: "UC6: Soạn biên bản (Note Composer)",
+        desc: "Soạn nhiều đầu mục có kiểu rõ ràng (requirement, decision, question, risk...), lưu bản nháp vào SQLite (chống xung đột bằng If-Match / ETag), sau đó Commit Note để chuẩn hóa văn bản và đẩy vào hàng đợi duyệt.",
+        points: [
+          "Lưu nháp không đẩy mục vào Review Queue.",
+          "Commit tạo note chuẩn hóa và sinh các ứng viên cần con người đối chiếu."
+        ],
+        files: [
+          "apps/web/src/screens/NotesScreen.tsx",
+          "apps/api/src/projecta_api/structured_note.py",
+          "apps/api/src/projecta_api/structured_note_store.py"
+        ]
+      },
+      "uc7": {
+        category: "Use Case · Assisted Authoring (Extend)",
+        title: "UC7: Đề xuất đầu mục bằng AI",
+        desc: "Mở rộng tùy chọn cho Note Composer (Assisted import) hoặc gợi ý cục bộ theo từng mục (Local suggestions). Model đọc văn bản nguồn để gợi ý các đầu mục/liên kết nhưng người dùng luôn chỉnh sửa, lưu nháp và commit.",
+        points: [
+          "Có thể trả về abstained nếu nội dung không đủ căn cứ.",
+          "Không tự động gọi nhánh xác nhận hoặc ghi thẳng vào Graph."
+        ],
+        files: [
+          "apps/api/src/projecta_api/extraction/service.py",
+          "apps/api/src/projecta_api/extraction/local_suggestions.py",
+          "docs/site/articles/assisted-authoring.html"
+        ]
+      },
+      "uc8": {
+        category: "Use Case · Review Preparation (Include)",
+        title: "UC8: Kiểm tra & Sửa có cấu trúc ứng viên",
+        desc: "Người duyệt xem đoạn bôi sáng trong ngữ cảnh câu xung quanh, có thể sửa nhãn/loại qua Structured correction (lưu vào SQLite mà không sửa nguyên văn nguồn), rồi chạy Validate để kiểm tra SHACL và tính hợp lệ của bằng chứng.",
+        points: [
+          "Validation passed không phải là quyết định nghiệp vụ.",
+          "Chỉnh sửa dùng version check chống xung đột (CANDIDATE_EDIT_CONFLICT)."
+        ],
+        files: [
+          "apps/web/src/screens/ReviewScreen.tsx",
+          "apps/api/src/projecta_api/structured_candidate_store.py",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/CandidateValidationService.java"
+        ]
+      },
+      "uc9": {
+        category: "Use Case · Human Decision Gate",
+        title: "UC9: Ghi quyết định duyệt",
+        desc: "Điểm chốt trách nhiệm của con người: Phê duyệt (ghi Review Decision Receipt ở nhánh manual capture hoặc Confirm Requirement ở nhánh M2 API), Từ chối kèm lý do, hoặc Hoãn (Abstain) khi thiếu thông tin.",
+        points: [
+          "Biên nhận duyệt lưu append-only trong PostgreSQL gắn version nguồn & SHA-256.",
+          "Nhánh Manual Capture trên UI 1.0.0 khóa materialization (không tự tạo Requirement)."
+        ],
+        files: [
+          "apps/api/src/projecta_api/extraction/review_receipts.py",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/CandidateConfirmationService.java",
+          "docs/site/articles/review.html"
+        ]
+      },
+      "uc10": {
+        category: "Use Case · Controlled Relations",
+        title: "UC10: Nối quan hệ có kiểm soát",
+        desc: "Cho phép nối 2 thực thể đã được xác nhận trong cùng một dự án và cùng phiên bản nguồn theo danh sách quan hệ cho phép (ví dụ: blocks, mitigates, refines) kèm bằng chứng hỗ trợ.",
+        points: [
+          "Chặn nối thực thể chưa confirmed hoặc khác dự án.",
+          "Giữ đúng chiều quan hệ và không cho dùng quan hệ chung chung thay thế."
+        ],
+        files: [
+          "apps/api/src/projecta_api/extraction/controlled_relations.py",
+          "apps/api/src/projecta_api/extraction/constrained_relation.py"
+        ]
+      },
+      "uc11": {
+        category: "Use Case · Knowledge & Traceability",
+        title: "UC11: Duyệt Graph & Đối chiếu nguồn",
+        desc: "Xem các thực thể trên đồ thị tri thức (lọc theo Domain type và State như asserted / candidate), mở chi tiết từng node để truy ngược về nguyên văn nguồn, tọa độ ký tự và hoạt động provenance.",
+        points: [
+          "Phân biệt rõ Candidate vs Asserted vs Inferred.",
+          "Hỗ trợ làm mới khi projection báo stale."
+        ],
+        files: [
+          "apps/web/src/screens/GraphScreen.tsx",
+          "apps/web/src/screens/KnowledgeScreen.tsx",
+          "apps/api/src/projecta_api/graph_projection.py"
+        ]
+      },
+      "uc12": {
+        category: "Use Case · Semantic Retrieval",
+        title: "UC12: Hỏi đáp theo ngữ cảnh dự án (Q&A)",
+        desc: "Đặt câu hỏi theo intent được hỗ trợ (ví dụ yêu cầu hiện tại, điểm nghẽn đang block...) để nhận danh sách Facts kèm Citations và chuỗi suy luận (derivation). Trả trạng thái partial/abstained khi dữ liệu suy luận cũ hoặc chưa đủ.",
+        points: [
+          "Truy vấn SPARQL luôn bị giới hạn trong scope dự án.",
+          "Kiểm tra độ mới của inference revision trước khi trả kết quả."
+        ],
+        files: [
+          "apps/web/src/screens/QuestionScreen.tsx",
+          "apps/api/src/projecta_api/retrieval/service.py",
+          "services/semantic-core/src/main/java/org/projecta/semanticcore/M4SemanticService.java"
+        ]
+      },
+      "uc13": {
+        category: "Use Case · Configuration",
+        title: "UC13: Cấu hình & Kiểm tra kết nối LLM",
+        desc: "Quản lý profile kết nối AI tại Settings: chọn protocol (OpenAI-compatible / Responses), nhập Base URL, Model, Credential; mã hóa khóa khi lưu (DPAPI / app secret store), Test connection, Rotate credential hoặc Remove.",
+        points: [
+          "Credential không bao giờ được trả nguyên văn ra UI sau khi lưu.",
+          "Mọi thay đổi cấu hình được ghi configuration audit."
+        ],
+        files: [
+          "apps/web/src/screens/SettingsScreen.tsx",
+          "apps/api/src/projecta_api/configuration/service.py"
+        ]
+      },
+      "uc14": {
+        category: "Use Case · Connectors",
+        title: "UC14: Cài đặt & Đồng bộ Connector",
+        desc: "Quản lý kết nối nguồn ngoài tại Connections: dán setup handle để cài đặt (trạng thái ban đầu Disabled), Enable, chạy Run sync hoặc Retry khi lỗi/giới hạn một phần (Completed with limits).",
+        points: [
+          "Lưu lịch sử sync run, cursor và event trong PostgreSQL; lưu raw payload vào Evidence Store.",
+          "Dữ liệu kéo về chỉ tạo ứng viên chờ duyệt."
+        ],
+        files: [
+          "apps/web/src/screens/ConnectionsScreen.tsx",
+          "apps/api/src/projecta_api/connectors/orchestration.py",
+          "apps/api/src/projecta_api/connectors/installation_service.py"
+        ]
+      },
+      "uc15": {
+        category: "Use Case · Local Operations & Diagnostics",
+        title: "UC15: Sao lưu, Phục hồi & Chẩn đoán",
+        desc: "Theo dõi tình trạng liveness/readiness trên màn hình Diagnostics hoặc bảng quản lý Desktop; chạy ProjectaLocal.exe status và backup create/restore (khi stack đã dừng) để sao lưu toàn bộ cài đặt.",
+        points: [
+          "Hiển thị lỗi chuẩn hóa (PORT_IN_USE, IMPORT_RECOVERY_REQUIRED...) kèm X-Request-Id.",
+          "Không trộn lẫn backup toàn cài đặt với gói chuyển dự án .projecta."
+        ],
+        files: [
+          "apps/web/src/screens/DiagnosticsScreen.tsx",
+          "scripts/projecta_local.py",
+          "docs/site/articles/operations.html"
+        ]
+      }
+    };
+
+    const nodes = document.querySelectorAll(".uc-node");
+    const catEl = document.getElementById("ins-category");
+    const titleEl = document.getElementById("ins-title");
+    const descEl = document.getElementById("ins-desc");
+    const pointsEl = document.getElementById("ins-points");
+    const filesEl = document.getElementById("ins-files");
+
+    nodes.forEach((node) => {
+      node.addEventListener("click", () => {
+        nodes.forEach((n) => n.classList.remove("selected"));
+        node.classList.add("selected");
+        const data = DETAILS[node.dataset.id];
+        if (!data) return;
+        catEl.textContent = data.category;
+        titleEl.textContent = data.title;
+        descEl.textContent = data.desc;
+        pointsEl.innerHTML = data.points.map((p) => `<li>${p}</li>`).join("");
+        filesEl.innerHTML = data.files.map((f) => `<li><code class="path">${f}</code></li>`).join("");
+      });
+    });
+  </script>
+</body>
+</html>
