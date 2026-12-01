@@ -45,5 +45,7 @@ graphify-out
 # Sprint task evidence (implement-atomic-task artifacts; never committed)
 artifacts/
 
+.tmp/
+
 # Local scratch notes
 /tmp.txt

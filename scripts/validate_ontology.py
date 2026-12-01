@@ -16,9 +16,12 @@ The canonical invocation runs this file inside the Jena tools container:
 
 from __future__ import annotations
 
+import atexit
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -252,11 +255,15 @@ def query_blocks(path: Path) -> dict[str, str]:
 # ══════════════════════════════════════════════════════════════════════
 
 
+
+def _jena_tool(name: str) -> str:
+    return (shutil.which(f"{name}.bat") or name) if sys.platform == "win32" else name
+
 def validate_syntax(files: tuple[Path, ...], label: str) -> list[Check]:
     checks: list[Check] = []
     for path in files:
         result = subprocess.run(
-            ["riot", "--validate", str(path)],
+            [_jena_tool("riot"), "--validate", str(path)],
             capture_output=True,
             check=False,
             text=True,
@@ -421,26 +428,17 @@ def _to_flat_turtle(data_file: Path) -> Path:
         for triple in context:
             merged.add(triple)
 
-    tmp = Path("/tmp") / data_file.with_suffix(".flat.ttl").name
-    merged.serialize(destination=str(tmp), format="turtle")
-    # Return path relative to /data so Jena CLI can resolve it
-    # (absolute /data paths break on Docker Desktop Windows)
-    return Path("..") / "tmp" / tmp.name
+    temporary = tempfile.NamedTemporaryFile(suffix=".ttl", delete=False)
+    temporary.close()
+    temp_path = Path(temporary.name)
+    atexit.register(temp_path.unlink, missing_ok=True)
+    merged.serialize(destination=str(temp_path), format="turtle")
+    return temp_path
 
 
 def _shacl_data_path(data_file: Path) -> str:
-    """Return a path for a SHACL data file that works from any cwd.
-
-    Graph-agnostic data files are converted to flat Turtle in /tmp and referenced
-    via ``../../tmp/name`` (which resolves to /tmp/name from any cwd
-    under /data or /scripts).  This avoids Docker Desktop Windows
-    path-translation issues with absolute paths and cwd uncertainty
-    from ``uv run --script``.
-    """
-    flat_file = _to_flat_turtle(data_file)
-    # flat_file = Path("..") / "tmp" / name
-    return str(flat_file)
-
+    """Return the absolute path to a flattened SHACL data file."""
+    return str(_to_flat_turtle(data_file))
 
 def _shacl_report(result: subprocess.CompletedProcess[str]) -> rdflib.Graph | None:
     """Parse Jena's RDF validation report; its exit code is not conformance."""
@@ -473,8 +471,8 @@ def validate_shacl_positive(
     for data_file in data_files:
         shape_args: list[str] = []
         for sf in shape_files:
-            shape_args.extend(["-shapes", str(sf.relative_to(ONTOLOGY_DIR))])
-        cmd = ["shacl", "validate"] + shape_args + ["-datafile", _shacl_data_path(data_file)]
+            shape_args.extend(["-shapes", sf.relative_to(ONTOLOGY_DIR).as_posix()])
+        cmd = [_jena_tool("shacl"), "validate"] + shape_args + ["-datafile", _shacl_data_path(data_file)]
         result = subprocess.run(cmd, capture_output=True, check=False, text=True, cwd=str(ONTOLOGY_DIR))
         report = _shacl_report(result)
         conforms = _shacl_conforms(report) if report is not None else None
@@ -507,8 +505,8 @@ def validate_shacl_negative(
     for data_file, expected_shape in SHACL_NEGATIVE.items():
         shape_args: list[str] = []
         for sf in shape_files:
-            shape_args.extend(["-shapes", str(sf.relative_to(ONTOLOGY_DIR))])
-        cmd = ["shacl", "validate"] + shape_args + ["-datafile", _shacl_data_path(data_file)]
+            shape_args.extend(["-shapes", sf.relative_to(ONTOLOGY_DIR).as_posix()])
+        cmd = [_jena_tool("shacl"), "validate"] + shape_args + ["-datafile", _shacl_data_path(data_file)]
         result = subprocess.run(cmd, capture_output=True, check=False, text=True, cwd=str(ONTOLOGY_DIR))
         report = _shacl_report(result)
         conforms = _shacl_conforms(report) if report is not None else None
@@ -539,9 +537,9 @@ def validate_single_shacl_negative(
     """Validate one v0.3 intended-invalid source-evidence fixture."""
     shape_args: list[str] = []
     for shape_file in shape_files:
-        shape_args.extend(["-shapes", str(shape_file.relative_to(ONTOLOGY_DIR))])
+        shape_args.extend(["-shapes", shape_file.relative_to(ONTOLOGY_DIR).as_posix()])
     result = subprocess.run(
-        ["shacl", "validate"] + shape_args + ["-datafile", _shacl_data_path(data_file)],
+        [_jena_tool("shacl"), "validate"] + shape_args + ["-datafile", _shacl_data_path(data_file)],
         capture_output=True,
         check=False,
         text=True,

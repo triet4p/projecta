@@ -55,14 +55,24 @@ query/        allowlisted read views
 Do not move domain records merely to fill these folders. Keep the flat package
 until an actual feature makes one of those seams useful.
 
-## Local workflow and system test
+## Native workflow and system test
 
-Java and Maven run inside containers; a host Java installation is not required.
-From the repository root, run the isolated system suite:
+Run the semantic acceptance path from the repository root in PowerShell 7:
 
 ```powershell
-.\scripts\run_system_tests.ps1
+.\scripts\run_native_semantic_tests.ps1
 ```
 
-The script creates a unique Compose project, starts Fuseki and the runtime,
-runs the service tests, then removes its containers, network, and volume.
+The current Maven toolchain pin requires JDK 21. If `JAVA_HOME` selects another
+major version, pass `-JavaHome` with the JDK 21 directory.
+
+The runner uses the pinned Jena CLI and Semantic Core Maven dependencies,
+creates a fresh Fuseki/TDB2 store under ignored `.tmp/`, loads only the released
+ontology, starts both services on loopback, and runs the ontology validator and
+Semantic Core's Maven verification. It leaves the project graphs empty before
+the Core integration tests, then stops both processes and deletes the scratch
+data. The path does not call Docker/Compose or use the Projecta user's runtime
+data.
+
+The older `.\scripts\run_system_tests.ps1` entry point still runs the historical
+Compose system profile; it is not the native semantic acceptance command.

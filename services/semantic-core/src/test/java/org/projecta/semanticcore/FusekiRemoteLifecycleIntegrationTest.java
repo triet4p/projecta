@@ -19,6 +19,11 @@ import org.junit.jupiter.api.Test;
 class FusekiRemoteLifecycleIntegrationTest {
     private static final String PROJECT = "ecommerce-checkout";
 
+    private static Path shapesDirectory() {
+        var configured = System.getenv("PROJECTA_SHAPES_DIRECTORY");
+        return Path.of(configured == null || configured.isBlank() ? "/ontology/shapes" : configured);
+    }
+
     @Test
     void atomicallyCapturesProjectScopedSourceCandidatesAndProvenance() {
         var endpoint = System.getenv("FUSEKI_BASE_URL");
@@ -27,7 +32,7 @@ class FusekiRemoteLifecycleIntegrationTest {
         var router = new GraphIriRouter();
         var project = new ProjectId("capture-" + UUID.randomUUID().toString().substring(0, 8));
         var gateway = new FusekiGateway(HttpClient.newHttpClient(), URI.create(endpoint));
-        var validation = new RemoteCandidateValidationService(gateway, router, Path.of("/ontology/shapes"));
+        var validation = new RemoteCandidateValidationService(gateway, router, shapesDirectory());
         var service = new QuickNoteCaptureService(gateway, router, validation::validateCapture);
         var raw = "Confirm address. Tax timeout.";
         var request = new QuickNoteCaptureService.CaptureRequest(
@@ -116,7 +121,7 @@ class FusekiRemoteLifecycleIntegrationTest {
                         PROJECT));
         seedLegacyV02Source(gateway, router, project, "1");
 
-        var validation = new RemoteCandidateValidationService(gateway, router, Path.of("/ontology/shapes"));
+        var validation = new RemoteCandidateValidationService(gateway, router, shapesDirectory());
         assertTrue(validation.conforms(project, "remote-candidate"));
         var service = new FusekiLifecycleService(gateway, router, validation);
         var item = service.confirm(
@@ -157,7 +162,7 @@ class FusekiRemoteLifecycleIntegrationTest {
         var gateway = new FusekiGateway(HttpClient.newHttpClient(), URI.create(endpoint));
         seedCandidate(gateway, router, project, "malformed-version", "0.2.invalid", true);
 
-        var validation = new RemoteCandidateValidationService(gateway, router, Path.of("/ontology/shapes"));
+        var validation = new RemoteCandidateValidationService(gateway, router, shapesDirectory());
         var result = validation.validate(project, "malformed-version");
 
         assertFalse(result.conforms());
@@ -415,6 +420,6 @@ class FusekiRemoteLifecycleIntegrationTest {
 
     private static FusekiLifecycleService lifecycle(FusekiGateway gateway, GraphIriRouter router) {
         return new FusekiLifecycleService(
-                gateway, router, new RemoteCandidateValidationService(gateway, router, Path.of("/ontology/shapes")));
+                gateway, router, new RemoteCandidateValidationService(gateway, router, shapesDirectory()));
     }
 }
