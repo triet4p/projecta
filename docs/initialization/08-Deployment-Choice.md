@@ -48,7 +48,7 @@ Docker Compose là canonical workflow. Developer có thể dùng một Compose-c
 
 | Thành phần | Local | CI | Early production | Scale-out production |
 |---|---|---|---|---|
-| Orchestration | Docker Compose | Compose/Testcontainers | Docker Compose | Kubernetes khi cần |
+| Orchestration | Docker Compose | Native test processes + ephemeral PostgreSQL | Docker Compose | Kubernetes khi cần |
 | Application image | Dev target hoặc chạy host | Test/runtime target | Immutable runtime image | Cùng runtime image |
 | PostgreSQL | Container | Ephemeral container | Container hoặc managed | Managed ưu tiên |
 | Fuseki/TDB2 | Container + local volume | Ephemeral dataset | Một instance + persistent disk | Stateful strategy riêng |
@@ -265,7 +265,7 @@ CI pipeline tối thiểu:
 Lint/type check
 → Unit tests
 → Build runtime images
-→ Start integration dependencies
+→ Start native API/web/Semantic Core processes with an ephemeral PostgreSQL service
 → Run migration
 → Load ontology/test dataset
 → SHACL/SPARQL/rule regression tests
@@ -274,9 +274,15 @@ Lint/type check
 → Scan/tag/publish immutable images
 ```
 
-Testcontainers có thể dùng cho test suite cần lifecycle isolation. Compose được dùng cho system/integration test bao phủ nhiều service.
+Native acceptance runs API, web, and Semantic Core as host processes with a
+runner-owned PostgreSQL database. Compose remains the topology for local and
+production service deployments and for production-config validation.
 
 CI không được phụ thuộc vào reusable developer volume hoặc dữ liệu tồn tại từ lần chạy trước.
+
+Native PostgreSQL tests create a uniquely named database on loopback and drop
+only that database; they never reuse a developer database, volume, or provider
+credential.
 
 ---
 

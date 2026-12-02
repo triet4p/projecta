@@ -8,7 +8,7 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? "github" : "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: process.env.PROJECTA_TEST_BASE_URL ?? "http://127.0.0.1:3000",
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium-real", use: { ...devices["Desktop Chrome"] } }],

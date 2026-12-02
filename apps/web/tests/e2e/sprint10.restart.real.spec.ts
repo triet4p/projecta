@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("real Compose restart preserves connector, source, and run projections", async ({ page }) => {
+test("native API restart preserves connector, source, and run projections", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Open project" }).first().click();
   await expect(page.getByRole("heading", { name: "Project A", level: 2 })).toBeVisible();

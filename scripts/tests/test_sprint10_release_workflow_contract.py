@@ -1,7 +1,6 @@
 import unittest
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -37,16 +36,20 @@ class Sprint10ReleaseWorkflowContractTests(unittest.TestCase):
         self.assertIn("run_sprint10_acceptance.ps1", sprint10)
         self.assertIn("run_sprint10_recovery.ps1", sprint10)
 
-    def test_legacy_system_runner_satisfies_connector_compose_interpolation(self) -> None:
-        runner = (ROOT / "scripts/run_system_tests.ps1").read_text(encoding="utf-8")
-        for variable in (
-            "PROJECTA_CONNECTOR_POSTGRES_USER",
-            "PROJECTA_CONNECTOR_POSTGRES_PASSWORD",
-            "PROJECTA_CONNECTOR_POSTGRES_DB",
-        ):
-            self.assertIn(variable, runner)
-        self.assertIn("previousConnectorEnvironment", runner)
-        self.assertIn("docker compose", runner)
+    def test_release_system_and_acceptance_jobs_use_native_services(self) -> None:
+        system = (
+            self.source.split("\n  system:", 1)[1].split("\n  sprint10-validation:", 1)[0]
+        )
+        self.assertIn("run_native_semantic_tests.ps1", system)
+        self.assertNotIn("run_system_tests.ps1", system)
+        self.assertNotIn("docker compose", system)
+
+        acceptance = (
+            self.source.split("\n  sprint10-acceptance:", 1)[1].split("\n  sprint10-recovery:", 1)[0]
+        )
+        self.assertIn("services:\n      postgres:", acceptance)
+        self.assertIn("PROJECTA_NATIVE_SYSTEM_POSTGRES_ADMIN_URL", acceptance)
+        self.assertIn("run_sprint10_acceptance.ps1", acceptance)
 
 
 if __name__ == "__main__":

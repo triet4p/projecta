@@ -1,6 +1,14 @@
 param(
     [string]$JenaHome = $env:JENA_HOME,
-    [string]$JavaHome = $env:JAVA_HOME
+    [string]$JavaHome = $env:JAVA_HOME,
+    [switch]$KeepServices,
+    [switch]$SkipVerification,
+    [string]$ServiceInfoPath,
+    [string]$StopSignalPath,
+    [string]$TrustedProjectId = 'ecommerce-checkout',
+    [string]$TrustedActorId = 'le',
+    [string]$AcceptanceProjects = '',
+    [int]$ServiceHoldTimeoutSeconds = 1800
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,6 +18,13 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
     throw 'PowerShell 7 or newer is required.'
 }
 
+if ($SkipVerification -and -not $KeepServices) {
+    throw 'SkipVerification is valid only while holding services for a dependent native test.'
+}
+if ($KeepServices -and ([string]::IsNullOrWhiteSpace($ServiceInfoPath) -or [string]::IsNullOrWhiteSpace($StopSignalPath))) {
+    throw 'KeepServices requires ServiceInfoPath and StopSignalPath.'
+}
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $semanticRoot = Join-Path $repoRoot 'services/semantic-core'
 $ontologyRoot = Join-Path $repoRoot 'ontology'
@@ -17,16 +32,18 @@ $shapesRoot = Join-Path $ontologyRoot 'shapes'
 $scratchParent = Join-Path $repoRoot '.tmp'
 $scratchRoot = Join-Path $scratchParent ("native-semantic-" + [guid]::NewGuid().ToString('N'))
 if ([string]::IsNullOrWhiteSpace($JavaHome)) {
-    $java = (Get-Command java.exe -ErrorAction Stop).Source
+    $javaCommand = if ($IsWindows) { 'java.exe' } else { 'java' }
+    $java = (Get-Command $javaCommand -ErrorAction Stop).Source
 } else {
     $JavaHome = (Resolve-Path -LiteralPath $JavaHome).Path
-    $java = Join-Path $JavaHome 'bin/java.exe'
+    $javaName = if ($IsWindows) { 'java.exe' } else { 'java' }
+    $java = Join-Path $JavaHome (Join-Path 'bin' $javaName)
     if (-not (Test-Path -LiteralPath $java -PathType Leaf)) {
-        throw "The selected Java home does not contain bin/java.exe: $JavaHome"
+        throw "The selected Java home does not contain bin/${javaName}: $JavaHome"
     }
 }
 $maven = (Get-Command mvn -ErrorAction Stop).Source
-$uv = (Get-Command uv.exe -ErrorAction Stop).Source
+$uv = (Get-Command uv -ErrorAction Stop).Source
 $services = [System.Collections.Generic.List[object]]::new()
 $environmentNames = @(
     'TEMP', 'TMP', 'PATH', 'JAVA_HOME', 'JENA_HOME', 'FUSEKI_BASE', 'FUSEKI_BASE_URL',
@@ -81,7 +98,7 @@ function Start-JavaService {
     )
 
     $target = Join-Path $semanticRoot 'target'
-    $classPath = (Join-Path $target 'classes') + ';' + (Join-Path $target 'lib/*')
+    $classPath = (Join-Path $target 'classes') + [System.IO.Path]::PathSeparator + (Join-Path $target 'lib/*')
     $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
     $startInfo.FileName = $java
     $startInfo.WorkingDirectory = $repoRoot
@@ -176,14 +193,14 @@ try {
 
     if (-not [string]::IsNullOrWhiteSpace($JavaHome)) {
         $env:JAVA_HOME = $JavaHome
-        $env:PATH = "$(Join-Path $JavaHome 'bin');$env:PATH"
+        $env:PATH = "$(Join-Path $JavaHome 'bin')$([System.IO.Path]::PathSeparator)$env:PATH"
     }
     $env:TEMP = $scratchRoot
     $env:TMP = $scratchRoot
     $env:FUSEKI_BASE = Join-Path $scratchRoot 'fuseki-base'
     New-Item -ItemType Directory -Path $env:FUSEKI_BASE -Force | Out-Null
     $env:PROJECTA_FUSEKI_BOOTSTRAP_MARKER_FILE = ''
-    $env:PROJECTA_BOOTSTRAP_ACCEPTANCE_PROJECTS = ''
+    $env:PROJECTA_BOOTSTRAP_ACCEPTANCE_PROJECTS = $AcceptanceProjects
 
     $pom = Join-Path $semanticRoot 'pom.xml'
     $versionMatch = Select-String -Path $pom -Pattern '<jena.version>(?<version>[^<]+)</jena.version>'
@@ -192,10 +209,12 @@ try {
     }
     $jenaVersion = $versionMatch.Matches[0].Groups['version'].Value
 
+    $riotName = if ($IsWindows) { 'riot.bat' } else { 'riot' }
+    $shaclName = if ($IsWindows) { 'shacl.bat' } else { 'shacl' }
     if ([string]::IsNullOrWhiteSpace($JenaHome)) {
-        $installedRiot = Get-Command riot.bat -ErrorAction SilentlyContinue
-        if (-not $installedRiot) {
-            $installedRiot = Get-Command riot -ErrorAction SilentlyContinue
+        $installedRiot = Get-Command $riotName -ErrorAction SilentlyContinue
+        if (-not $installedRiot -and $IsWindows) {
+            $installedRiot = Get-Command 'riot' -ErrorAction SilentlyContinue
         }
         if ($installedRiot -and $installedRiot.Source) {
             $JenaHome = Split-Path (Split-Path $installedRiot.Source -Parent) -Parent
@@ -205,7 +224,8 @@ try {
             $archiveUrl = "https://archive.apache.org/dist/jena/binaries/apache-jena-$jenaVersion.tar.gz"
             Write-Host "Downloading Apache Jena $jenaVersion into isolated scratch space."
             Invoke-WebRequest -Uri $archiveUrl -OutFile $archive -UseBasicParsing
-            & (Get-Command tar.exe -ErrorAction Stop).Source -xzf $archive -C $scratchRoot
+            $tarCommand = if ($IsWindows) { 'tar.exe' } else { 'tar' }
+            & (Get-Command $tarCommand -ErrorAction Stop).Source -xzf $archive -C $scratchRoot
             if ($LASTEXITCODE -ne 0) {
                 throw "Could not extract the pinned Apache Jena archive (exit code $LASTEXITCODE)."
             }
@@ -213,16 +233,19 @@ try {
         }
     }
     $JenaHome = (Resolve-Path -LiteralPath $JenaHome).Path
-    $jenaScriptDirectory = @('bat', 'bin') |
+    $jenaScriptDirectory = @('bin', 'bat') |
         ForEach-Object { Join-Path $JenaHome $_ } |
-        Where-Object { (Test-Path (Join-Path $_ 'riot.bat')) -and (Test-Path (Join-Path $_ 'shacl.bat')) } |
+        Where-Object {
+            (Test-Path (Join-Path $_ $riotName)) -and
+            (Test-Path (Join-Path $_ $shaclName))
+        } |
         Select-Object -First 1
     if (-not $jenaScriptDirectory) {
-        throw "JENA_HOME does not contain the pinned Windows riot.bat and shacl.bat tools: $JenaHome"
+        throw "JENA_HOME does not contain the pinned Jena riot and shacl tools: $JenaHome"
     }
     $env:JENA_HOME = $JenaHome
-    $env:PATH = "$jenaScriptDirectory;$env:PATH"
-    $riot = Join-Path $jenaScriptDirectory 'riot.bat'
+    $env:PATH = "$jenaScriptDirectory$([System.IO.Path]::PathSeparator)$env:PATH"
+    $riot = Join-Path $jenaScriptDirectory $riotName
     $jenaVersionOutput = (& $riot --version 2>&1 | Out-String)
     if ($LASTEXITCODE -ne 0 -or $jenaVersionOutput -notmatch [regex]::Escape($jenaVersion)) {
         throw "Jena CLI version must match $jenaVersion; observed: $jenaVersionOutput"
@@ -282,25 +305,50 @@ try {
     $env:SEMANTIC_CORE_HOST = '127.0.0.1'
     $env:SEMANTIC_CORE_PORT = [string]$corePort
     $env:SEMANTIC_CORE_HTTP_URL = $coreBaseUrl
-    $env:SEMANTIC_CORE_TRUSTED_PROJECT_ID = 'ecommerce-checkout'
-    $env:SEMANTIC_CORE_TRUSTED_ACTOR_ID = 'le'
+    $env:SEMANTIC_CORE_TRUSTED_PROJECT_ID = $TrustedProjectId
+    $env:SEMANTIC_CORE_TRUSTED_ACTOR_ID = $TrustedActorId
     $core = Start-JavaService 'Semantic Core' 'org.projecta.semanticcore.SemanticCoreApplication' @() @{
         FUSEKI_BASE_URL = $fusekiBaseUrl
         PROJECTA_SHAPES_DIRECTORY = $shapesRoot
         SEMANTIC_CORE_HOST = '127.0.0.1'
         SEMANTIC_CORE_PORT = [string]$corePort
-        SEMANTIC_CORE_TRUSTED_PROJECT_ID = 'ecommerce-checkout'
-        SEMANTIC_CORE_TRUSTED_ACTOR_ID = 'le'
+        SEMANTIC_CORE_TRUSTED_PROJECT_ID = $TrustedProjectId
+        SEMANTIC_CORE_TRUSTED_ACTOR_ID = $TrustedActorId
         PROJECTA_LOCAL_CONTROL_PIPE = '1'
         FUSEKI_BASE = $env:FUSEKI_BASE
     }
     $services.Add($core)
     Wait-HttpReady 'Semantic Core' "$coreBaseUrl/health/ready" $core
 
-    Invoke-CheckedCommand 'Semantic Core and remote Fuseki/TDB2 integration tests' $maven @(
-        '--batch-mode', '-Dspotless.check.skip=true', 'verify'
-    ) $semanticRoot
-    Write-Host 'Native semantic acceptance passed.'
+    if (-not $SkipVerification) {
+        Invoke-CheckedCommand 'Semantic Core and remote Fuseki/TDB2 integration tests' $maven @(
+            '--batch-mode', '-Dspotless.check.skip=true', 'verify'
+        ) $semanticRoot
+        Write-Host 'Native semantic acceptance passed.'
+    } else {
+        Write-Host 'Native Semantic Core services are ready for dependent acceptance.'
+    }
+
+    if ($KeepServices) {
+        $serviceInfo = [pscustomobject]@{
+            status = 'ready'
+            coreBaseUrl = $coreBaseUrl
+            fusekiBaseUrl = $fusekiBaseUrl
+        } | ConvertTo-Json -Compress
+        [System.IO.File]::WriteAllText($ServiceInfoPath, $serviceInfo, [System.Text.UTF8Encoding]::new($false))
+        $holdDeadline = [DateTime]::UtcNow.AddSeconds($ServiceHoldTimeoutSeconds)
+        while (-not (Test-Path -LiteralPath $StopSignalPath -PathType Leaf)) {
+            foreach ($service in $services) {
+                if ($service.Process.HasExited) {
+                    throw "$($service.Name) exited while native system acceptance was using it."
+                }
+            }
+            if ([DateTime]::UtcNow -ge $holdDeadline) {
+                throw 'Native Semantic Core service hold exceeded its deadline.'
+            }
+            Start-Sleep -Milliseconds 500
+        }
+    }
 } catch {
     $failed = $true
     throw

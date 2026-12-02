@@ -32,8 +32,6 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.8.17"
-      - name: Install release-contract test dependency
-        run: python -m pip install --disable-pip-version-check pytest pydantic
       - name: Test release contract
         run: uv run --project apps/api --with jsonschema python -m unittest discover -s scripts/tests -p "test_*.py"
       - name: Validate tag, versions, and changelog
@@ -148,9 +146,6 @@ jobs:
       - name: Reject implicit behavior
         shell: pwsh
         run: ./scripts/check_sprint8_implicit_behaviors.ps1
-      - name: Verify Compose health contract
-        shell: pwsh
-        run: ./scripts/check_sprint8_health_contract.ps1
       - name: Verify Sprint 11 repository boundary
         run: python scripts/check_sprint11_repository_contract.py
       - name: Verify Sprint 11 sanitized live evidence
@@ -162,9 +157,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Run ontology and Compose system tests
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.8.17"
+      - name: Run native ontology and Semantic Core system tests
         shell: pwsh
-        run: ./scripts/run_system_tests.ps1
+        run: ./scripts/run_native_semantic_tests.ps1
 
   sprint10-validation:
     runs-on: ubuntu-latest
@@ -203,10 +206,23 @@ jobs:
   sprint10-acceptance:
     needs: [sprint10-validation]
     runs-on: ubuntu-latest
-    # Acceptance host-test pytest journeys create the app; same workspace bootstrap.
+    services:
+      postgres:
+        image: postgres:16.4-alpine
+        env:
+          POSTGRES_USER: projecta_native
+          POSTGRES_PASSWORD: acceptance-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U projecta_native -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/projecta-evidence
-      PROJECTA_API_RUNTIME_MODE: headless
+      PROJECTA_NATIVE_SYSTEM_POSTGRES_ADMIN_URL: postgresql://projecta_native:acceptance-only@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -220,13 +236,21 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Install API dependencies
+        run: uv sync --locked --all-groups
+        working-directory: apps/api
       - name: Install web dependencies
         run: npm ci
         working-directory: apps/web
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - name: Run clean Compose acceptance
+      - name: Run isolated native system acceptance
         shell: pwsh
         run: ./scripts/run_sprint10_acceptance.ps1
 
@@ -273,11 +297,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install connector-contract test dependencies
-        run: python -m pip install --disable-pip-version-check pytest pydantic
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.8.17"
+      - name: Install connector validation environment
+        run: uv sync --locked --all-groups
+        working-directory: apps/api
       - name: Run connector repository and security contracts
         shell: pwsh
         run: |

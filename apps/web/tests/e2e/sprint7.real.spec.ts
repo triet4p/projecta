@@ -6,7 +6,7 @@ async function assertNoRdfIri(page: Page) {
   expect(body).not.toContain("http://www.w3.org/");
 }
 
-test("real Compose journey keeps credentials and RDF internals out of the browser", async ({
+test("native local settings keep credentials and RDF internals out of the browser", async ({
   page,
 }) => {
   const browserCredential = ["real", "browser", "credential"].join("-");
@@ -19,7 +19,7 @@ test("real Compose journey keeps credentials and RDF internals out of the browse
   await expect(page.getByRole("heading", { name: "Project A", level: 2 })).toBeVisible();
 
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByLabel("Base URL").fill("https://provider.example");
+  await page.getByLabel("Base URL").fill("http://127.0.0.1:1");
   await page.getByLabel("Model").fill("replay:typed-capture");
   await page.getByLabel("Credential").fill(browserCredential);
   await page.getByRole("button", { name: "Save profile" }).click();

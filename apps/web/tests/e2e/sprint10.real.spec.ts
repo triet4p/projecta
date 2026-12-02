@@ -4,7 +4,7 @@ async function acceptNextDialog(page: Page) {
   return page.waitForEvent("dialog").then((dialog) => dialog.accept());
 }
 
-test("real Compose JSON/Mock import stays bounded and public-ID free", async ({ page }) => {
+test("native API and web connector import stays bounded and public-ID free", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Projecta" })).toBeVisible();
   await page.getByRole("button", { name: "Open project" }).first().click();

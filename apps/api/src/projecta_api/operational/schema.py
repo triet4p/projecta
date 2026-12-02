@@ -61,9 +61,7 @@ class TeamsSetupHandle(Base):
 
     setup_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     project_id: Mapped[str] = mapped_column(String(128), nullable=False)
-    actor_id: Mapped[str] = mapped_column(String(128), nullable=False)
     installation_id: Mapped[str] = mapped_column(String(128), nullable=False)
-    expected_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     provider_config: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(Timestamp, nullable=False)
     consumed_at: Mapped[datetime | None] = mapped_column(Timestamp)

@@ -1,5 +1,6 @@
 """Runtime configuration for the application boundary."""
 
+import os
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
@@ -9,7 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _projecta_env_file() -> str | None:
-    """Load the repository .env when running locally; Compose injects env in containers."""
+    """Load the repository .env for local runs unless the process is isolated."""
+    if os.environ.get("PROJECTA_API_DISABLE_DOTENV", "").casefold() == "true":
+        return None
     for parent in Path(__file__).resolve().parents:
         candidate = parent / ".env"
         if candidate.is_file():
