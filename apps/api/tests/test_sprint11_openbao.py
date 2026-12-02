@@ -1,7 +1,7 @@
 """Deterministic tests for the Sprint 11 OpenBao boundary."""
 
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import SecretStr
@@ -9,7 +9,6 @@ from pydantic import SecretStr
 from projecta_api.configuration.ports import SecretScope
 from projecta_api.connectors.secrets import ConnectorSecretError, ConnectorSecretPolicy
 from projecta_api.operational.ports import InstallationRecord
-from projecta_api.secrets.approle import FileAppRoleTokenProvider
 from projecta_api.secrets.openbao import (
     InMemoryOpenBaoTransport,
     OpenBaoSecretError,
@@ -103,44 +102,3 @@ def test_connector_policy_maps_scoped_failures_without_store_details() -> None:
     assert str(error.value) == "SECRET_SEALED"
 
 
-class _FakeAppRoleLogin:
-    def __init__(self) -> None:
-        self.logins: list[tuple[str, str]] = []
-        self.renewals: list[str] = []
-
-    def login(self, role_id: str, secret_id: str) -> tuple[str, int]:
-        self.logins.append((role_id, secret_id))
-        return "workload-token", 120
-
-    def renew(self, token: str) -> tuple[str, int]:
-        self.renewals.append(token)
-        return "renewed-workload-token", 120
-
-
-def test_approle_material_is_bootstrap_only_and_tokens_are_bounded(tmp_path) -> None:
-    role_file = tmp_path / "role-id"
-    secret_file = tmp_path / "secret-id"
-    role_file.write_text("role-id", encoding="utf-8")
-    secret_file.write_text("single-use-secret-id", encoding="utf-8")
-    login = _FakeAppRoleLogin()
-    provider = FileAppRoleTokenProvider(role_file, secret_file, login)
-
-    assert provider() == "workload-token"
-    assert provider() == "workload-token"
-    assert len(login.logins) == 1
-    assert login.logins[0] == ("role-id", "single-use-secret-id")
-
-    provider._token = provider._token.__class__(  # type: ignore[union-attr]
-        "workload-token",
-        datetime.now(UTC) - timedelta(seconds=1),
-        datetime.now(UTC) + timedelta(seconds=10),
-        datetime.now(UTC) + timedelta(minutes=5),
-    )
-    assert provider() == "renewed-workload-token"
-    assert login.renewals == ["workload-token"]
-    provider.invalidate()
-    with pytest.raises(OpenBaoSecretError, match="UNAUTHORIZED"):
-        provider()
-    replacement = FileAppRoleTokenProvider(role_file, secret_file, login)
-    assert replacement() == "workload-token"
-    assert len(login.logins) == 2

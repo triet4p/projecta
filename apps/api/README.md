@@ -23,3 +23,17 @@ uses local fixtures and mocked GitHub transport, not live provider credentials.
 
 The native runner also needs PowerShell 7, Java 21/Maven, Node.js/npm, and a
 Playwright Chromium installation.
+
+## Native connector recovery
+
+Run `./scripts/run_sprint10_recovery.ps1` from the repository root. The drill
+requires native PostgreSQL server and client tools (`initdb`, `pg_ctl`,
+`createdb`, `pg_isready`, `psql`, `pg_dump`, and `pg_restore`) on `PATH`; it
+starts two disposable clusters bound only to loopback and keeps the source,
+destination, backup, and evidence stores under the ignored `.tmp/` directory.
+It does not connect to an existing database, use Docker, or consume provider
+credentials.
+
+The former production-only Sprint 11 cold-recovery matrix is retired. CI now
+checks local encrypted-secret redaction and verifies that refused or failed
+backup restores preserve existing local state.

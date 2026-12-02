@@ -1,198 +1,434 @@
 param(
-    [string]$EvidencePath = "docs/sprint-plans/sprint-10/artifacts/s10-63-recovery.json"
+    [string]$EvidencePath = "artifacts/connector-recovery.json"
 )
 
 $ErrorActionPreference = "Stop"
-$PSNativeCommandUseErrorActionPreference = $true
+$PSNativeCommandUseErrorActionPreference = $false
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    throw "PowerShell 7 or newer is required."
+}
+
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$runId = [guid]::NewGuid().ToString('N').Substring(0, 12)
-$sourceName = "projecta-s10-recovery-source-$runId"
-$restoreName = "projecta-s10-recovery-restore-$runId"
-$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) "projecta-s10-recovery-$runId"
-$originalEvidence = Join-Path $tempRoot "original-evidence"
-$backupRoot = Join-Path $tempRoot "backup"
-$restoredRoot = Join-Path $tempRoot "restored"
-$evidenceFile = Join-Path $root $EvidencePath
-$password = "s10-recovery-$runId"
-$sourcePort = $null
-$restorePort = $null
-$savedEnvironment = @{}
+$apiRoot = Join-Path $root "apps/api"
+$runId = [guid]::NewGuid().ToString("N")
+$scratchRoot = Join-Path $root ".tmp/connector-recovery-$runId"
+$sourceData = Join-Path $scratchRoot "source/postgres"
+$destinationData = Join-Path $scratchRoot "destination/postgres"
+$sourceEvidence = Join-Path $scratchRoot "source/evidence"
+$destinationRoot = Join-Path $scratchRoot "destination/restore"
+$destinationEvidence = Join-Path $destinationRoot "evidence"
+$backupPath = Join-Path $scratchRoot "backup"
+$passwordFile = Join-Path $scratchRoot "postgres-password"
+$sourceLog = Join-Path $scratchRoot "source/postgres.log"
+$destinationLog = Join-Path $scratchRoot "destination/postgres.log"
+$evidenceFile = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $EvidencePath))
+$relativeEvidencePath = [IO.Path]::GetRelativePath($root, $evidenceFile)
+if (
+    [IO.Path]::IsPathRooted($relativeEvidencePath) -or
+    $relativeEvidencePath -eq ".." -or
+    $relativeEvidencePath.StartsWith(".." + [IO.Path]::DirectorySeparatorChar) -or
+    $relativeEvidencePath.StartsWith(".." + [IO.Path]::AltDirectorySeparatorChar)
+) {
+    throw "EvidencePath must stay inside the repository."
+}
+
+function Resolve-PostgresTools {
+    $binaryDirectory = $env:PROJECTA_POSTGRES_BIN
+    if ([string]::IsNullOrWhiteSpace($binaryDirectory)) {
+        $pgConfig = Get-Command pg_config -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($null -ne $pgConfig) {
+            $configuredDirectory = & $pgConfig.Source --bindir 2>$null | Select-Object -Last 1
+            if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($configuredDirectory)) {
+                $binaryDirectory = ([string]$configuredDirectory).Trim()
+            }
+        }
+    }
+
+    $tools = @{}
+    $extension = if ($IsWindows) { ".exe" } else { "" }
+    foreach ($name in @("initdb", "pg_ctl", "createdb", "pg_isready", "psql", "pg_dump", "pg_restore")) {
+        if (-not [string]::IsNullOrWhiteSpace($binaryDirectory)) {
+            $candidate = Join-Path $binaryDirectory ($name + $extension)
+            if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+                throw "Native PostgreSQL tool '$name' is unavailable in PROJECTA_POSTGRES_BIN."
+            }
+            $tools[$name] = (Resolve-Path -LiteralPath $candidate).Path
+            continue
+        }
+        $command = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($null -eq $command) {
+            throw "Native PostgreSQL server and client tools are required; missing '$name'."
+        }
+        $tools[$name] = $command.Source
+    }
+
+    $directories = @($tools.Values | ForEach-Object { [IO.Path]::GetDirectoryName([string]$_) } | Select-Object -Unique)
+    if ($directories.Count -ne 1) {
+        throw "Native PostgreSQL tools must come from one installation directory."
+    }
+    return @{
+        Tools = $tools
+        BinDirectory = [string]$directories[0]
+    }
+}
+
+$postgresInstallation = Resolve-PostgresTools
+$postgresTools = $postgresInstallation.Tools
+$postgresBinDirectory = $postgresInstallation.BinDirectory
+$uvCommand = Get-Command uv -CommandType Application -ErrorAction Stop | Select-Object -First 1
+$uv = $uvCommand.Source
+$password = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$password = $password.Replace("+", "-").Replace("/", "_")
 $results = [System.Collections.Generic.List[object]]::new()
+$clusters = [System.Collections.Generic.List[object]]::new()
+$savedEnvironment = @{}
+$backupChecksums = @{}
 $failure = $null
+$exitCode = 0
+$cleanupFailed = $false
+
+function Set-ProcessEnvironment([string]$Name, [string]$Value) {
+    if (-not $savedEnvironment.ContainsKey($Name)) {
+        $savedEnvironment[$Name] = [Environment]::GetEnvironmentVariable($Name, "Process")
+    }
+    [Environment]::SetEnvironmentVariable($Name, $Value, "Process")
+}
+
+function Restore-Environment {
+    foreach ($entry in $savedEnvironment.GetEnumerator()) {
+        [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, "Process")
+    }
+}
+
+function Protect-Text([string]$Text) {
+    if (-not [string]::IsNullOrEmpty($password) -and $Text.Contains($password)) {
+        return $Text.Replace($password, "[redacted]")
+    }
+    return $Text
+}
+
+function Invoke-Recorded([string]$Name, [scriptblock]$Command, [switch]$ExpectedFailure) {
+    $startedAt = [DateTime]::UtcNow
+    $output = @(& $Command 2>&1 | ForEach-Object { [string]$_ })
+    $commandExitCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
+    $safeOutput = @($output | Select-Object -Last 50 | ForEach-Object { Protect-Text $_ })
+    $results.Add([pscustomobject]@{
+        name = $Name
+        startedAt = $startedAt.ToString("o")
+        finishedAt = [DateTime]::UtcNow.ToString("o")
+        expectedFailure = [bool]$ExpectedFailure
+        exitCode = $commandExitCode
+        output = $safeOutput
+    })
+    $safeOutput | Select-Object -Last 10 | ForEach-Object { Write-Host $_ }
+    return [pscustomobject]@{
+        ExitCode = $commandExitCode
+        Output = $safeOutput
+    }
+}
+
+function Invoke-Checked([string]$Name, [scriptblock]$Command) {
+    $result = Invoke-Recorded $Name $Command
+    if ($result.ExitCode -ne 0) {
+        throw "$Name failed with exit code $($result.ExitCode)."
+    }
+    return $result.Output
+}
+
+function Invoke-ExpectedFailure([string]$Name, [scriptblock]$Command) {
+    $result = Invoke-Recorded $Name $Command -ExpectedFailure
+    if ($result.ExitCode -eq 0) {
+        throw "$Name unexpectedly succeeded."
+    }
+    return $result.Output
+}
+
+function Get-FreeLoopbackPort {
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    try {
+        return [int]$listener.LocalEndpoint.Port
+    } finally {
+        $listener.Stop()
+    }
+}
+
+function Wait-Postgres([object]$Cluster) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(90)
+    do {
+        try {
+            & $postgresTools["pg_isready"] --host 127.0.0.1 --port $Cluster.Port --username connector --dbname postgres 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) { return }
+        } catch { }
+        if ([DateTime]::UtcNow -ge $deadline) {
+            throw "$($Cluster.Name) PostgreSQL did not become ready."
+        }
+        Start-Sleep -Seconds 1
+    } while ($true)
+}
+
+function Start-PostgresServer([string]$Name, [string]$DataDirectory, [string]$LogPath, [int]$Port) {
+    $startedAt = [DateTime]::UtcNow
+    $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+    $startInfo.FileName = $postgresTools["pg_ctl"]
+    $startInfo.UseShellExecute = $false
+    $startInfo.ArgumentList.Add("-D")
+    $startInfo.ArgumentList.Add($DataDirectory)
+    $startInfo.ArgumentList.Add("-l")
+    $startInfo.ArgumentList.Add($LogPath)
+    $startInfo.ArgumentList.Add("-o")
+    $startInfo.ArgumentList.Add("-h 127.0.0.1 -p $Port")
+    $startInfo.ArgumentList.Add("-w")
+    $startInfo.ArgumentList.Add("start")
+    $process = $null
+    try {
+        $process = [System.Diagnostics.Process]::Start($startInfo)
+        if ($null -eq $process) {
+            throw "Could not start $Name PostgreSQL control process."
+        }
+        $process.WaitForExit()
+        $exitCode = [int]$process.ExitCode
+    } finally {
+        if ($null -ne $process) {
+            $process.Dispose()
+        }
+    }
+    $output = @()
+    if (Test-Path -LiteralPath $LogPath) {
+        $output = @(Get-Content -LiteralPath $LogPath -Tail 10)
+    }
+    $safeOutput = @($output | ForEach-Object { Protect-Text $_ })
+    $results.Add([pscustomobject]@{
+        name = "Start $Name PostgreSQL"
+        startedAt = $startedAt.ToString("o")
+        finishedAt = [DateTime]::UtcNow.ToString("o")
+        expectedFailure = $false
+        exitCode = $exitCode
+        output = $safeOutput
+    })
+    $safeOutput | Select-Object -Last 10 | ForEach-Object { Write-Host $_ }
+    if ($exitCode -ne 0) {
+        throw "Start $Name PostgreSQL failed with exit code $exitCode."
+    }
+}
+
+
+function Start-Postgres([string]$Name, [string]$DataDirectory, [string]$LogPath) {
+    $port = Get-FreeLoopbackPort
+    New-Item -ItemType Directory -Path (Split-Path -Parent $DataDirectory) -Force | Out-Null
+    $cluster = [pscustomobject]@{
+        Name = $Name
+        DataDirectory = $DataDirectory
+        Port = $port
+        LogPath = $LogPath
+        Running = $false
+    }
+    Invoke-Checked "Initialize $Name PostgreSQL" {
+        & $postgresTools["initdb"] -D $DataDirectory --username=connector "--pwfile=$passwordFile" --auth-host=scram-sha-256 --auth-local=scram-sha-256
+    } | Out-Null
+    Start-PostgresServer $Name $DataDirectory $LogPath $port
+    $cluster.Running = $true
+    $clusters.Add($cluster)
+    Wait-Postgres $cluster
+    Invoke-Checked "Create $Name application database" {
+        & $postgresTools["createdb"] --host 127.0.0.1 --port $port --username connector --maintenance-db=postgres projecta_recovery
+    } | Out-Null
+    return $cluster
+}
 
 function Set-DatabaseEnvironment([int]$Port, [string]$EvidenceRoot) {
-    $values = @{
+    foreach ($entry in @{
+        PROJECTA_API_DISABLE_DOTENV = "true"
+        PROJECTA_API_RUNTIME_MODE = "headless"
         PROJECTA_CONNECTOR_DATABASE_HOST = "127.0.0.1"
         PROJECTA_CONNECTOR_DATABASE_PORT = [string]$Port
         PROJECTA_CONNECTOR_DATABASE_NAME = "projecta_recovery"
         PROJECTA_CONNECTOR_DATABASE_USER = "connector"
         PROJECTA_CONNECTOR_DATABASE_PASSWORD = $password
         PROJECTA_EVIDENCE_ROOT = $EvidenceRoot
-    }
-    foreach ($entry in $values.GetEnumerator()) {
-        $path = "Env:$($entry.Key)"
-        if (-not $savedEnvironment.ContainsKey($entry.Key)) {
-            $savedEnvironment[$entry.Key] = @{
-                Exists = Test-Path $path
-                Value = if (Test-Path $path) { (Get-Item $path).Value } else { $null }
-            }
-        }
-        Set-Item -Path $path -Value $entry.Value
+        PGHOST = "127.0.0.1"
+        PGPORT = [string]$Port
+        PGDATABASE = "projecta_recovery"
+        PGUSER = "connector"
+        PGPASSWORD = $password
+        PGCONNECT_TIMEOUT = "5"
+    }.GetEnumerator()) {
+        Set-ProcessEnvironment $entry.Key ([string]$entry.Value)
     }
 }
 
 function Set-BackupEnvironment([int]$Port) {
-    Set-Item Env:PROJECTA_CONNECTOR_BACKUP_DATABASE_URL "postgresql+psycopg://connector@127.0.0.1:$Port/projecta_recovery"
-    Set-Item Env:PROJECTA_CONNECTOR_BACKUP_DATABASE_PASSWORD $password
-    Set-Item Env:PROJECTA_CONNECTOR_BACKUP_TOOL_IMAGE "postgres:16.4-alpine"
-}
-
-function Restore-Environment {
-    foreach ($entry in $savedEnvironment.GetEnumerator()) {
-        $path = "Env:$($entry.Key)"
-        if ($entry.Value.Exists) { Set-Item -Path $path -Value $entry.Value.Value }
-        else { Remove-Item -Path $path -ErrorAction SilentlyContinue }
-    }
-    foreach ($name in @("PROJECTA_CONNECTOR_BACKUP_DATABASE_URL", "PROJECTA_CONNECTOR_BACKUP_DATABASE_PASSWORD", "PROJECTA_CONNECTOR_BACKUP_TOOL_IMAGE")) {
-        Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue
-    }
-}
-
-function Invoke-Checked([string]$Name, [scriptblock]$Command) {
-    Write-Host "[S10-63] $Name"
-    $start = [DateTime]::UtcNow
-    $previousErrorActionPreference = $ErrorActionPreference
-    $previousNativePreference = $PSNativeCommandUseErrorActionPreference
-    try {
-        # Python migration/backup tools may use stderr for normal progress output.
-        $ErrorActionPreference = "Continue"
-        $PSNativeCommandUseErrorActionPreference = $false
-        $output = @(& $Command 2>&1 | ForEach-Object { [string]$_ })
-        $exitCode = if ($null -eq $LASTEXITCODE) { 0 } else { [int]$LASTEXITCODE }
-    } finally {
-        $ErrorActionPreference = $previousErrorActionPreference
-        $PSNativeCommandUseErrorActionPreference = $previousNativePreference
-    }
-    $results.Add([pscustomobject]@{
-        name = $Name
-        startedAt = $start.ToString("o")
-        finishedAt = [DateTime]::UtcNow.ToString("o")
-        exitCode = $exitCode
-        output = @($output | Select-Object -Last 50)
-    })
-    $output | Select-Object -Last 10 | ForEach-Object { Write-Host $_ }
-    if ($exitCode -ne 0) { throw "$Name failed with exit code $exitCode." }
-    return $output
-}
-
-function Wait-Postgres([string]$Name) {
-    $deadline = (Get-Date).AddSeconds(90)
-    do {
-        try {
-            docker exec $Name pg_isready -U connector -d projecta_recovery | Out-Null
-            if ($LASTEXITCODE -eq 0) { return }
-        } catch { }
-        if ((Get-Date) -gt $deadline) { throw "$Name did not become ready." }
-        Start-Sleep -Seconds 2
-    } while ($true)
-}
-
-function Get-HostPort([string]$Name) {
-    $mapping = @(docker port $Name 5432/tcp)
-    if ($LASTEXITCODE -ne 0) { throw "Could not resolve the temporary PostgreSQL port." }
-    $match = [regex]::Match(($mapping -join "`n"), ':(?<port>\d+)(?:\r?$)')
-    if (-not $match.Success) { throw "Could not resolve the temporary PostgreSQL port." }
-    return [int]$match.Groups["port"].Value
+    Set-ProcessEnvironment "PROJECTA_CONNECTOR_BACKUP_DATABASE_URL" "postgresql+psycopg://connector@127.0.0.1:$Port/projecta_recovery"
+    Set-ProcessEnvironment "PROJECTA_CONNECTOR_BACKUP_DATABASE_PASSWORD" $password
+    Set-ProcessEnvironment "PROJECTA_POSTGRES_BIN" $postgresBinDirectory
 }
 
 function Write-Evidence([string]$Status) {
     New-Item -ItemType Directory -Path (Split-Path -Parent $evidenceFile) -Force | Out-Null
-    [pscustomobject]@{
-        schemaVersion = "s10.recovery.v1"
+    $payload = [pscustomobject]@{
+        schemaVersion = "connector.recovery.v2"
         status = $Status
-        sourceContainer = $sourceName
-        restoreContainer = $restoreName
-        backupVersion = "connector-backup.v1"
-        failure = $failure
+        sourceStore = "isolated native PostgreSQL"
+        destinationStore = "isolated native PostgreSQL"
+        evidenceStores = @("source", "destination")
+        backupVersion = "connector-backup.v2"
+        checksums = $backupChecksums
+        failure = if ($failure) { Protect-Text $failure } else { $null }
         results = @($results)
-    } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $evidenceFile -Encoding utf8
+    }
+    $json = $payload | ConvertTo-Json -Depth 8
+    if ($json.Contains($password)) {
+        throw "Recovery evidence contains a forbidden value."
+    }
+    [IO.File]::WriteAllText($evidenceFile, $json + "`n", [Text.UTF8Encoding]::new($false))
 }
 
 try {
-    New-Item -ItemType Directory -Path $originalEvidence,$backupRoot,$tempRoot -Force | Out-Null
-    $savedEnvironment["POSTGRES_PASSWORD"] = @{
-        Exists = Test-Path Env:POSTGRES_PASSWORD
-        Value = if (Test-Path Env:POSTGRES_PASSWORD) { $env:POSTGRES_PASSWORD } else { $null }
+    $processEnvironment = [Environment]::GetEnvironmentVariables("Process")
+    foreach ($name in @($processEnvironment.Keys)) {
+        if ([string]$name -match '^(PROJECTA_|PG[A-Z0-9_]*$|POSTGRES_|DATABASE_URL$|OPENAI_API_KEY$|DEEPSEEK_API_KEY$|ANTHROPIC_API_KEY$|GITHUB_TOKEN$|GH_TOKEN$)') {
+            $savedEnvironment[[string]$name] = [Environment]::GetEnvironmentVariable([string]$name, "Process")
+            [Environment]::SetEnvironmentVariable([string]$name, $null, "Process")
+        }
     }
-    Set-Item Env:POSTGRES_PASSWORD $password
-    Invoke-Checked "Start isolated source PostgreSQL" {
-        docker run --detach --name $sourceName --publish-all --env POSTGRES_USER=connector --env POSTGRES_PASSWORD --env POSTGRES_DB=projecta_recovery postgres:16.4-alpine
+    Set-ProcessEnvironment "PATH" ($postgresBinDirectory + [IO.Path]::PathSeparator + $env:PATH)
+    Set-ProcessEnvironment "PROJECTA_POSTGRES_BIN" $postgresBinDirectory
+    New-Item -ItemType Directory -Path $scratchRoot -Force | Out-Null
+    if (-not $IsWindows) {
+        $privateMode = [IO.UnixFileMode]::UserRead -bor [IO.UnixFileMode]::UserWrite -bor [IO.UnixFileMode]::UserExecute
+        [IO.File]::SetUnixFileMode($scratchRoot, $privateMode)
     }
-    Wait-Postgres $sourceName
-    $sourcePort = Get-HostPort $sourceName
-    Set-DatabaseEnvironment $sourcePort $originalEvidence
-    Invoke-Checked "Apply connector migrations" {
-        uv run --project apps/api python -m projecta_api.operational.migrate upgrade
+    New-Item -ItemType Directory -Path $sourceEvidence -Force | Out-Null
+    [IO.File]::WriteAllText($passwordFile, $password, [Text.UTF8Encoding]::new($false))
+    Set-ProcessEnvironment "PGPASSWORD" $password
+    Set-ProcessEnvironment "PGUSER" "connector"
+    Set-ProcessEnvironment "PGCONNECT_TIMEOUT" "5"
+
+    $source = Start-Postgres "source" $sourceData $sourceLog
+    Set-DatabaseEnvironment $source.Port $sourceEvidence
+    Invoke-Checked "Apply connector migrations to source" {
+        & $uv run --project $apiRoot python -m projecta_api.operational.migrate upgrade
+    } | Out-Null
+    Invoke-Checked "Seed source installation, run, cursor, and evidence" {
+        & $uv run --project $apiRoot python (Join-Path $root "scripts/connector_recovery_fixture.py") seed
+    } | Out-Null
+    Set-BackupEnvironment $source.Port
+    Invoke-Checked "Create PostgreSQL and evidence backup" {
+        & $uv run --project $apiRoot python (Join-Path $root "scripts/connector_backup.py") backup --output $backupPath --evidence-root $sourceEvidence --confirm-quiesced
+    } | Out-Null
+    $manifestPath = Join-Path $backupPath "manifest.json"
+    $backupManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+    if ($backupManifest.backupVersion -ne "connector-backup.v2") {
+        throw "Recovery backup version is unsupported."
     }
-    Invoke-Checked "Seed source installation/run/cursor/evidence" {
-        uv run --project apps/api python scripts/connector_recovery_fixture.py seed
+    foreach ($name in @("connector-postgres.dump", "connector-evidence.tar")) {
+        $digest = [string]$backupManifest.files[$name].sha256
+        if ($digest -notmatch '^sha256:[0-9a-f]{64}$') {
+            throw "Recovery backup checksum is missing."
+        }
+        $backupChecksums[$name] = $digest
     }
-    Set-BackupEnvironment $sourcePort
-    $backupPath = Join-Path $backupRoot "backup"
-    Invoke-Checked "Create PostgreSQL/evidence backup" {
-        uv run --project apps/api python scripts/connector_backup.py backup --output $backupPath --evidence-root $originalEvidence --confirm-quiesced
-    }
-    Invoke-Checked "Teardown source stack" {
-        docker rm --force --volumes $sourceName
-    }
-    Invoke-Checked "Start isolated clean restore PostgreSQL" {
-        docker run --detach --name $restoreName --publish-all --env POSTGRES_USER=connector --env POSTGRES_PASSWORD --env POSTGRES_DB=projecta_recovery postgres:16.4-alpine
-    }
-    Wait-Postgres $restoreName
-    $restorePort = Get-HostPort $restoreName
-    Set-BackupEnvironment $restorePort
-    $restoreEvidence = Join-Path $restoredRoot "restore"
-    Invoke-Checked "Restore backup into isolated target" {
-        uv run --project apps/api python scripts/connector_recovery_drill.py --backup $backupPath --isolated-root $restoreEvidence --confirm-isolated
-    }
-    Set-DatabaseEnvironment $restorePort (Join-Path $restoreEvidence "evidence")
-    Invoke-Checked "Verify restored state and replay" {
-        uv run --project apps/api python scripts/connector_recovery_fixture.py verify
-    }
-    $previousErrorActionPreference = $ErrorActionPreference
-    $previousNativePreference = $PSNativeCommandUseErrorActionPreference
+    Invoke-Checked "Stop source PostgreSQL before restore" {
+        & $postgresTools["pg_ctl"] -D $source.DataDirectory -m fast -w stop
+    } | Out-Null
+    $source.Running = $false
+
+    $destination = Start-Postgres "destination" $destinationData $destinationLog
+    Set-DatabaseEnvironment $destination.Port $destinationEvidence
+    Set-BackupEnvironment $destination.Port
+    Invoke-Checked "Seed destination-only state before refused restore" {
+        & $postgresTools["psql"] -X --host 127.0.0.1 --port $destination.Port --username connector --dbname projecta_recovery --set ON_ERROR_STOP=1 --command "CREATE TABLE recovery_guard (marker text PRIMARY KEY); INSERT INTO recovery_guard VALUES ('preserved-target-state');"
+    } | Out-Null
+
+    $originalManifest = [IO.File]::ReadAllText($manifestPath)
+    $tamperedManifest = ConvertFrom-Json -InputObject $originalManifest -AsHashtable
+    $tamperedManifest.files["connector-evidence.tar"].sha256 = "sha256:" + ("0" * 64)
+    [IO.File]::WriteAllText(
+        $manifestPath,
+        ($tamperedManifest | ConvertTo-Json -Depth 8),
+        [Text.UTF8Encoding]::new($false)
+    )
     try {
-        $ErrorActionPreference = "Continue"
-        $PSNativeCommandUseErrorActionPreference = $false
-        $logs = docker logs $restoreName 2>&1 | Out-String
-    } finally {
-        $ErrorActionPreference = $previousErrorActionPreference
-        $PSNativeCommandUseErrorActionPreference = $previousNativePreference
-    }
-    if ($logs.Contains($password) -or $logs.Contains("secretReference")) { throw "Recovery PostgreSQL logs leaked a forbidden value." }
-    Write-Evidence "passed"
-    Write-Host "Sprint 10 isolated recovery passed. Evidence: $evidenceFile"
-    exit 0
-} catch {
-    $failure = $_.Exception.Message
-    try { Write-Evidence "failed" } catch { Write-Error "Could not write recovery evidence: $($_.Exception.Message)" }
-    Write-Error $failure
-    exit 1
-} finally {
-    $cleanupErrorActionPreference = $ErrorActionPreference
-    $cleanupNativePreference = $PSNativeCommandUseErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    $PSNativeCommandUseErrorActionPreference = $false
-    try {
-        foreach ($name in @($sourceName, $restoreName)) {
-            docker rm --force --volumes $name 2>$null | Out-Null
+        $refusedOutput = Invoke-ExpectedFailure "Refuse a backup with an altered evidence checksum" {
+            & $uv run --project $apiRoot python (Join-Path $root "scripts/connector_recovery_drill.py") --backup $backupPath --isolated-root $destinationRoot --confirm-isolated
+        }
+        if (-not (($refusedOutput -join "`n").Contains("BACKUP_CHECKSUM_MISMATCH"))) {
+            throw "Tampered recovery backup was refused for an unexpected reason."
         }
     } finally {
-        $ErrorActionPreference = $cleanupErrorActionPreference
-        $PSNativeCommandUseErrorActionPreference = $cleanupNativePreference
+        [IO.File]::WriteAllText($manifestPath, $originalManifest, [Text.UTF8Encoding]::new($false))
     }
-    if (Test-Path -LiteralPath $tempRoot) {
-        Remove-Item -LiteralPath $tempRoot -Recurse -Force
+    if (Test-Path -LiteralPath $destinationRoot) {
+        throw "Refused restore changed the isolated evidence destination."
     }
+    $guard = Invoke-Checked "Verify destination state survived refused restore" {
+        & $postgresTools["psql"] -X --host 127.0.0.1 --port $destination.Port --username connector --dbname projecta_recovery --no-align --tuples-only --command "SELECT marker FROM recovery_guard"
+    }
+    if (@($guard) -notcontains "preserved-target-state") {
+        throw "Refused restore lost pre-existing destination state."
+    }
+
+    Invoke-Checked "Restore backup into isolated destination" {
+        & $uv run --project $apiRoot python (Join-Path $root "scripts/connector_recovery_drill.py") --backup $backupPath --isolated-root $destinationRoot --confirm-isolated
+    } | Out-Null
+    Set-DatabaseEnvironment $destination.Port $destinationEvidence
+    Invoke-Checked "Verify restored state, replay, cursor, and evidence readback" {
+        & $uv run --project $apiRoot python (Join-Path $root "scripts/connector_recovery_fixture.py") verify
+    } | Out-Null
+
+    Invoke-Checked "Stop destination PostgreSQL after verification" {
+        & $postgresTools["pg_ctl"] -D $destination.DataDirectory -m fast -w stop
+    } | Out-Null
+    $destination.Running = $false
+    $serverLogs = @()
+    foreach ($logPath in @($source.LogPath, $destination.LogPath)) {
+        if (Test-Path -LiteralPath $logPath) {
+            $serverLogs += [IO.File]::ReadAllText($logPath)
+        }
+    }
+    if (($serverLogs -join "`n").Contains($password) -or ($serverLogs -join "`n").Contains("secretReference")) {
+        throw "Recovery PostgreSQL logs leaked a forbidden value."
+    }
+    Write-Evidence "passed"
+    Write-Host "Native isolated connector recovery passed. Evidence: $evidenceFile"
+} catch {
+    $failure = Protect-Text $_.Exception.Message
+    $exitCode = 1
+    try {
+        Write-Evidence "failed"
+    } catch {
+        Write-Error "Could not write recovery evidence: $(Protect-Text $_.Exception.Message)" -ErrorAction Continue
+    }
+    Write-Error $failure -ErrorAction Continue
+} finally {
+    for ($index = $clusters.Count - 1; $index -ge 0; $index--) {
+        $cluster = $clusters[$index]
+        if (-not $cluster.Running) { continue }
+        $stopOutput = @(& $postgresTools["pg_ctl"] -D $cluster.DataDirectory -m fast -w stop 2>&1)
+        $stopExitCode = [int]$LASTEXITCODE
+        if ($stopExitCode -ne 0) {
+            $stopOutput = @(& $postgresTools["pg_ctl"] -D $cluster.DataDirectory -m immediate -w stop 2>&1)
+            $stopExitCode = [int]$LASTEXITCODE
+        }
+        if ($stopExitCode -eq 0) {
+            $cluster.Running = $false
+        } else {
+            $cleanupFailed = $true
+            Write-Error "Could not stop temporary $($cluster.Name) PostgreSQL cluster." -ErrorAction Continue
+        }
+    }
+    if (-not $cleanupFailed -and (Test-Path -LiteralPath $scratchRoot)) {
+        try {
+            Remove-Item -LiteralPath $scratchRoot -Recurse -Force
+        } catch {
+            $cleanupFailed = $true
+            Write-Error "Could not remove temporary recovery data." -ErrorAction Continue
+        }
+    }
+    if ($cleanupFailed) { $exitCode = 1 }
     Restore-Environment
 }
+
+exit $exitCode

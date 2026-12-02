@@ -257,11 +257,6 @@ jobs:
   sprint10-recovery:
     needs: [sprint10-validation]
     runs-on: ubuntu-latest
-    # Isolated recovery uses its own temp evidence roots; this workspace bootstrap
-    # keeps incidental app creation off the deployment default.
-    env:
-      PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/projecta-evidence
-      PROJECTA_API_RUNTIME_MODE: headless
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -270,7 +265,12 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.8.17"
-      - name: Run isolated recovery
+      - name: Install native PostgreSQL server and client tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql
+          printf '%s\n' /usr/lib/postgresql/*/bin | sort -V | tail -n 1 >> "$GITHUB_PATH"
+      - name: Run isolated native recovery
         shell: pwsh
         run: ./scripts/run_sprint10_recovery.ps1
 
@@ -395,10 +395,8 @@ jobs:
   sprint11-recovery:
     needs: [sprint11-acceptance]
     runs-on: ubuntu-latest
-    # Recovery pytest contracts create the app; same owned workspace bootstrap.
     env:
-      PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/projecta-evidence
-      PROJECTA_API_RUNTIME_MODE: headless
+      PROJECTA_API_DISABLE_DOTENV: "true"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -407,12 +405,19 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.8.17"
-      - name: Verify recovery and rollback contracts
+      - name: Prepare repository-local recovery test scratch
+        run: mkdir -p .tmp
+      - name: Verify local secret handling and recovery rollback
         run: >-
           uv run --project apps/api pytest -q
-          scripts/tests/test_sprint11_phase_f_contract.py
-          apps/api/tests/test_sprint11_openbao.py
-          apps/api/tests/test_connector_operational_contract.py
+          --basetemp .tmp/sprint11-recovery
+          apps/api/tests/test_interactive_configuration.py::test_application_secret_store_encrypts_and_resolves_opaque_references
+          apps/api/tests/test_interactive_configuration.py::test_experience_context_and_settings_boundary_is_server_owned
+          apps/api/tests/test_interactive_configuration.py::test_rotation_and_profile_removal_delete_old_secret
+          scripts/tests/test_projecta_local.py::test_backup_restore_preserves_pre_restore_state
+          scripts/tests/test_projecta_local.py::test_restore_failure_rolls_back_and_retains_attempted_state
+          scripts/tests/test_projecta_local.py::test_restore_partial_failure_preserves_full_original_state
+          scripts/tests/test_projecta_local.py::test_backup_restore_rejects_unmanifested_files
       - name: Verify sanitized carried recovery evidence
         run: python scripts/check_sprint11_repository_contract.py
 

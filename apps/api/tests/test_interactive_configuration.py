@@ -23,9 +23,13 @@ def test_application_secret_store_encrypts_and_resolves_opaque_references() -> N
     store = ApplicationEncryptedSecretStore(database, SecretStr(Fernet.generate_key().decode()))
 
     reference = store.create(SecretStr("do-not-persist-this"))
-
     assert reference.startswith("secret_")
+    count_after_create = database.execute("SELECT COUNT(*) FROM secret_records").fetchone()
+    assert count_after_create is not None and count_after_create[0] == 1
+
     assert store.resolve(reference).get_secret_value() == "do-not-persist-this"
+    count_after_resolve = database.execute("SELECT COUNT(*) FROM secret_records").fetchone()
+    assert count_after_resolve is not None and count_after_resolve[0] == 1
     row = database.execute(
         "SELECT ciphertext FROM secret_records WHERE secret_reference = ?", (reference,)
     ).fetchone()
@@ -230,6 +234,7 @@ async def test_experience_context_and_settings_boundary_is_server_owned() -> Non
     assert read.status_code == 200
     assert read.json()["profile"]["model"] == "interactive-model"
     assert read.json()["profile"]["credentialConfigured"] is True
+    assert "interactive-secret" not in write.text
     assert "interactive-secret" not in read.text
     assert read.headers["X-Request-Id"].startswith("experience-")
     snapshot = app.state.runtime_configuration.resolve_llm(

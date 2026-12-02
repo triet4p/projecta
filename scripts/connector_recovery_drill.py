@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
+import sys
+import tarfile
 from pathlib import Path
 
-from connector_backup import BACKUP_VERSION, restore_backup
+from connector_backup import BACKUP_VERSION, BackupIntegrityError, restore_backup
 
 
 def verify_evidence(isolated_root: Path) -> int:
@@ -27,21 +30,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--isolated-root", type=Path, required=True)
     parser.add_argument("--confirm-isolated", action="store_true")
     args = parser.parse_args(argv)
-    manifest = json.loads((args.backup / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("backupVersion") != BACKUP_VERSION:
-        raise SystemExit("unsupported connector backup version")
-    # restore_backup reads database URL/password only from environment through
-    # its CLI boundary; this drill is intentionally not a shared-stack command.
-    from connector_backup import _env
+    try:
+        manifest = json.loads((args.backup / "manifest.json").read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict) or manifest.get("backupVersion") != BACKUP_VERSION:
+            raise ValueError("backup version is unsupported")
+        from connector_backup import _env
 
-    restore_backup(
-        args.backup,
-        args.isolated_root,
-        _env("PROJECTA_CONNECTOR_BACKUP_DATABASE_URL"),
-        _env("PROJECTA_CONNECTOR_BACKUP_DATABASE_PASSWORD"),
-        args.confirm_isolated,
-    )
-    print(f"restored evidence objects: {verify_evidence(args.isolated_root)}")
+        restore_backup(
+            args.backup,
+            args.isolated_root,
+            _env("PROJECTA_CONNECTOR_BACKUP_DATABASE_URL"),
+            _env("PROJECTA_CONNECTOR_BACKUP_DATABASE_PASSWORD"),
+            args.confirm_isolated,
+        )
+        print(f"restored evidence objects: {verify_evidence(args.isolated_root)}")
+    except BackupIntegrityError:
+        print("connector recovery failed: BACKUP_CHECKSUM_MISMATCH", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, subprocess.SubprocessError, tarfile.TarError):
+        print("connector recovery failed: RECOVERY_REFUSED", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -1366,3 +1366,17 @@ starting another local runtime.
 **Fix / workaround:** Never run a packaged interpreter in place against a root that must stay pristine. Set `PYTHONDONTWRITEBYTECODE=1` and/or pass `-B`, pin `TEMP`/`TMP`/CWD to a task root, and run the proof against a throwaway copy or wrap it in a before/after inventory snapshotted through a runner that fails with the named added paths (`artifacts/sprint-15/proof/S15-13-W9/packaged-runtime-proof-runner.ps1`). Diagnose a refusal with `artifacts/sprint-15/proof/S15-13-W9/package-inventory.ps1`, which lists extra/missing/size-changed paths. Recover by re-extracting the pinned archive into a NEW root — never by deleting files from an evidence root, editing the manifest, or whitelisting extras.
 
 **Watch out for:** Any packaged CPython proof (export/import harnesses, pytest against a staged root, ad-hoc `-c` imports) is a writer unless bytecode is suppressed. A staged root is a verification subject, not a scratch directory; `__pycache__` under `projecta/api/src` or `runtime/python/Lib/site-packages` is the signature, and this package's interpreter suffix is `.cpython-312`.
+
+## [2026-12-03] A native Windows PostgreSQL start can keep a PowerShell capture waiting
+
+**Symptom:** The recovery runner stopped after `initdb`; PostgreSQL logged that it was ready, but the script did not advance to database creation or migration.
+**Root cause:** PowerShell's captured native-command pipeline waited on stdout/stderr handles inherited by the long-lived `pg_ctl`-started server. `Start-Process -Wait` was also unsuitable because it waits for the process and its descendants.
+**Fix / workaround:** Start `pg_ctl` through `System.Diagnostics.ProcessStartInfo` and wait on that direct process with `Process.WaitForExit()`. Keep server output in PostgreSQL's `-l` log and record a bounded tail after startup.
+**Watch out for:** On Windows, a native daemon launcher may return while its child retains inherited handles. Avoid capturing startup through a pipeline or waiting for the full descendant tree.
+
+## [2026-12-03] Multiple uv executables form an invalid PowerShell command
+
+**Symptom:** Invoking `$uv` failed because the error named two absolute `uv.exe` paths as one executable.
+**Root cause:** `Get-Command uv -CommandType Application` returned every matching application; `.Source` was an array and PowerShell treated it as one joined command name when passed to `&`.
+**Fix / workaround:** Select one command before accessing `.Source` with `Get-Command uv -CommandType Application | Select-Object -First 1`.
+**Watch out for:** Any PowerShell runner that assumes a command lookup has exactly one result should select one executable explicitly when PATH may contain multiple installations.

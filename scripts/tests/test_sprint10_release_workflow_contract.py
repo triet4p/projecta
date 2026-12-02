@@ -51,6 +51,16 @@ class Sprint10ReleaseWorkflowContractTests(unittest.TestCase):
         self.assertIn("PROJECTA_NATIVE_SYSTEM_POSTGRES_ADMIN_URL", acceptance)
         self.assertIn("run_sprint10_acceptance.ps1", acceptance)
 
+    def test_recovery_job_uses_owned_native_postgres_clusters(self) -> None:
+        recovery = (
+            self.source.split("\n  sprint10-recovery:", 1)[1]
+            .split("\n  sprint10-frontend-format:", 1)[0]
+        )
+        self.assertIn("apt-get install --yes postgresql", recovery)
+        self.assertIn("/usr/lib/postgresql/*/bin", recovery)
+        self.assertIn("run_sprint10_recovery.ps1", recovery)
+        self.assertNotIn("services:", recovery)
+        self.assertNotIn("docker", recovery.lower())
 
 if __name__ == "__main__":
     unittest.main()

@@ -706,13 +706,12 @@ def test_backup_restore_preserves_pre_restore_state(local_paths: launcher.Projec
     backup_id = manager.create()
     (local_paths.data / "postgres" / "database.bin").write_bytes(b"changed database")
     (local_paths.data / "fuseki" / "store.bin").write_bytes(b"changed graph store")
+    local_paths.protected_secrets.write_bytes(b"changed protected-secret blob")
 
     previous_state = manager.restore(backup_id)
 
-    assert (local_paths.data / "postgres" / "database.bin").read_bytes() == b"original database"
-    assert (local_paths.data / "fuseki" / "store.bin").read_bytes() == b"original graph store"
-    assert (previous_state / "data" / "postgres" / "database.bin").read_bytes() == b"changed database"
-    assert (previous_state / "data" / "fuseki" / "store.bin").read_bytes() == b"changed graph store"
+    assert ((local_paths.data / "postgres" / "database.bin").read_bytes(), (local_paths.data / "fuseki" / "store.bin").read_bytes(), local_paths.protected_secrets.read_bytes()) == (b"original database", b"original graph store", b"test protected-secret blob")
+    assert ((previous_state / "data" / "postgres" / "database.bin").read_bytes(), (previous_state / "data" / "fuseki" / "store.bin").read_bytes(), (previous_state / "secrets" / "launcher.dpapi").read_bytes()) == (b"changed database", b"changed graph store", b"changed protected-secret blob")
 
 
 def test_restore_failure_rolls_back_and_retains_attempted_state(
@@ -768,11 +767,11 @@ def test_restore_partial_failure_preserves_full_original_state(
     manager = launcher.BackupManager(local_paths)
     backup_id = manager.create()
     (local_paths.data / "fuseki" / "store.bin").write_bytes(b"changed graph store")
+    local_paths.protected_secrets.write_bytes(b"changed protected-secret blob")
     original_move = launcher._move_state
     state = {"failed": False}
 
     def fail_once_on_secrets_placement(source: Path, destination: Path) -> None:
-        # A transient placement failure: rollback moves must then proceed normally.
         if destination == local_paths.data_root / "secrets" / "launcher.dpapi" and not state["failed"]:
             state["failed"] = True
             raise OSError("synthetic late restore failure")
@@ -783,22 +782,19 @@ def test_restore_partial_failure_preserves_full_original_state(
         manager.restore(backup_id)
 
     assert failure.value.code == "BACKUP_RESTORE_ROLLED_BACK"
-    assert (local_paths.data / "postgres" / "database.bin").read_bytes() == b"original database"
-    assert (local_paths.data / "fuseki" / "store.bin").read_bytes() == b"changed graph store"
-    assert (local_paths.data / "sqlite" / "catalog.db").read_bytes() == b"original catalog"
-    assert (local_paths.data / "evidence" / "record.json").read_text(encoding="utf-8") == "original evidence"
+    assert ((local_paths.data / "postgres" / "database.bin").read_bytes(), (local_paths.data / "fuseki" / "store.bin").read_bytes(), (local_paths.data / "sqlite" / "catalog.db").read_bytes()) == (b"original database", b"changed graph store", b"original catalog")
+    assert ((local_paths.data / "evidence" / "record.json").read_text(encoding="utf-8"), local_paths.protected_secrets.read_bytes()) == ("original evidence", b"changed protected-secret blob")
 
 
 def test_backup_restore_rejects_unmanifested_files(local_paths: launcher.ProjectaPaths) -> None:
     manager = launcher.BackupManager(local_paths)
     backup_id = manager.create()
     (local_paths.backups / backup_id / "items" / "data" / "unverified.bin").write_bytes(b"injected")
-
+    local_paths.protected_secrets.write_bytes(b"changed protected-secret blob")
     with pytest.raises(launcher.RuntimeFailure, match="incomplete or changed") as failure:
         manager.restore(backup_id)
-
     assert failure.value.code == "BACKUP_CONTENT_INVALID"
-    assert (local_paths.data / "postgres" / "database.bin").read_bytes() == b"original database"
+    assert ((local_paths.data / "postgres" / "database.bin").read_bytes(), local_paths.protected_secrets.read_bytes()) == (b"original database", b"changed protected-secret blob")
 
 
 def test_backup_requires_runtime_ports_to_be_quiescent(

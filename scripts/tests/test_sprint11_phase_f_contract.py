@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-import json
-import sys
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-from sprint11_backup import BACKUP_VERSION, create_bundle, restore_bundle
 
 
 def test_phase_f_scripts_and_compose_boundaries_exist() -> None:
@@ -24,9 +19,6 @@ def test_phase_f_scripts_and_compose_boundaries_exist() -> None:
         "scripts/run_sprint11_github_public_issues_edit_journey.ps1",
         "scripts/provision_github_public_issues_setup.py",
         "scripts/check_sprint11_github_live_evidence.py",
-        "scripts/sprint11_backup.py",
-        "scripts/sprint11_cold_recovery.py",
-        "scripts/run_sprint11_cold_recovery.ps1",
     )
     for relative in required:
         assert (ROOT / relative).is_file()
@@ -68,49 +60,6 @@ def test_acceptance_tls_material_is_short_lived_and_git_ignored() -> None:
     assert '"-days", "7"' in generator
     for marker in ("infra/openbao/tls/", "infra/keycloak/tls/", "infra/edge/tls/"):
         assert marker in ignore
-
-
-def test_coordinated_bundle_restores_only_into_isolated_target(tmp_path: Path) -> None:
-    postgres = tmp_path / "postgres.dump"
-    keycloak = tmp_path / "keycloak.json"
-    openbao = tmp_path / "openbao.enc"
-    evidence = tmp_path / "evidence"
-    output = tmp_path / "bundle"
-    postgres.write_bytes(b"postgres-state")
-    keycloak.write_text(json.dumps({"realm": "projecta"}), encoding="utf-8")
-    openbao.write_bytes(b"encrypted-snapshot")
-    (evidence / "project").mkdir(parents=True)
-    (evidence / "project" / "metadata.json").write_text("{}", encoding="utf-8")
-    manifest = create_bundle(output, postgres_dump=postgres, evidence_root=evidence, keycloak_export=keycloak, openbao_snapshot=openbao, confirm_quiesced=True)
-    assert manifest.is_file()
-    payload = json.loads(manifest.read_text(encoding="utf-8"))
-    assert payload["backupVersion"] == BACKUP_VERSION
-    restored = restore_bundle(output, tmp_path / "restored", confirm_isolated=True)
-    assert restored.is_file()
-    assert (tmp_path / "restored" / "evidence" / "project" / "metadata.json").is_file()
-    with pytest.raises(ValueError, match="unsafe"):
-        restore_bundle(output, output / "nested", confirm_isolated=True)
-
-
-def test_cold_recovery_requires_operator_confirmations() -> None:
-    script = (ROOT / "scripts/sprint11_cold_recovery.py").read_text(encoding="utf-8")
-    for marker in ("manual-unseal-confirmed", "sessions-invalidated", "workload-reauthenticated", "replayMustRemainIdempotent"):
-        assert marker in script
-
-
-def test_stateful_cold_recovery_executes_every_restored_boundary() -> None:
-    runner = (ROOT / "scripts/run_sprint11_cold_recovery.ps1").read_text(encoding="utf-8")
-    for marker in (
-        "Create runtime Keycloak realm export",
-        "Create OpenBao Raft snapshot",
-        "Destroy complete source state",
-        "Restore complete PostgreSQL state",
-        "Invalidate all restored Projecta sessions",
-        "Verify restored evidence and idempotent replay",
-        "original recovery shares",
-        "Re-establish workload AppRole authentication",
-    ):
-        assert marker in runner
 
 
 def test_phase_f_repository_gate_rejects_paid_and_unbounded_surfaces() -> None:
