@@ -15,13 +15,9 @@ from projecta_api.connectors.authorization import (
     LocalConnectorPrincipalAdapter,
     ProductionConnectorPrincipalAdapter,
 )
+from projecta_api.errors import IdentityError
 from projecta_api.identity.models import SessionRecord
-from projecta_api.identity.oidc import (
-    IdentityError,
-    IdentityService,
-    _validate_claims,
-    validate_id_token,
-)
+from projecta_api.identity.oidc import IdentityService, _validate_claims, validate_id_token
 from projecta_api.identity.repository import InMemoryIdentityRepository
 from projecta_api.main import create_app
 

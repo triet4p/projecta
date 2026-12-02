@@ -1,11 +1,11 @@
-"""Projecta-owned role and capability decisions."""
+"""Application capability policy shared by local and production request routes."""
 
 from __future__ import annotations
 
 from fastapi import Request
 
 from projecta_api.context import TrustedRequestContext
-from projecta_api.identity.oidc import IdentityError
+from projecta_api.errors import IdentityError
 
 
 def require_capability(request: Request, context: TrustedRequestContext, capability: str) -> None:

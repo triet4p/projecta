@@ -6,7 +6,8 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
 from projecta_api.correlation import resolve_correlation
-from projecta_api.identity.oidc import IdentityError, IdentityService
+from projecta_api.errors import IdentityError
+from projecta_api.identity.oidc import IdentityService
 
 
 def add_identity_routes(router: APIRouter) -> None:

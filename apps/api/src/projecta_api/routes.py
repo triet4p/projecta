@@ -100,7 +100,7 @@ from projecta_api.graph_projection import (
     required,
     required_list,
 )
-from projecta_api.identity.policy import require_capability
+from projecta_api.local_security import require_capability
 from projecta_api.models import (
     CaptureRequest,
     CaptureResponse,

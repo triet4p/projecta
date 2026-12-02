@@ -13,9 +13,9 @@ from projecta_api.configuration.ports import SecretScope
 from projecta_api.connectors.secrets import ConnectorSecretError, ConnectorSecretPolicy
 from projecta_api.connectors.teams import TeamsAdapter, TeamsProviderError, _GraphResponse
 from projecta_api.connectors.teams_auth import TeamsCredentialProvider
+from projecta_api.errors import IdentityError
 from projecta_api.identity.models import SessionRecord
-from projecta_api.identity.oidc import IdentityError, IdentityService, _get_json
-from projecta_api.identity.repository import InMemoryIdentityRepository
+from projecta_api.identity.oidc import IdentityService, _get_json
 from projecta_api.operational.ports import InstallationRecord
 from projecta_api.secrets.approle import FileAppRoleTokenProvider
 from projecta_api.secrets.openbao import (

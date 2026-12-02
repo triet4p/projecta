@@ -42,6 +42,7 @@ from projecta_api.connectors.teams_auth import HttpCertificateTokenExchange, Tea
 from projecta_api.connectors.teams_setup import PostgresTeamsSetupRegistry
 from projecta_api.context import LocalExperienceContextMiddleware
 from projecta_api.correlation import resolve_correlation
+from projecta_api.errors import IdentityError
 from projecta_api.evidence.local import LocalEvidenceStore
 from projecta_api.export_fence import ProjectWriteFence, ProjectWriteFenceMiddleware
 from projecta_api.extraction.correction_burden import (
@@ -59,7 +60,7 @@ from projecta_api.extraction.review_receipts import (
 )
 from projecta_api.extraction.service import ExtractionOrchestrator
 from projecta_api.identity.middleware import CsrfMiddleware
-from projecta_api.identity.oidc import IdentityError, IdentityService
+from projecta_api.identity.oidc import IdentityService
 from projecta_api.identity.readiness import oidc_ready
 from projecta_api.identity.repository import InMemoryIdentityRepository, PostgresIdentityRepository
 from projecta_api.identity.routes import add_identity_routes, map_identity_error

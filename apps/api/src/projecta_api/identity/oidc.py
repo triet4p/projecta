@@ -18,19 +18,10 @@ from cryptography.hazmat.primitives.hashes import SHA256
 from projecta_api.config import Settings
 from projecta_api.context import TrustedActorContext, TrustedRequestContext
 from projecta_api.correlation import resolve_correlation
+from projecta_api.errors import IdentityError
 from projecta_api.identity.models import IdentityPrincipal, LoginAttempt, SessionRecord
 from projecta_api.identity.repository import IdentityRepository
 from projecta_api.operational.audit import SecurityAuditSink, emit_safe
-
-
-class IdentityError(RuntimeError):
-    """Finite public identity failure."""
-
-    def __init__(self, code: str, status_code: int = 401) -> None:
-        self.code = code
-        self.status_code = status_code
-        super().__init__(code)
-
 
 class OidcTokenClient(Protocol):
     async def exchange(self, code: str, verifier: str) -> dict[str, Any]: ...
