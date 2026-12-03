@@ -1,13 +1,19 @@
 # Tech Stack
 
+> **Current stack status:** Projecta currently ships a native Windows per-user
+> Desktop and local backend on loopback. The Semantic Core is Java 21. The Rust
+> `projecta` business CLI and Java 25 upgrade are planned but not yet delivered.
+> Other provider, storage, and scale-out options below are future design choices
+> unless explicitly labeled current; they are not install prerequisites.
+
 ## 1. Nguyên tắc lựa chọn
 
-- Python là ngôn ngữ chính cho application, agent và connector orchestration.
-- Java hoặc Kotlin dùng cho Semantic Core dựa trên Apache Jena.
-- RDF/OWL/SHACL/SPARQL là semantic stack.
-- PostgreSQL giữ operational state.
-- Connector và LLM đều thông qua abstraction.
-- Mọi thành phần core phải production-oriented về kiến trúc, dù external integration có thể được triển khai tăng dần.
+- Python 3.12 is the Application API and workflow language.
+- Java 21 with Apache Jena is the current Semantic Core runtime.
+- RDF/OWL/SHACL/SPARQL form the semantic stack.
+- PostgreSQL, SQLite, Fuseki/TDB2, and the local Evidence Store own separate state.
+- Connector and LLM access use explicit application abstractions.
+- Current delivery is a per-user Windows product; hosted production and scale-out require a new decision.
 
 ---
 
@@ -29,8 +35,8 @@
 
 | Thành phần | Công nghệ |
 |---|---|
-| Language | Java 21 hoặc Kotlin |
-| Framework | Spring Boot hoặc lightweight Javalin/Quarkus |
+| Language | Java 21 (current packaged runtime) |
+| Framework | Javalin |
 | RDF framework | Apache Jena |
 | SPARQL server | Fuseki |
 | Persistent RDF store | TDB2 |
@@ -70,24 +76,20 @@ Python không gửi arbitrary SPARQL update trực tiếp vào asserted graph.
 
 | Môi trường | Công nghệ |
 |---|---|
-| Local/self-hosted | MinIO |
-| Azure | Azure Blob Storage |
-| AWS-compatible | S3 |
+| Current Windows runtime | Content-addressed files in the per-user Evidence Store |
+| Future external storage | A reviewed `ObjectStorage` adapter, if required |
 
-Lưu:
-
-- Raw connector payload.
-- Attachment.
-- Document.
-- Research snapshot.
-- Export artifact.
-- Large evidence content.
+Gói hiện hành không chạy MinIO, Azure Blob hay S3 service. Raw source bytes,
+attachments, imports, and exports remain in local per-user storage.
 
 RDF chỉ giữ metadata, URI và provenance.
 
 ---
 
 ## 6. Search and Vector Retrieval
+
+> The current package has no separate OpenSearch or pgvector service. The
+> options below are future designs, not local installation requirements.
 
 Lựa chọn ưu tiên:
 
@@ -116,6 +118,10 @@ Không dùng vector index làm source of truth.
 ---
 
 ## 7. Event and Workflow Infrastructure
+
+The packaged local runtime does not require Kafka, Redpanda, Temporal, or a
+background worker service. These are future options, not current deployment
+dependencies.
 
 | Thành phần | Công nghệ đề xuất |
 |---|---|
@@ -147,6 +153,10 @@ Khuyến nghị:
 | Local serving | vLLM/Ollama khi cần dữ liệu riêng tư |
 
 Không bind domain module trực tiếp vào SDK của một provider.
+
+Projecta runs locally but is not an offline guarantee: a user-configured
+provider or enabled external connector may contact its service. Manual capture
+does not require provider calls.
 
 ---
 
@@ -208,27 +218,25 @@ Sprint 7 screens:
 - Bounded grounded project Q&A.
 - Experience diagnostics, limited to local-mode operations.
 
-Project dashboard, connector settings, graph visualization, and full audit
-inspector remain future capabilities. The current local-only product has no OIDC
-or multi-user authentication path; any reversal requires a new deployment
-decision.
+The current Desktop includes project/workspace navigation, supported connector
+settings, graph views, and local diagnostics. A full audit inspector and hosted
+multi-user administration are not current capabilities. OIDC, remote user
+identity, and multi-user authorization require a new deployment decision.
 
 ---
 
 ## 11. Security
 
 - Server-owned per-user actor and project context.
-- Loopback Host/Origin enforcement.
-- Project isolation and local connector action capabilities.
+- Loopback Host/Origin enforcement at the local API boundary.
+- Project isolation and explicitly enabled local connector capabilities.
 - DPAPI/Fernet encryption for local secret material; opaque references and safe logs.
-- Signed webhook verification.
-- Audit trail.
-- Model routing policy.
-- Data-retention metadata.
-- Least-privilege connector scopes.
+- Tauri navigation and permission boundary; no native command bridge to the SPA.
+- Audit trail and bounded model/provider routing.
+- Least-privilege connector scopes and local data-retention controls.
 
-OIDC, remote user identity, and multi-user authorization are not part of the
-current product; a future integration requires a new deployment decision.
+The current runtime has no OIDC sign-in or remote identity provider. Local
+loopback is not a multi-user or network-facing authorization boundary.
 
 ---
 
@@ -268,16 +276,20 @@ prompt or provider payloads.
 
 - Projecta is a local-only Windows application installed per-user under
   `%LOCALAPPDATA%`; its services bind to loopback.
-- The Tauri Desktop uses the bundled web UI and local Application API.
-  `ProjectaLocal.exe` owns the per-user lifecycle for the API, Semantic Core,
-  PostgreSQL, and Fuseki/TDB2.
-- The packaged runtime includes pinned dependencies, so installing the product
-  does not require Docker or developer toolchains. Source builds use the
-  component-specific native toolchains.
+- The Tauri Desktop is the current supported user entry; it opens the bundled
+  SPA and starts the owned API, Semantic Core, PostgreSQL, and Fuseki/TDB2 tree.
+- The current Semantic Core uses Java 21. Java 25 is a planned upgrade, not the
+  runtime in the current package.
+- The Rust `projecta` business CLI is planned but not delivered. The bundled
+  `ProjectaLocal.exe` is an internal lifecycle supervisor, not that CLI.
+- The installer checks WebView2 Evergreen and Visual C++ prerequisites; a
+  packaged install does not require Docker, Java, Python, Node, or `uv`.
+- Source builds use component-specific native toolchains; `.env.example` and
+  `setup-local-env.ps1` are local source/test guidance only.
 - CI runs native processes and runner-owned PostgreSQL; it does not require
   workflow container services.
-- Keep the native build, health, setup, backup, and recovery entry points under
-  `scripts/`; their scratch data stays separate from user runtime data.
+- Keep native build, health, setup, backup, and recovery entry points under
+  `scripts/`; scratch data stays separate from user runtime data.
 
 ### Historical deployment models
 
@@ -316,8 +328,8 @@ Current conventions:
   native package inputs and outputs.
 - The shared Fuseki configuration is `infra/fuseki/fuseki-config.ttl`;
   `projecta_local.py` maps its data location into the per-user runtime.
-- `.env.example` and `setup-local-env.ps1` provide local settings only; `.env`
-  remains user-local and ignored.
+- `.env.example` and `setup-local-env.ps1` provide local source/test settings only;
+  the packaged Desktop uses per-user runtime configuration and `.env` remains ignored.
 - Current deployment uses native Windows processes on loopback. Container
   deployment files and Docker-dependent workflows are not part of this layout.
 - Projecta-specific skills are versioned with the repository in `.agents/skills/`.
@@ -328,20 +340,20 @@ Current conventions:
 ## 15. Chốt stack
 
 ```text
-Primary language: Python
-Semantic language: Java/Kotlin
-Frontend: TypeScript/React
+Primary language: Python 3.12
+Semantic language: Java 21 (current; Java 25 upgrade not completed)
+Frontend: TypeScript/React inside the Tauri Desktop
+Current user entry point: per-user Windows Desktop
 Semantic store: Apache Jena Fuseki + TDB2
 Ontology: RDF + OWL
 Validation: SHACL
 Query: SPARQL
 Reasoning: Jena Rules
-Operational DB: PostgreSQL
-Raw files: MinIO/Azure Blob/S3
-Search: OpenSearch hoặc pgvector
-Events: PostgreSQL Outbox trước; Kafka/Redpanda khi volume yêu cầu
-LLM: Provider-agnostic gateway
-Local deployment: Native Windows per-user runtime on loopback
-Current production/scale-out topology: Not part of the local-only product
-Docker/Compose: Historical, not used by current build or CI workflows
+Operational DB: PostgreSQL + local SQLite
+Raw evidence: content-addressed per-user Evidence Store
+LLM: optional, explicitly configured, on-demand provider
+Local deployment: native Windows per-user runtime on loopback
+Rust `projecta` business CLI: planned, not shipped
+Production / scale-out topology: not part of the current local-only product
+Docker / Compose: historical, not used by current build or CI workflows
 ```

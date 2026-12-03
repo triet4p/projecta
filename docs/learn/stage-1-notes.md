@@ -76,7 +76,7 @@ Nguyên tắc xuyên suốt: **Client (trình duyệt / WebView2) không bao gi�
 
 - **Chế độ `production` (môi trường đa người dùng, OIDC + Session):**
 
-    1. User đăng nhập qua `/auth/login` → OIDC Provider (PKCE S256, `state`, `nonce`) → `/auth/callback` ([oidc.py](../../apps/api/src/projecta_api/identity/oidc.py), [routes.py](../../apps/api/src/projecta_api/identity/routes.py)).
+    1. Phần OIDC/production trong walkthrough này thuộc thiết kế Sprint 11 đã nghỉ hưu; xem [production identity contract](../architecture/production-identity-contract.md) và [runtime contract](../architecture/production-identity-runtime-contract.md), không phải module đang chạy.
     2. `IdentityService.complete_login()` xác thực chữ ký RS256 của `id_token` qua JWKS, kiểm tra `iss`/`aud`/`nonce`/`exp`, lấy claim `sub` làm `actor_id`, tạo `SessionRecord` lưu ở **PostgreSQL** rồi cấp 2 cookie (`session_id` là `HttpOnly`, và `csrf_token`).
     3. Ở mọi request sau đó, `LocalExperienceContextMiddleware` **xóa sạch cả 5 header `x-projecta-*`** nếu client tự gửi lên (chống giả mạo tuyệt đối).
     4. `trusted_actor_context()` / `trusted_context()` gọi sang `IdentityService`: đọc `session_cookie` → tra `SessionRecord` → tra `project_selections` (SQLite) → kiểm tra `principal(session_id, project_id)` có **membership** trong PostgreSQL hay không (thiếu session → `401`, chưa chọn project → `409`, không có quyền vào project → `403 PROJECT_FORBIDDEN`).
@@ -131,7 +131,7 @@ Nguyên tắc xuyên suốt: **Client (trình duyệt / WebView2) không bao gi�
     - **`UC6` (`Note Composer`):** Dùng khi **tự gõ/soạn từ đầu** từng đầu mục biên bản, lưu nháp nhiều lần trong SQLite rồi mới commit.
     - **`UC7` (`Assisted import`):** Chỉ là lớp gợi ý AI tùy chọn cho UC6.
 
-- **Tài liệu gốc đối chiếu:** [01-Project-Overview.md](../initialization/01-Project-Overview.md), [quick-note.md](../use-cases/quick-note.md), [use.html](../site/articles/use.html).
+- **Tài liệu gốc đối chiếu:** [01-Project-Overview.md](../initialization/01-Project-Overview.md), [quick-note.md](../use-cases/quick-note.md), [README.md](../../README.md) (liên kết tới hướng dẫn người dùng hiện hành).
 
 ### 2. Luồng thực thi code (4 chặng đọc từ UI xuống Fuseki)
 
@@ -289,7 +289,7 @@ Nguyên tắc xuyên suốt: **Client (trình duyệt / WebView2) không bao gi�
 
 ### 4. Nghiệp vụ sâu hơn của 2 nhánh (Vì sao tách "Biên nhận duyệt" khỏi "Ghi lên Graph"?)
 
-- **Tư tưởng gốc ([review-receipts.html](../site/articles/review-receipts.html)):** **"Đồng ý với một ứng viên" ≠ "Xuất bản thành sự thật trên Knowledge Graph"**. Giống quy trình *duyệt nội dung* và *phát hành chính thức* thuộc 2 thẩm quyền khác nhau:
+- **Tư tưởng gốc ([knowledge-lifecycle.md](../use-cases/knowledge-lifecycle.md)):** **"Đồng ý với một ứng viên" ≠ "Xuất bản thành sự thật trên Knowledge Graph"**. Giống quy trình *duyệt nội dung* và *phát hành chính thức* thuộc 2 thẩm quyền khác nhau:
     - **Thẩm quyền 1 (`candidate.review`):** Người duyệt chịu trách nhiệm xác nhận *"Tôi đã đối chiếu đoạn văn bản gốc tại version này, tọa độ này và quyết định chấp thuận/từ chối/hoãn"*.
     - **Thẩm quyền 2 (`MaterializationAuthorization`):** Quyền biến quyết định đó thành thực thể chính thức trên `/asserted` (nơi Q&A và suy luận M4 sẽ đọc như chân lý).
 

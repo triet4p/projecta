@@ -6,6 +6,11 @@
 <p>Toàn bộ kiến trúc Projecta xoay quanh đúng một lời hứa: <strong>giữ nguyên văn gốc không sửa ngầm, tách biệt Ứng viên với Sự thật đã duyệt, và mọi suy luận hay câu trả lời đều truy ngược về được đúng dòng trích dẫn ban đầu.</strong></p>
 </div>
 
+<div class="story-box">
+<p><strong>Current deployment:</strong> The supported product is a per-user Windows Desktop with a native local runtime on loopback. The Rust <code>projecta</code> business CLI and Java 25 upgrade are not yet shipped; the Semantic Core is currently Java 21. Detailed five-stage notes below preserve the v1.0.0 code-learning snapshot.</p>
+</div>
+
+
 <h2 id="approach">Nguyên tắc tiếp cận mã nguồn</h2>
 <ol>
 <li><strong>Bám bản đồ UML trước khi nhảy vào code:</strong> Xem <a href="uml-use-cases.html">Use Case Diagram</a> để neo mục tiêu nghiệp vụ (<code>UC1</code>–<code>UC15</code>), và xem <a href="uml-architecture.html">Component Diagram</a> để biết ranh giới tiến trình chạy thật trên Windows không Docker (tránh nhầm với mấy thư mục placeholder <code>.gitkeep</code> hoặc file Docker cũ).</li>
@@ -26,7 +31,7 @@
 <tr>
 <td><strong>Chặng 2 (Biên bản &amp; AI)</strong></td>
 <td><code>UC6 → UC13 → UC7</code></td>
-<td>Bản nháp SQLite (<code>If-Match</code>) khác gì Note đã Commit lên Fuseki? Secret LLM được che giấu và xoay vòng ra sao ở <code>experience</code> vs <code>production</code>? Làm sao AI trích đoạn mà không bịa offset?</td>
+<td>Bản nháp SQLite (<code>If-Match</code>) khác gì Note đã Commit lên Fuseki? Credential LLM được mã hóa và che khỏi client ra sao trong runtime cục bộ? Làm sao AI trích đoạn mà không bịa offset?</td>
 <td><a href="stage-2.html">Đọc Chặng 2</a></td>
 </tr>
 <tr>
@@ -55,5 +60,5 @@
 <li><a href="uml-use-cases.html">UML Use Case Diagram</a> — Ai dùng hệ thống (Người dùng chính, Vận hành/Quản trị, LLM Provider, GitHub, Teams) và 15 Use Case thuộc 5 phân hệ.</li>
 <li><a href="uml-architecture.html">UML Component Diagram (Không Docker)</a> — Kết nối thực tế giữa <code>Projecta.exe</code>, <code>ProjectaLocal.exe</code>, <code>React SPA</code>, <code>FastAPI</code>, <code>Semantic Core</code> và 4 kho dữ liệu.</li>
 <li><a href="uml-sequence-stage-1.html">UML Sequence Diagram Chặng 1</a> — Nhịp gọi tuần tự xuyên 7 lifeline cho <code>UC2 → UC5 → UC8 → UC9</code>, gồm 2 nhánh rẽ của <code>UC9</code>.</li>
-<li><a href="uml-identity-boundary.html">Danh tính Actor &amp; Ranh giới Server/Client</a> — So sánh <code>experience</code> vs <code>production</code>, bí mật giữ lại server và 3 ngoại lệ có kiểm soát.</li>
+<li><a href="uml-identity-boundary.html">Danh tính Actor &amp; Ranh giới Server/Client</a> — Current loopback context, Host/Origin enforcement, local secrets, and retired OIDC/production contracts.</li>
 </ul>

@@ -238,10 +238,10 @@
   <header>
     <div class="brand">
       <h1>
-        Projecta v1.0.0 — UML Component Diagram (Kiến trúc tĩnh)
-        <span class="badge">Desktop + Web · Không Docker</span>
+        Projecta — UML Component Diagram (Kiến trúc hiện hành)
+        <span class="badge">Windows per-user · Local-only</span>
       </h1>
-      <p>Các thành phần tĩnh, cổng giao tiếp nội bộ (loopback), ranh giới ghi dữ liệu và kho lưu trữ thực tế trong mã nguồn.</p>
+      <p>Các thành phần thực tế của gói Desktop, cổng loopback, quyền sở hữu dữ liệu và ranh giới giữa supervisor, API và Semantic Core.</p>
     </div>
     <nav class="top-links">
       <a class="nav-btn" href="use-case-diagram.html">1. Use Case Diagram (UML)</a>
@@ -449,7 +449,7 @@
               <text x="109" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Gateway &amp; Context</text>
               <text x="14" y="65" font-size="11" fill="#334155">• routes.py (/v1/..., /health/ready)</text>
               <text x="14" y="83" font-size="11" fill="#334155">• Static SPA serving (web_assets)</text>
-              <text x="14" y="101" font-size="11" fill="#334155">• LocalContext / OIDC + CSRF</text>
+              <text x="14" y="101" font-size="11" fill="#334155">• Local context + Host/Origin + CSRF</text>
               <text x="14" y="119" font-size="11" fill="#334155">• ProjectWriteFence (lock khi</text>
               <text x="22" y="135" font-size="11" fill="#334155">export / import / delete)</text>
               <text x="14" y="153" font-size="11" fill="#334155">• Correlation &amp; RFC7807 errors</text>
@@ -595,7 +595,7 @@
             <text x="145" y="46" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">PostgreSQL 16 (Alembic 0012)</text>
             <text x="145" y="68" text-anchor="middle" font-size="11" fill="#1e40af">• Review Decision Receipts (append-only)</text>
             <text x="145" y="85" text-anchor="middle" font-size="11" fill="#1e40af">• Connector installs, sync runs &amp; cursors</text>
-            <text x="145" y="102" text-anchor="middle" font-size="11" fill="#1e40af">• Correction burden &amp; Identity/Sessions</text>
+            <text x="145" y="102" text-anchor="middle" font-size="11" fill="#1e40af">• Review history &amp; connector audit</text>
           </g>
 
           <!-- SQLite -->
@@ -651,8 +651,8 @@
   <section class="summary-grid">
     <div class="note-card">
       <h3>Cách chạy Desktop vs Web (Không Docker)</h3>
-      <p><strong>Desktop:</strong> Mở <code>Projecta.exe</code> (Tauri v2) → tự động gọi <code>ProjectaLocal.exe</code> khởi động PostgreSQL, Fuseki, Semantic Core và FastAPI → hiển thị chính Web SPA trong WebView2.<br/><strong>Web:</strong> Khi runtime local đang chạy, có thể mở trình duyệt vào <code>http://127.0.0.1:18732/</code> (hoặc <code>npm --prefix apps/web run dev</code> lúc phát triển).</p>
-    </div>
+      <h3>Cách chạy Desktop &amp; loopback API</h3>
+      <p><strong>Desktop:</strong> Mở <code>Projecta.exe</code>; Tauri gọi <code>ProjectaLocal.exe</code> để sở hữu PostgreSQL, Fuseki, Semantic Core và FastAPI trên loopback, rồi mở SPA trong WebView2.<br/><strong>Source development:</strong> Vite là workflow phát triển frontend, không phải một deployment web/Compose khác.</p>
     <div class="note-card">
       <h3>Phân chia quyền sở hữu dữ liệu</h3>
       <p>Mỗi câu hỏi về hệ thống chỉ thuộc một kho: <em>"Tri thức nào đã xác nhận?"</em> → Fuseki TDB2. <em>"Ai đã ký duyệt &amp; trạng thái connector?"</em> → PostgreSQL. <em>"Bản nháp mới nhất?"</em> → SQLite. <em>"Byte nguồn có khớp?"</em> → Evidence Store (SHA-256).</p>
@@ -668,7 +668,7 @@
       "comp-browser": {
         category: "<<client>> Trình duyệt Web",
         title: "Web Browser (Loopback SPA)",
-        desc: "Người dùng có thể truy cập trực tiếp giao diện Projecta trên trình duyệt khi backend local đang chạy (http://127.0.0.1:18732/) hoặc chạy Vite dev server (cổng 5173 proxy sang API) trong lúc phát triển frontend.",
+        desc: "Giao diện chính được đóng gói trong Tauri WebView2 và dùng API loopback do Desktop sở hữu. Truy cập API từ browser thường không phải deployment web/remote được hỗ trợ; Vite chỉ là workflow source development.",
         points: [
           "Dùng chung 100% mã nguồn React SPA với ứng dụng Desktop.",
           "Không hiển thị nút Desktop-only như Manage workspace (vì không có window.isTauri)."
@@ -698,12 +698,12 @@
       "comp-supervisor": {
         category: "<<supervisor>> Điều phối Runtime Local",
         title: "ProjectaLocal.exe (scripts/projecta_local.py)",
-        desc: "Trình điều phối Windows không Docker: kiểm tra manifest đã ký (Ed25519), tạo workspace lần đầu, khởi động tuần tự 4 tiến trình (PostgreSQL → Fuseki → Semantic Core → FastAPI), theo dõi /health/ready và xử lý sao lưu/phục hồi.",
+        desc: "Supervisor Windows khởi tạo workspace, xác minh package và sở hữu bốn tiến trình native (PostgreSQL → Fuseki → Semantic Core → FastAPI), theo dõi readiness và tạo/phục hồi snapshot khi runtime đã dừng.",
         points: [
           "Quản lý thư mục dữ liệu tại %LOCALAPPDATA%\\Projecta (data, config, secrets, state, logs, backups).",
           "Bảo vệ secrets cục bộ bằng Windows DPAPI (launcher.dpapi)."
         ],
-        files: ["scripts/projecta_local.py", "docs/site/articles/operations.html"]
+        files: ["scripts/projecta_local.py", "docs/runbooks/sprint-7-local-experience.md"]
       },
       "comp-api": {
         category: "<<component>> Application Layer (:18732)",
@@ -764,7 +764,7 @@
       "db-postgres": {
         category: "<<datastore>> Kho Vận hành & Kiểm toán (:15432)",
         title: "PostgreSQL 16 (Alembic head 0012)",
-        desc: "Lưu dữ liệu quan hệ mang tính kiểm toán và trạng thái vận hành: biên nhận quyết định duyệt (append-only triggers), thống kê gánh nặng chỉnh sửa, cài đặt & lịch sử chạy connector, phiên/thành viên.",
+        desc: "Lưu biên nhận review append-only, correction history, connector installations, sync runs và cursors. Runtime hiện hành không dùng PostgreSQL cho phiên OIDC hoặc membership nhiều người dùng.",
         points: [
           "Biên nhận duyệt bị khóa sửa/xóa bởi trigger (trừ giao dịch xóa toàn dự án có kiểm soát ở migration 0012).",
           "Lưu trong %LOCALAPPDATA%\\Projecta\\data\\postgres."
@@ -830,7 +830,7 @@
         title: "Microsoft Teams / Graph API",
         desc: "Adapter thử nghiệm hỗ trợ đọc dữ liệu từ Microsoft Graph bằng certificate token exchange.",
         points: [
-          "Credential được bảo vệ qua DPAPI secret store (local) hoặc OpenBao (production)."
+          "Teams is experimental/deferred and is not a live connector in the current release; no OpenBao production secret path is supported."
         ],
         files: ["apps/api/src/projecta_api/connectors/teams.py"]
       },

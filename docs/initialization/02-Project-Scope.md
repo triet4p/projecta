@@ -4,6 +4,13 @@
 
 Tài liệu này xác định ranh giới chức năng và kỹ thuật của Project Intelligence Platform. Scope được thiết kế theo hướng sản phẩm thực tế, không giản lược semantic core thành một bản demo.
 
+> **Deployment hiện hành:** gói Windows native per-user chạy Desktop, Application
+> API, Semantic Core và các kho dữ liệu cục bộ trên loopback. Project isolation
+> vẫn được thực thi trong workspace; không có tenant/multi-user identity, dịch
+> vụ production từ xa hay Compose topology. Các hướng connector/scale rộng hơn
+> bên dưới là định hướng sản phẩm, không phải hướng triển khai hiện hành. Xem
+> [Tech Stack](06-Tech-Stack.md) và [runbook Desktop local](../runbooks/sprint-7-local-experience.md).
+
 ---
 
 ## 2. In Scope
@@ -133,26 +140,26 @@ Slack, Zalo và các connector khác được hỗ trợ qua cùng contract khi 
 
 ## 2.7. Operational infrastructure
 
-- Authentication và authorization.
-- Tenant and project isolation.
+- Server-owned local actor context and project-scoped authorization; no multi-user sign-in.
+- Project isolation inside the per-user workspace; no hosted tenant boundary.
 - Connector installation state.
-- Agent run và workflow run.
-- Job, retry, timeout và idempotency.
+- Agent run and workflow run.
+- Job, retry, timeout, and idempotency.
 - Audit log.
-- Secret references.
-- Event outbox/inbox.
-- Read projections và cache.
-- Observability.
+- Opaque secret references backed by per-user encrypted storage.
+- Event outbox/inbox where a supported workflow requires them.
+- Read projections and cache.
+- Local diagnostics and safe operational logs.
 
 ---
 
 ## 2.8. Data stores
 
-- RDF triple store cho semantic source of truth.
-- PostgreSQL cho operational state và read projection.
-- Object storage cho raw payload, attachment và file.
-- Search/vector index cho retrieval.
-- Git cho ontology, SHACL, rules và migration artifacts.
+- Fuseki/TDB2 for the local semantic source of truth.
+- PostgreSQL for connector, review, and operational state.
+- SQLite for local drafts and configuration.
+- Content-addressed local Evidence Store for source bytes and portable imports.
+- Git for ontology, SHACL, rules, and migration artifacts.
 
 ---
 
@@ -172,15 +179,14 @@ Bắt buộc hỗ trợ:
 
 ## 2.10. Security and governance
 
-- Least-privilege connector access.
-- Project-scoped retrieval.
-- Tenant isolation.
+- Least-privilege, explicitly enabled connector capabilities.
+- Project-scoped retrieval and mutation.
+- Per-user local boundary; no remote multi-user identity or tenant administration.
 - Source-level provenance.
-- Action policy.
-- Sensitive data handling.
-- Retention metadata.
-- Auditability.
-- Model-provider abstraction để hỗ trợ local model hoặc private deployment khi cần.
+- Action policy and human approval.
+- Sensitive data handling and local retention metadata.
+- Auditability and safe logs.
+- Local credentials use the approved encrypted per-user store; provider calls remain optional and on demand.
 
 ---
 
@@ -301,12 +307,13 @@ evidence; mọi fresh benchmark/evaluation cần owner authorization riêng.
 | Ontology | Core domain model |
 | RDF store | Semantic source of truth |
 | PostgreSQL | Operational state và projection |
-| Vector DB | Retrieval aid, không phải project truth |
+| Vector DB | Retrieval aid, không phải project truth; không phải service trong gói hiện hành |
 | Raw messages | Evidence/source artifact |
 | Task status | Authoritative trong semantic domain hoặc external task system được liên kết |
 | Human approval | Bắt buộc tại điểm tạo assertion hoặc hành động rủi ro |
 | Transcript | Không thuộc core workflow |
 | Connector rollout | Incremental theo permission và business need |
+| Deployment | Native Windows per-user; không Compose, OIDC nhiều người dùng hay server từ xa |
 | Core architecture | Không được cắt giảm dưới danh nghĩa MVP |
 
 ---

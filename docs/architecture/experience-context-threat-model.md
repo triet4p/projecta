@@ -1,5 +1,12 @@
 # Experience-Mode Context Threat Model — Sprint 7
 
+> **Historical proposal, not the current security baseline:** This Sprint 7
+> document preserves its local-web threat-model draft. The current product is
+> the native Windows per-user Desktop with loopback Host/Origin enforcement,
+> server-owned local context, and no OIDC/multi-user deployment. See the
+> [current Tech Stack](../initialization/06-Tech-Stack.md) and
+> [local Desktop runbook](../runbooks/sprint-7-local-experience.md).
+
 **Status:** PROPOSED — pending S7-07 architecture/security review
 **Task:** S7-05
 

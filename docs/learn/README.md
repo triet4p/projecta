@@ -2,12 +2,19 @@
 
 Thư mục `docs/learn/` lưu bản đồ và kế hoạch tự học mã nguồn Projecta theo **2 chiều nhìn UML** kết hợp **lát cắt động theo từng chặng**.
 
+> The diagrams below describe the current native local-only runtime. The
+> five-stage code notes are a v1.0.0 learning snapshot and preserve that
+> release's implementation details; they are not current deployment/security
+> instructions. Use [Tech Stack](../initialization/06-Tech-Stack.md) and the
+> [native Desktop runbook](../runbooks/sprint-7-local-experience.md) for current
+> operations. The Rust `projecta` CLI and Java 25 upgrade are not yet delivered.
+
 ## Tài liệu nền trong thư mục này
 
 - [UML Use Case Diagram](use-case-diagram.html) — Chiều nghiệp vụ: ai dùng hệ thống, 15 Use Case (`UC1`–`UC15`) và ranh giới trách nhiệm giữa người dùng, AI và nguồn ngoài.
 - [UML Component Diagram](architecture-diagram.html) — Chiều kiến trúc tĩnh (không Docker): Desktop (`Projecta.exe`), Web (`React SPA`), `ProjectaLocal.exe`, `FastAPI` (`:18732`), `Semantic Core` (`:18080`), `ontology/` và 4 kho lưu trữ (`Fuseki`, `PostgreSQL`, `SQLite`, `Evidence Store`).
 - [Chặng 1 — UML Sequence Diagram](stage-1-sequence-diagram.html) — Chiều động cho lát cắt `UC2 → UC5 → UC8 → UC9`.
-- [Danh tính Actor &amp; Ranh giới Server/Client](identity-and-boundary-diagram.html) — So sánh `experience` vs `production` và quy tắc bí mật/opaque handle.
+- [Danh tính Actor &amp; Ranh giới Server/Client](identity-and-boundary-diagram.html) — Current local loopback context, Host/Origin protections, and server/client secret boundary; retired OIDC deployment contracts remain historical.
 - [Chặng 1 — Ghi chú chi tiết theo flow](stage-1-notes.md) — Log giải thích từng hàm/flow trong `UC2`, `UC5`, `UC8`, `UC9`.
 - [Chặng 2 — Ghi chú chi tiết theo flow](stage-2-notes.md) — Log giải thích từng hàm/flow trong `UC6`, `UC13`, `UC7`.
 - [Chặng 3 — Ghi chú chi tiết theo flow](stage-3-notes.md) — Log giải thích từng hàm/flow trong `UC11`, `UC12`.

@@ -57,6 +57,12 @@ Follow `docs/initialization/06-Tech-Stack.md` for native package and validation
 commands. `08-Deployment-Choice.md` preserves the historical container baseline;
 it is not current deployment guidance. Never report an unconfigured command as passing.
 
+Runtime người dùng hiện hành là Desktop Windows per-user; `ProjectaLocal.exe`
+là supervisor đóng gói, không phải business CLI. Rust `projecta` CLI và nâng
+cấp Java 25 chưa được triển khai; Semantic Core hiện vẫn dùng Java 21. Xem
+[runbook Desktop local](docs/runbooks/sprint-7-local-experience.md) và
+[Tech Stack](docs/initialization/06-Tech-Stack.md).
+
 ## Testing and Review
 
 Derive test scope from the changed layer and its initialization document. Ontology changes must follow the validation and review packet required by `$projecta-evolve-ontology`.

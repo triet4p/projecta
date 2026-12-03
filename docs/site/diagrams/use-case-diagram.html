@@ -248,8 +248,8 @@
   <header>
     <div class="brand">
       <h1>
-        Projecta v1.0.0 — UML Use Case Diagram
-        <span class="badge">Desktop (Tauri) + Web UI · Non-Docker</span>
+        Projecta — UML Use Case Diagram (Windows per-user)
+        <span class="badge">Windows per-user · Local-only</span>
       </h1>
       <p>Toàn bộ các ca sử dụng thực tế dựa trên mã nguồn hiện hành (apps/web, apps/api, apps/desktop, services/semantic-core).</p>
     </div>
@@ -549,7 +549,7 @@
         <ul class="meta-list" id="ins-files">
           <li><code class="path">apps/web/src/shell/navigation.ts</code></li>
           <li><code class="path">apps/api/src/projecta_api/routes.py</code></li>
-          <li><code class="path">docs/site/articles/use-workflows.html</code></li>
+          <li><code class="path">docs/site/articles/uml-use-cases.html</code></li>
         </ul>
       </div>
     </aside>
@@ -581,7 +581,7 @@
           "Thẩm định ứng viên, chỉnh nhãn nếu cần và ghi quyết định duyệt/từ chối/hoãn.",
           "Tra cứu Graph, kiểm tra tọa độ nguồn gốc và đặt câu hỏi Q&A."
         ],
-        files: ["apps/web/src/shell/App.tsx", "docs/site/articles/use-workflows.html"]
+        files: ["apps/web/src/shell/App.tsx", "docs/site/articles/uml-use-cases.html"]
       },
       "actor-admin": {
         category: "Primary Actor (Mở rộng)",
@@ -625,7 +625,7 @@
         title: "Microsoft Teams / Graph API",
         desc: "Adapter thử nghiệm kết nối Microsoft Graph để lấy tin nhắn kênh Teams thông qua xác thực chứng chỉ/token.",
         points: [
-          "Yêu cầu credential trong Secret Store (DPAPI ở local hoặc OpenBao ở production).",
+          "Teams is experimental/deferred and is not a live connector in the current release; there is no OpenBao production secret-manager path.",
           "Cùng tuân thủ mô hình pull-only vào hàng đợi duyệt."
         ],
         files: [

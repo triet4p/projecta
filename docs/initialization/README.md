@@ -29,3 +29,8 @@ Không thành phần nào sau đây được coi là “MVP optional”:
 - Operational persistence.
 
 Việc triển khai tăng dần chỉ áp dụng cho connector, permission, external integration và deployment scale.
+
+**Deployment hiện hành:** ứng dụng Windows native per-user, backend trên
+loopback; không Docker/Compose, OIDC nhiều người dùng hay server luôn bật. Xem
+[Tech Stack](06-Tech-Stack.md) và [runbook Desktop local](../runbooks/sprint-7-local-experience.md).
+`08-Deployment-Choice.md` được giữ làm hồ sơ lịch sử, không phải hướng dẫn chạy hiện hành.

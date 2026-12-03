@@ -11,6 +11,11 @@ implement only the provider-neutral principal/policy seam, local/test adapter,
 and opaque SecretStore binding described here; production identity and secret
 manager integration remain separate review gates.
 
+> The production-identity references below preserve the Sprint 10 contract
+> history; they do not describe a supported current deployment. The current
+> product uses its server-owned local per-user context and has no OIDC or
+> multi-user production mode. See the [current Tech Stack](../initialization/06-Tech-Stack.md).
+
 ## Boundary and authority
 
 Connector authorization is decided by the server-owned principal and policy

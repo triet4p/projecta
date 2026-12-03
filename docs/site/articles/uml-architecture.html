@@ -1,8 +1,8 @@
-<h1>UML Component Diagram (Chạy thực tế không Docker)</h1>
-<p class="lede">Bản đồ kiến trúc tĩnh của Projecta v1.0.0 trên máy Windows: ai nói chuyện với ai, tiến trình nào giữ quyền ghi từng kho dữ liệu, và những thư mục nào chỉ là khung giữ chỗ.</p>
+<h1>UML Component Diagram (Native Windows per-user)</h1>
+<p class="lede">Kiến trúc tĩnh của gói Desktop Projecta trên Windows: tiến trình nào gọi nhau, ai sở hữu các kho dữ liệu cục bộ và các cổng loopback; không Docker, Compose hay server nhiều người dùng.</p>
 
 <div class="story-box">
-<p><strong>Đừng để cấu trúc thư mục đánh lừa khi mới clone repo:</strong> Projecta v1.0.0 đóng gói trọn bộ thành phần trên Windows bằng hai file thực thi: <code>Projecta.exe</code> (vỏ Tauri v2) và <code>ProjectaLocal.exe</code> (trình giám sát khởi động 4 tiến trình con qua loopback). Toàn bộ logic Connector thực tế nằm trong <code>apps/api/src/projecta_api/connectors/</code>, còn một số thư mục như <code>connectors/manual</code>, <code>services/action-router</code> chỉ chứa file <code>.gitkeep</code>.</p>
+<p><strong>Ranh giới hiện hành:</strong> <code>Projecta.exe</code> (Tauri v2) gọi supervisor đóng gói <code>ProjectaLocal.exe</code>, khởi động bốn tiến trình native trên loopback. Semantic Core hiện dùng Java 21; Rust <code>projecta</code> CLI và Java 25 chưa được triển khai. Logic connector thực tế nằm trong <code>apps/api/src/projecta_api/connectors/</code>; các thư mục placeholder đã được gỡ bỏ.</p>
 </div>
 
 <h2 id="diagram">Sơ đồ UML Component tương tác</h2>
@@ -45,7 +45,7 @@
 <tr>
 <td><strong>PostgreSQL</strong></td>
 <td>PostgreSQL 16 · <code>:15432</code></td>
-<td>Lưu dữ liệu kiểm toán append-only: <code>review_decision_receipts</code>, lịch sử connector, OIDC sessions &amp; memberships.</td>
+<td>Lưu biên nhận review, trạng thái connector, sync runs và correction history; không có phiên OIDC/membership nhiều người dùng trong runtime hiện hành.</td>
 <td><a href="repo:apps/api/src/projecta_api/extraction/review_receipts.py">review_receipts.py</a></td>
 </tr>
 <tr>

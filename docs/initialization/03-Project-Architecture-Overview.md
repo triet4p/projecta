@@ -366,24 +366,40 @@ Connector không tự tạo `Requirement` hoặc `Task`. Semantic Core chịu tr
 
 ---
 
-## 9. Deployment View
+## 9. Current Native Deployment View
 
 ```mermaid
-flowchart TB
-    WEB[Web App] --> API[Python Application API]
-    BOT[Connector Bot/Webhook] --> CONN[Connector Services]
-    CONN --> BUS[Event Bus / Outbox]
-    API --> ORCH[Agent & Workflow Orchestrator]
-    ORCH --> SEM[Java Semantic Core]
-    SEM --> FUS[Fuseki/TDB2]
-    API --> PG[PostgreSQL]
-    CONN --> PG
-    SEM --> OBJ[MinIO / Blob]
-    ORCH --> IDX[Search / Vector]
-    ORCH --> LLM[LLM Gateway]
+flowchart LR
+    subgraph WIN["Windows per-user installation"]
+        DESKTOP["Projecta.exe · Tauri / WebView2"]
+        SUPERVISOR["ProjectaLocal.exe · owned runtime supervisor"]
+        API["FastAPI Application API · 127.0.0.1:18732"]
+        CORE["Semantic Core · Java 21 · 127.0.0.1:18080"]
+        PG[("PostgreSQL 16 · 127.0.0.1:15432")]
+        FUSEKI[("Fuseki / TDB2 · 127.0.0.1:18303")]
+        SQLITE[("SQLite · per-user data")]
+        EVIDENCE[("Content-addressed Evidence Store")]
+        DESKTOP -->|"starts / stops owned runtime"| SUPERVISOR
+        DESKTOP -->|"owned WebView2 over loopback"| API
+        SUPERVISOR -->|"starts and supervises"| PG
+        SUPERVISOR -->|"starts and supervises"| FUSEKI
+        SUPERVISOR -->|"starts and supervises"| CORE
+        SUPERVISOR -->|"starts and supervises"| API
+        API -->|"domain-safe calls"| CORE
+        API --> PG
+        API --> SQLITE
+        API --> EVIDENCE
+        CORE --> FUSEKI
+    end
+    API -. "optional, user-requested provider calls" .-> LLM["Configured LLM provider"]
 ```
 
-Projecta hiện dùng runtime native per-user trên Windows, chạy trên loopback. Desktop gọi Application API cục bộ; API và Semantic Core truy cập PostgreSQL/Fuseki qua các port do runtime sở hữu. Mô hình Docker/Compose và production server trong quyết định cũ chỉ còn là lịch sử; xem `08-Deployment-Choice.md` và `.agents/memory/decisions.md`.
+The per-user supervisor owns the native service tree; the Desktop opens the
+bundled SPA against its local API. The current Semantic Core is Java 21. The
+Rust `projecta` business CLI and Java 25 upgrade are planned work, not completed
+runtime capabilities. Docker/Compose and the earlier production server diagram
+are historical; see [Tech Stack](06-Tech-Stack.md) and
+[Deployment Choice](08-Deployment-Choice.md).
 
 ---
 

@@ -8,6 +8,14 @@ Một nền tảng trí tuệ dự án dựa trên ontology, giúp BrSE hợp nh
 
 Tên sản phẩm có thể thay đổi về sau. Tài liệu này sử dụng tên **Project Intelligence Platform** để nhấn mạnh rằng hệ thống không phải là một chatbot dành riêng cho Microsoft Teams.
 
+## Current product boundary
+
+Projecta hiện chạy như ứng dụng Desktop Windows native per-user; Tauri mở React
+SPA cùng Application API cục bộ trên loopback. Sản phẩm hiện hành không có
+Docker/Compose, đăng nhập OIDC nhiều người dùng hay backend production luôn bật.
+Định hướng sản phẩm rộng hơn bên dưới không thay đổi ranh giới triển khai này;
+xem [Tech Stack](06-Tech-Stack.md) và [runbook Desktop local](../runbooks/sprint-7-local-experience.md).
+
 ---
 
 ## 2. Bài toán

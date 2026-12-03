@@ -1,5 +1,5 @@
-<h1>Danh tính Actor &amp; Ranh giới Bí mật Server/Client</h1>
-<p class="lede">Cơ chế bảo vệ ngữ cảnh người dùng và dự án trên đường ranh giữa trình duyệt và FastAPI ở hai chế độ experience (Desktop/Local) và production (OIDC).</p>
+<h1>Danh tính Actor &amp; Ranh giới Server/Client</h1>
+<p class="lede">Ranh giới bảo mật hiện hành của Desktop Windows per-user: context do server sở hữu, API chỉ trên loopback, Host/Origin được kiểm tra và secrets không trả về client.</p>
 
 <div class="story-box">
 <p><strong>Vì sao trình duyệt không bao giờ được phép tự khai mình là ai hay đang mở dự án nào?</strong> Trong các ứng dụng thông thường, frontend hay gửi kèm <code>projectId=abc</code> hoặc <code>userId=123</code> trong body JSON. Projecta xem mọi thông số danh tính từ phía trình duyệt gửi lên đều là <em>không đáng tin cậy</em>: middleware ở FastAPI chủ động xóa sạch header nhạy cảm từ client, tự bơm ngữ cảnh đã xác thực vào backend, và che mọi định danh RDF nội bộ sau lớp opaque handle.</p>
@@ -8,22 +8,25 @@
 <h2 id="diagram">Sơ đồ luồng Danh tính &amp; Ranh giới dữ liệu</h2>
 <div class="diagram-box">
 <div class="diagram-toolbar">
-<span>Phần 1: experience vs production · Phần 2: Secret Server vs Client &amp; 3 ngoại lệ</span>
+<span>Native per-user context · loopback Host/Origin · server/client secret boundary</span>
 <a href="diagrams/identity-and-boundary-diagram.html" target="_blank" rel="noopener">Mở sơ đồ tương tác toàn màn hình ↗</a>
 </div>
 <iframe class="diagram-frame" src="diagrams/identity-and-boundary-diagram.html" title="Sơ đồ Danh tính Actor và Ranh giới Bí mật Server/Client" loading="lazy"></iframe>
 </div>
 
-<h2 id="modes">So sánh chế độ experience, production và headless</h2>
+<h2 id="modes">Current native per-user context</h2>
 <ul>
-<li><strong>Chế độ <code>experience</code> (mặc định của Desktop <code>Projecta.exe</code> v1.0.0):</strong> <a href="repo:apps/api/src/projecta_api/context.py#L125-L160">LocalExperienceContextMiddleware</a> xóa bỏ <code>x-projecta-project-id</code> từ client, bơm <code>actor_id</code> cục bộ (như <code>local-operator</code>), <code>trusted_context_secret</code> (lấy từ DPAPI qua <a href="repo:scripts/projecta_local.py#L1656-L1669">projecta_local.py</a>) và đọc dự án đang chọn từ bảng <code>project_selections</code> trong SQLite. Phiên trả <code>identity: "server-owned-experience"</code> nên UI tự ẩn nút Sign out.</li>
-<li><strong>Chế độ <code>production</code> (triển khai tổ chức qua OIDC + PostgreSQL):</strong> Code và cấu hình (<a href="https://github.com/triet4p/projecta/blob/v1.0.0/compose.prod.yaml">compose.prod.yaml</a>, <a href="repo:apps/api/src/projecta_api/identity/oidc.py">oidc.py</a>) dùng luồng đăng nhập OIDC PKCE S256 + JWKS RS256, lưu session ở PostgreSQL qua cookie <code>HttpOnly</code>, xóa sạch cả 5 header <code>x-projecta-*</code> từ client và kiểm tra quyền thành viên từng dự án (<code>membership</code>). Lưu ý: bản phát hành công khai <code>v1.0.0</code> mới đóng gói sẵn Desktop <code>experience</code>; bản <code>production</code> là cấu hình tự triển khai từ mã nguồn.</li>
-<li><strong>Chế độ <code>headless</code>:</strong> Dùng cho kiểm thử và caller nội bộ, bắt buộc gửi đủ header kèm <code>trusted_context_secret</code> đúng; thiếu là fail-closed <code>401</code>.</li>
+<li><strong>One supported user runtime:</strong> Projecta is installed per Windows user. Tauri opens the bundled SPA and owns the local service tree; there is no OIDC sign-in, remote identity, multi-user server, or production deployment mode.</li>
+<li><strong>Server-owned request context:</strong> <a href="repo:apps/api/src/projecta_api/context.py#L113-L155">LocalExperienceContextMiddleware</a> establishes the actor and correlation IDs and injects the selected project from server-side state. Browser-provided actor/project context is not authoritative.</li>
+<li><strong>Loopback boundary:</strong> <a href="repo:apps/api/src/projecta_api/loopback_boundary.py">LoopbackBoundaryMiddleware</a> rejects foreign Host/Origin requests at the local API. The Desktop WebView stays on its owned local origin; it has no native command bridge.</li>
+<li><strong>Local secrets:</strong> DPAPI protects the per-user runtime secret; encrypted LLM credentials remain server-side and are returned only as redacted status. A provider or external connector may use the network only when locally configured and explicitly used.</li>
 </ul>
 
-<h2 id="boundary">Những gì giữ ở Server vs được đưa về Client</h2>
+<h2 id="boundary">Server-owned data vs client-visible data</h2>
 <ul>
-<li><strong>Giữ tuyệt đối ở Server:</strong> Khóa bí mật (<code>trusted_context_secret</code>, <code>secret_store_master_key</code>, file DPAPI, LLM API Key, Teams token, OIDC <code>code_verifier</code>, <code>session_id</code>), toàn bộ RDF Graph IRI và định danh nội bộ (<code>projectId</code>, <code>candidateId</code>, <code>assertedItemId</code>, <code>sourceId</code> — bị hàm <a href="repo:apps/api/src/projecta_api/routes.py#L3516-L3551">_id_free_payload()</a> lọc bỏ khỏi mọi response chi tiết).</li>
-<li><strong>Trả về Client bình thường:</strong> Các opaque handle (<code>project-h-...</code>, <code>candidate-h-...</code>, <code>node-h-...</code>, <code>note-h-...</code>), mã revision, trích dẫn <code>TextAnchor</code>, trạng thái duyệt và biên nhận kiểm toán <code>ReviewDecisionReceiptRecord</code>.</li>
-<li><strong>3 ngoại lệ có kiểm soát cho phép lộ <code>projectId</code> thật:</strong> (1) <code>GET /v1/auth/session</code> trong chế độ <code>production</code> trả danh sách dự án user có quyền membership; (2) luồng xác nhận Xóa dự án (<code>/v1/projects/deletion/preview</code>) để người dùng gõ lại đúng tên/ID xác nhận; (3) gói xuất <code>.projecta</code> (yêu cầu xác nhận ủy quyền rõ ràng, hoàn toàn không chứa secrets hay session).</li>
+<li><strong>Keep server-side:</strong> context secrets, DPAPI/Fernet key material, raw LLM/provider credentials, filesystem paths, RDF graph IRIs, internal IDs, and raw error details. API responses must not expose those values.</li>
+<li><strong>Return only bounded workflow data:</strong> opaque project/candidate/node handles, revisions, source excerpts and TextAnchor coordinates, safe status/health, citations, and review receipts.</li>
+<li><strong>Bounded project-ID disclosures:</strong> normal workspace navigation uses opaque handles. The explicit deletion-confirmation and portable-export flows may show/include a project ID for the requested owner action; neither grants identity or authorization.</li>
 </ul>
+
+<p>Earlier OIDC, Keycloak, OpenBao, and TLS-edge contracts are retained as historical records, not supported modes. See the <a href="repo:docs/architecture/production-identity-contract.md">historical identity contract</a> and <a href="repo:docs/initialization/06-Tech-Stack.md">current Tech Stack</a>.</p>

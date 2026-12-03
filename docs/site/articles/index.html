@@ -6,6 +6,10 @@
 <p>Projecta sinh ra để giải bài toán đó theo kỷ luật bốn lớp: <strong>Nguyên văn nguồn bất biến</strong> (<code>/sources</code>) → <strong>Ứng viên đề xuất</strong> (<code>/candidates</code>) → <strong>Biên nhận quyết định kiểm toán</strong> (<code>PostgreSQL</code>) → <strong>Tri thức đã xác nhận &amp; Suy luận</strong> (<code>/asserted</code>, <code>/inferred</code>).</p>
 </div>
 
+<div class="story-box">
+<p><strong>Current deployment:</strong> Projecta is a local-only native Windows per-user Desktop. This site preserves a v1.0.0 code-learning snapshot; its old production/OIDC examples are historical, not supported deployment instructions. See the <a href="repo:docs/initialization/06-Tech-Stack.md">current Tech Stack</a> and <a href="repo:docs/runbooks/sprint-7-local-experience.md">native Desktop runbook</a>. The Rust <code>projecta</code> CLI and Java 25 upgrade are not yet delivered.</p>
+</div>
+
 <div class="start">
 <p><a href="uml-overview.html"><strong>1. Bản đồ UML &amp; Tổng quan hệ thống</strong></a> — Bắt đầu từ Use Case (<code>UC1</code>–<code>UC15</code>), Component không Docker, Sequence Chặng 1 và Ranh giới Danh tính/Secret.</p>
 <p><a href="stage-1.html"><strong>2. Đi theo 5 Chặng đọc code (<code>UC1</code>–<code>UC15</code>)</strong></a> — Lần xuyên từng lát cắt: nghiệp vụ tại sao tồn tại, luồng chạy qua từng file/hàm, và các kỹ thuật đáng học hỏi.</p>
@@ -17,7 +21,7 @@
 <thead><tr><th>Chặng</th><th>Phạm vi UC</th><th>Nội dung chính</th></tr></thead>
 <tbody>
 <tr><td><a href="stage-1.html"><strong>Chặng 1</strong></a></td><td><code>UC2 → UC5 → UC8 → UC9</code></td><td>Khóa dự án bằng opaque handle, bôi đen <code>TextAnchor</code> UTF-16 → code point, SHACL validate và ngã rẽ Manual Receipt vs Confirm Requirement.</td></tr>
-<tr><td><a href="stage-2.html"><strong>Chặng 2</strong></a></td><td><code>UC6 → UC13 → UC7</code></td><td>Note Composer nháp SQLite (<code>If-Match</code>) &amp; Assisted import, bảo mật LLM API key (Fernet vs khóa <code>403</code> ở production), AI extraction <code>m3.v2</code> &amp; Ollama cục bộ.</td></tr>
+<tr><td><a href="stage-2.html"><strong>Chặng 2</strong></a></td><td><code>UC6 → UC13 → UC7</code></td><td>Note Composer nháp SQLite (<code>If-Match</code>) &amp; Assisted import, bảo mật credential LLM trong secret store cục bộ, AI extraction <code>m3.v2</code> &amp; Ollama cục bộ.</td></tr>
 <tr><td><a href="stage-3.html"><strong>Chặng 3</strong></a></td><td><code>UC11 → UC12</code></td><td>Graph Projection che IRI, truy vết 3 named graph lấy bằng chứng, Q&amp;A theo 3 template allowlist và phát hiện <code>partial</code>/<code>stale</code> ở suy luận M4.</td></tr>
 <tr><td><a href="stage-4.html"><strong>Chặng 4</strong></a></td><td><code>UC14 → UC3 → UC4</code></td><td>Connector đồng bộ chỉ đọc, xuất/nhập gói <code>.projecta</code> dưới khóa <code>ProjectWriteFence</code> và xóa dự án đa kho với journal 8 pha.</td></tr>
 <tr><td><a href="stage-5.html"><strong>Chặng 5</strong></a></td><td><code>UC1 → UC15</code></td><td>Vỏ Desktop Tauri v2 không JS bridge, 8 bước khởi tạo thật, bảo hiểm <code>KILL_ON_JOB_CLOSE</code> và sao lưu/rollback của <code>ProjectaLocal.exe</code>.</td></tr>

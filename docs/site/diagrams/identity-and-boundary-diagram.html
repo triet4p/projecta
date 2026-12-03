@@ -176,10 +176,10 @@
   <header>
     <div class="brand">
       <h1>
-        Projecta — Danh tính Actor &amp; Ranh giới Bí mật (Server vs Client)
-        <span class="badge">context.py · identity/ · routes.py</span>
+        Projecta — Danh tính Actor &amp; Ranh giới Secret (Local-only)
+        <span class="badge">context.py · loopback_boundary.py · routes.py</span>
       </h1>
-      <p>So sánh chế độ experience vs production và quy tắc dữ liệu nào giữ ở server, dữ liệu nào trả về client.</p>
+      <p>Ranh giới hiện hành: Desktop per-user, context do server sở hữu, API trên loopback và dữ liệu nhạy cảm không trả về client.</p>
     </div>
     <nav class="top-links">
       <a class="nav-btn" href="use-case-diagram.html">Use Case Diagram</a>
@@ -190,94 +190,55 @@
   </header>
 
   <div class="container">
-    <!-- DIAGRAM 1: EXPERIENCE VS PRODUCTION ACTOR IDENTITY -->
+    <!-- DIAGRAM 1: CURRENT LOCAL CONTEXT -->
     <section class="card">
       <div class="card-head">
-        <h2>1. Luồng xác lập danh tính Actor: experience (Local) vs production (OIDC)</h2>
-        <span>Client không bao giờ được tự chọn x-projecta-actor-id hay x-projecta-project-id</span>
+        <h2>1. Luồng context local per-user hiện hành</h2>
+        <span>Actor và project được xác lập phía server, không từ browser input</span>
       </div>
       <div class="svg-wrap">
-        <svg viewBox="0 0 1340 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ xác lập danh tính Actor experience vs production">
+        <svg viewBox="0 0 1340 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Luồng context local per-user và mô hình production lịch sử">
           <defs>
-            <marker id="arr-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
-            </marker>
             <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
             </marker>
-            <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
-            </marker>
           </defs>
-
-          <!-- Left Lane: experience -->
           <rect x="20" y="16" width="635" height="578" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
           <rect x="20" y="16" width="635" height="36" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.4"/>
-          <text x="337" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#134e4a">Chế độ A: runtime_mode = "experience" (Desktop / Local Web)</text>
-
-          <!-- Right Lane: production -->
-          <rect x="685" y="16" width="635" height="578" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
-          <rect x="685" y="16" width="635" height="36" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.4"/>
-          <text x="1002" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Chế độ B: runtime_mode = "production" (OIDC + Session)</text>
-
-          <!-- ===== LEFT FLOW STEPS ===== -->
+          <text x="337" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#134e4a">Current: Windows per-user Desktop trên loopback</text>
           <rect x="70" y="74" width="535" height="62" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-          <text x="337" y="96" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Trình duyệt / WebView2 gửi HTTP Request</text>
-          <text x="337" y="118" text-anchor="middle" font-size="11.5" fill="#475569">Không cần login OIDC (vì chạy cục bộ 1 người dùng trên loopback)</text>
-
+          <text x="337" y="96" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Tauri WebView2 gửi request tới API cục bộ</text>
+          <text x="337" y="118" text-anchor="middle" font-size="11.5" fill="#475569">Cùng cửa sổ Desktop, owned loopback origin 127.0.0.1:18732</text>
           <line x1="337" y1="136" x2="337" y2="168" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
-
           <rect x="52" y="170" width="570" height="128" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
-          <text x="337" y="194" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">2. LocalExperienceContextMiddleware (context.py)</text>
-          <text x="72" y="216" font-size="11.5" fill="#115e59">• Xóa sạch x-projecta-project-id nếu client cố tình gửi giả mạo</text>
-          <text x="72" y="236" font-size="11.5" fill="#115e59">• Bơm x-projecta-actor-id = settings.experience_actor_id (vd: local-operator)</text>
-          <text x="72" y="256" font-size="11.5" fill="#115e59">• Bơm x-projecta-context-secret = settings.trusted_context_secret</text>
-          <text x="72" y="276" font-size="11.5" fill="#115e59">• Tra SQLite (project_selections): nếu đã chọn → bơm project_id + revision</text>
-
+          <text x="337" y="194" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">2. LoopbackBoundaryMiddleware</text>
+          <text x="72" y="216" font-size="11.5" fill="#115e59">• Host phải là loopback; Origin có mặt phải khớp API port</text>
+          <text x="72" y="236" font-size="11.5" fill="#115e59">• Foreign Host/Origin bị từ chối bằng LOOPBACK_BOUNDARY_REJECTED</text>
+          <text x="72" y="256" font-size="11.5" fill="#115e59">• Tauri chặn foreign navigation; SPA không có native command bridge</text>
+          <text x="72" y="276" font-size="11.5" fill="#115e59">• Browser-supplied identity không phải authority</text>
           <line x1="337" y1="298" x2="337" y2="332" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
-
           <rect x="52" y="334" width="570" height="118" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
-          <text x="337" y="358" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">3. Dependency: trusted_actor_context() / trusted_context()</text>
-          <text x="72" y="380" font-size="11.5" fill="#115e59">• So khớp constant-time compare_digest(context_secret, expected) (sai → 401)</text>
-          <text x="72" y="400" font-size="11.5" fill="#115e59">• Nếu là route theo dự án: kiểm tra project_id ∈ visible_projects &amp; revision khớp</text>
-          <text x="72" y="420" font-size="11.5" fill="#be123c">  (lệch catalog → tự xóa selection trong SQLite &amp; trả 409 selection is stale)</text>
-          <text x="72" y="438" font-size="11" fill="#475569">• /v1/auth/session trả identity: "server-owned-experience" → UI ẩn nút Sign out</text>
-
+          <text x="337" y="358" text-anchor="middle" font-size="12.5" font-weight="700" fill="#134e4a">3. Server-owned local request context</text>
+          <text x="72" y="380" font-size="11.5" fill="#115e59">• Middleware assigns the local actor and correlation IDs</text>
+          <text x="72" y="400" font-size="11.5" fill="#115e59">• Project comes from server-side selection state, not the SPA</text>
+          <text x="72" y="420" font-size="11.5" fill="#115e59">• Catalog and selection revision are checked; stale selection fails closed</text>
+          <text x="72" y="438" font-size="11" fill="#475569">• API checks context secret before project-scoped operations</text>
           <line x1="337" y1="452" x2="337" y2="486" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
-
           <rect x="95" y="488" width="485" height="74" rx="8" fill="#134e4a" stroke="#0f766e" stroke-width="1.5"/>
           <text x="337" y="516" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">4. TrustedActorContext / TrustedRequestContext</text>
-          <text x="337" y="540" text-anchor="middle" font-size="11.5" fill="#ccfbf1">Route &amp; Semantic Core chỉ nhận context sạch do Server cấp</text>
-
-          <!-- ===== RIGHT FLOW STEPS ===== -->
-          <rect x="735" y="74" width="535" height="86" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
-          <text x="1002" y="96" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Đăng nhập OIDC (PKCE + JWKS RS256)</text>
-          <text x="752" y="117" font-size="11.5" fill="#475569">• /auth/login → tạo state, nonce, code_verifier → redirect OIDC Provider</text>
-          <text x="752" y="137" font-size="11.5" fill="#475569">• /auth/callback → xác thực chữ ký id_token → lấy claim "sub" làm actor_id</text>
-          <text x="752" y="153" font-size="11" fill="#1d4ed8">→ Lưu SessionRecord ở PostgreSQL + set HttpOnly session cookie &amp; CSRF cookie</text>
-
-          <line x1="1002" y1="160" x2="1002" y2="190" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-blue)"/>
-
-          <rect x="717" y="192" width="570" height="90" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
-          <text x="1002" y="216" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">2. LocalExperienceContextMiddleware + CsrfMiddleware</text>
-          <text x="735" y="238" font-size="11.5" fill="#1e40af">• Gỡ bỏ TOÀN BỘ 5 header x-projecta-* nếu client tự ý gửi lên</text>
-          <text x="735" y="258" font-size="11.5" fill="#1e40af">• Với request ghi (POST/PUT/DELETE): đối chiếu X-CSRF-Token với session.csrf_token</text>
-
-          <line x1="1002" y1="282" x2="1002" y2="314" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-blue)"/>
-
-          <rect x="717" y="316" width="570" height="136" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
-          <text x="1002" y="340" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">3. IdentityService.actor_context / context_for_request()</text>
-          <text x="735" y="362" font-size="11.5" fill="#1e40af">• Đọc session_cookie → kiểm tra SessionRecord còn hạn &amp; chưa bị revoke (lỗi → 401)</text>
-          <text x="735" y="382" font-size="11.5" fill="#1e40af">• Route theo dự án: đọc project_selections (SQLite) theo session.actor_id (thiếu → 409)</text>
-          <text x="735" y="402" font-size="11.5" fill="#1e40af">• Gọi principal(session_id, project_id): kiểm tra bảng membership ở PostgreSQL</text>
-          <text x="735" y="422" font-size="11.5" fill="#be123c">  (không thuộc dự án → 403 PROJECT_FORBIDDEN; thiếu capability → 403)</text>
-          <text x="735" y="440" font-size="11" fill="#475569">• /v1/auth/session trả identity: "authenticated-user" + danh sách projects/roles</text>
-
-          <line x1="1002" y1="452" x2="1002" y2="486" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-blue)"/>
-
-          <rect x="760" y="488" width="485" height="74" rx="8" fill="#1e3a8a" stroke="#1d4ed8" stroke-width="1.5"/>
-          <text x="1002" y="516" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">4. TrustedActorContext / TrustedRequestContext</text>
-          <text x="1002" y="540" text-anchor="middle" font-size="11.5" fill="#dbeafe">Xác thực người dùng thật + phân quyền theo từng dự án</text>
+          <text x="337" y="540" text-anchor="middle" font-size="11.5" fill="#ccfbf1">Project-scoped Application API → Semantic Core</text>
+          <rect x="685" y="16" width="635" height="578" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.8" stroke-dasharray="7 5"/>
+          <rect x="685" y="16" width="635" height="36" rx="8" fill="#e2e8f0" stroke="#64748b" stroke-width="1.4"/>
+          <text x="1002" y="39" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">Historical only: Sprint 11 production identity</text>
+          <rect x="735" y="110" width="535" height="330" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="1002" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">OIDC / Keycloak / OpenBao / TLS edge</text>
+          <text x="775" y="196" font-size="12" fill="#475569">These contracts and runbooks preserve approval history.</text>
+          <text x="775" y="226" font-size="12" fill="#475569">They are not a supported current runtime or deployment mode.</text>
+          <text x="775" y="274" font-size="12" fill="#475569">The current API rejects production-mode and retired</text>
+          <text x="775" y="296" font-size="12" fill="#475569">identity/secret-manager settings; no remote sign-in or</text>
+          <text x="775" y="318" font-size="12" fill="#475569">multi-user server is provided.</text>
+          <text x="775" y="374" font-size="11.5" fill="#64748b">See docs/architecture/production-identity-contract.md</text>
+          <text x="775" y="396" font-size="11.5" fill="#64748b">and docs/runbooks/identity-secret-operator-sprint-11.md</text>
         </svg>
       </div>
     </section>
@@ -307,8 +268,8 @@
           <rect x="38" y="74" width="429" height="96" rx="6" fill="#ffffff" stroke="#fda4af" stroke-width="1.3"/>
           <text x="52" y="96" font-size="12.5" font-weight="700" fill="#881337">1. Khóa &amp; Thông tin xác thực (Secrets)</text>
           <text x="52" y="116" font-size="11.5" fill="#475569">• trusted_context_secret, secret_store_master_key, DPAPI</text>
-          <text x="52" y="135" font-size="11.5" fill="#475569">• LLM API Key, Teams Cert/Token (UI chỉ thấy: configured: yes)</text>
-          <text x="52" y="154" font-size="11.5" fill="#475569">• OIDC code_verifier &amp; session_id (HttpOnly cookie, JS không đọc được)</text>
+          <text x="52" y="135" font-size="11.5" fill="#475569">• LLM or connector credentials only when configured locally</text>
+          <text x="52" y="154" font-size="11.5" fill="#475569">• No OIDC login cookie or remote identity session exists now</text>
 
           <rect x="38" y="186" width="429" height="136" rx="6" fill="#ffffff" stroke="#fda4af" stroke-width="1.3"/>
           <text x="52" y="208" font-size="12.5" font-weight="700" fill="#881337">2. Định danh nội bộ &amp; RDF Storage (_id_free_payload)</text>
@@ -364,15 +325,15 @@
           <!-- Box 3: Controlled Exceptions -->
           <rect x="642" y="294" width="678" height="202" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
           <rect x="642" y="294" width="678" height="36" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/>
-          <text x="981" y="317" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350f">NGOẠI LỆ CÓ KIỂM SOÁT — Khi nào projectId thật ra Client?</text>
+          <text x="981" y="317" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350f">BOUNDED DISCLOSURES — Không có OIDC membership exception</text>
 
           <rect x="660" y="346" width="204" height="134" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3"/>
-          <text x="672" y="368" font-size="12" font-weight="700" fill="#78350f">A. /v1/auth/session (Prod)</text>
-          <text x="672" y="390" font-size="11" fill="#475569">Khi đã login OIDC hợp lệ,</text>
-          <text x="672" y="407" font-size="11" fill="#475569">server trả danh sách quyền:</text>
-          <text x="672" y="427" font-size="10.5" font-family="Consolas, monospace" fill="#92400e">projects: [{projectId,</text>
-          <text x="672" y="443" font-size="10.5" font-family="Consolas, monospace" fill="#92400e">roles, revision}]</text>
-          <text x="672" y="464" font-size="10.5" fill="#64748b">(ở experience trả projects: [])</text>
+          <text x="672" y="368" font-size="12" font-weight="700" fill="#78350f">A. Local session context</text>
+          <text x="672" y="390" font-size="11" fill="#475569">Server-owned local identity</text>
+          <text x="672" y="407" font-size="11" fill="#475569">does not return remote roles</text>
+          <text x="672" y="427" font-size="11" fill="#475569">or OIDC memberships.</text>
+          <text x="672" y="443" font-size="10.5" fill="#64748b">Normal selection stays opaque.</text>
+          <text x="672" y="464" font-size="10.5" fill="#64748b">No external sign-in is supported.</text>
 
           <rect x="878" y="346" width="208" height="134" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3"/>
           <text x="890" y="368" font-size="12" font-weight="700" fill="#78350f">B. Xóa dự án (Deletion)</text>
@@ -395,12 +356,12 @@
 
     <section class="notes-row">
       <div class="note-box">
-        <h3>Còn chế độ thứ 3: <code>headless</code></h3>
+        <h3>Current deployment security boundary</h3>
         <ul>
-          <li>Trong <code>config.py</code> có <code>runtime_mode: "headless" | "experience" | "production"</code> (mặc định là <code>headless</code> nếu không cấu hình).</li>
-          <li>Ở <code>headless</code> (thường dùng cho test tự động / API nội bộ), caller tin cậy phải truyền đủ <code>X-Projecta-Project-Id</code>, <code>X-Projecta-Actor-Id</code>, <code>X-Request-Id</code> và <code>X-Projecta-Context-Secret</code> khớp với server; nếu thiếu secret, mọi request đều bị từ chối fail-closed (<code>401</code>).</li>
+          <li>Only the per-user Windows Desktop runtime is supported; no OIDC, remote identity, or multi-user server.</li>
+          <li>The local API enforces loopback Host/Origin. Historical headless/production design notes are not deployment modes.</li>
         </ul>
-      </div>
+</div>
       <div class="note-box">
         <h3>Điểm cốt lõi của thiết kế Opaque Handle</h3>
         <ul>

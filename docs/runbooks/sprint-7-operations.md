@@ -1,27 +1,36 @@
-# Sprint 7 operator and user notes
+# Sprint 7 Operator and User Notes
+
+> Current operations use the native per-user Windows Desktop. These notes
+> replace the retired Compose acceptance commands; the historical Sprint 7/11
+> plans and contracts remain unchanged.
 
 ## Supported capability truth
 
-The web slice exposes released M2–M4 behavior plus redacted Sprint 7 settings.
-Candidate confirmation is enabled only for `Requirement`; other assertion types
-remain unavailable until a governed backend capability is released.
+The current Desktop exposes the local project workflows and redacted settings.
+Candidate confirmation remains governed by the released workflow; a review
+receipt does not imply that a Requirement was materialized in Graph.
 
-Settings reads return provider metadata, revision, health, and a boolean
+Settings reads return provider metadata, revision, health, and boolean
 credential status. They never return the credential, secret reference, graph
 identifier, storage URL, or provider response body.
 
 ## Safe checks
 
-Use `/health/live` for process liveness and `/health/ready` for the API/Semantic
-Core dependency check. Request IDs are safe to share with an operator when
-reporting an RFC 7807 problem. Do not paste provider keys, full request payloads,
-or operational database files into tickets.
+Use the Desktop management and Diagnostics surfaces. While the owned runtime is
+running, check the local API with:
 
-Run the configured source checks with:
-
-```text
-pwsh ./scripts/run_sprint7_validation.ps1
+```powershell
+Invoke-WebRequest http://127.0.0.1:18732/health/live
+Invoke-WebRequest http://127.0.0.1:18732/health/ready
 ```
 
-Use `scripts/run_sprint7_acceptance.ps1` only against a disposable Compose
-project. It cleans its own volumes and restarts API/web before teardown.
+Share only the request ID and finite problem code with an operator. Do not paste
+provider keys, full request payloads, database files, or Note text into tickets.
+
+## Source validation
+
+The former `run_sprint7_validation.ps1` and Compose acceptance wrapper are not
+current commands. Repository maintainers can use
+`.\scripts\run_native_system_tests.ps1` from a PowerShell 7 session with its
+documented native tools and a disposable loopback PostgreSQL maintenance URL;
+it does not use Compose. See [AGENTS.md](../../AGENTS.md) for scope and setup.

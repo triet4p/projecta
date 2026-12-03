@@ -2,18 +2,23 @@
 
 Projecta lưu nguyên văn ghi chú dự án, giữ các mục trích xuất ở hàng đợi chờ duyệt cho tới khi con người xác nhận, và truy ngược mọi yêu cầu hay rủi ro về đúng tọa độ văn bản gốc (`v1.0.0`, [GitHub Release](https://github.com/triet4p/projecta/releases/tag/v1.0.0) · [Tài liệu web](https://triet4p.github.io/projecta/)).
 
-Dành cho **BrSE, Project Coordinator hoặc Technical BA** ghi nhận và duyệt quyết định dự án trên ứng dụng Desktop Windows hoặc giao diện Web; và **kỹ sư** dựng, kiểm chứng hoặc mở rộng hệ thống.
+Dành cho **BrSE, Project Coordinator hoặc Technical BA** dùng Desktop Windows (giao diện React chạy trong cửa sổ Tauri); và **kỹ sư** dựng, kiểm chứng hoặc mở rộng hệ thống.
 
 - **[Sử dụng Projecta](https://triet4p.github.io/projecta/use.html):** cài bản Windows, lưu hai đoạn trích và ghi quyết định duyệt có bằng chứng. Duyệt thủ công ghi biên nhận; luồng này không tự tạo Requirement trên Graph.
 - **[Phát triển Projecta](https://triet4p.github.io/projecta/build.html):** chọn đường chạy gói phát hành hoặc Web từ mã nguồn, lần theo kiến trúc và thực hiện một thay đổi hành vi có kiểm thử.
 
-Projecta hiện theo hướng native-only trên Windows: gói per-user chạy backend
-trên loopback; Docker/Compose không còn là đường phát triển hoặc triển khai
-hiện hành. Xem [Tech Stack](docs/initialization/06-Tech-Stack.md).
+Projecta hiện là sản phẩm native local-only trên Windows: gói per-user chạy
+backend trên loopback; Docker/Compose không còn là đường phát triển hoặc triển
+khai hiện hành. Xem [Tech Stack](docs/initialization/06-Tech-Stack.md) và
+[runbook Desktop local](docs/runbooks/sprint-7-local-experience.md).
 
-The per-user runtime uses server-owned local context and has no multi-user
-sign-in. Production-mode and retired identity/secret-manager settings fail
-explicitly instead of falling back to local trust.
+Gói hiện hành dùng Desktop Tauri; `ProjectaLocal.exe` là supervisor nội bộ của
+gói, không phải business CLI. Rust `projecta` CLI và nâng cấp Java 25 chưa được
+triển khai; Semantic Core hiện vẫn dùng Java 21.
+
+Runtime không có đăng nhập nhiều người dùng. Production-mode và các thiết lập
+identity/secret-manager đã nghỉ hưu bị từ chối tường minh thay vì rơi về local
+trust.
 
 ## Tìm theo việc cần làm
 

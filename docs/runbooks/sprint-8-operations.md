@@ -1,75 +1,67 @@
-# Sprint 8 Operations — Health and Failure Diagnostics
+# Sprint 8 Operations — Local Runtime Health and Failure Diagnostics
+
+> This file now describes the current native per-user Desktop runtime. Compose
+> profiles, container health, and production bootstrap procedures below were
+> removed; their sprint records and historical deployment documents remain.
 
 ## Truthful health states
 
-- `/health/live` means the process is running and can answer diagnostics.
-- `/health/ready` means the declared dependency and configuration contract is
-  usable at that boundary.
-- A live but not-ready container must remain unhealthy in Compose. It must not
-  be converted into a successful empty response or a synthetic ready state.
+- `/health/live` means the local API process is answering.
+- `/health/ready` means the API's declared dependency and configuration contract is usable.
+- The Desktop management surface displays the eight startup observations; an
+  unavailable or not-ready service remains a failure, never a synthetic success.
 
-## Inspect the exact probe evidence
+## Inspect exact probe evidence
 
-Run from the repository root:
+Use the same-window management or Diagnostics surface first. While Projecta is
+running, check the API from PowerShell:
 
 ```powershell
-docker compose ps
-docker inspect --format '{{json .State.Health}}' projecta-api-1
-docker inspect --format '{{json .State.Health}}' projecta-semantic-core-1
-docker inspect --format '{{json .State.Health}}' projecta-fuseki-1
+Invoke-WebRequest http://127.0.0.1:18732/health/live
+Invoke-WebRequest http://127.0.0.1:18732/health/ready
 ```
 
-The `.State.Health.Log` entries retain the command, exit code, output, start,
-and end time for each probe. Do not replace this evidence with a manual
-`curl`-only success claim.
+Record response status and safe readiness fields. Do not replace a failed
+readiness result with a successful UI page load or a manual restart.
+Local service logs remain under the per-user data root; do not share them
+without reviewing for sensitive content.
 
 ## Check boundaries in order
 
-```powershell
-docker compose logs --no-color --tail=200 fuseki
-docker compose logs --no-color --tail=200 semantic-core
-docker compose logs --no-color --tail=200 api
-Invoke-WebRequest http://localhost:8000/health/live
-Invoke-WebRequest http://localhost:8000/health/ready
-```
+In the Desktop management surface, inspect the observed startup chain:
+PostgreSQL, Fuseki, Semantic Core, API, then core and session readiness. If a
+service is not ready, start with the first failing dependency and its finite
+diagnostic code. Use the loopback checks above only after capturing the
+Desktop's status.
 
-For the Web container, inspect both the Web liveness endpoint and the API
-proxy logs. A `503` readiness result is an explicit dependency/configuration
-failure; it is not permission to restart blindly, switch provider, or use a
-fallback project.
+A `503` readiness result is an explicit dependency/configuration failure. It is
+not permission to restart blindly, change provider, or use a fallback project.
 
 ## Required failure evidence
 
 When a service is not ready, record:
 
-1. The service name and Compose profile.
-2. The probe command and latest exit code/output from `Health.Log`.
-3. The correlated `requestId`/`operationId` and finite problem code, when an
-   HTTP request reached the service.
-4. The first failed dependency in the chain: Fuseki, Semantic Core, API
-   configuration, provider profile, or Web proxy.
+1. The failing startup step or service and its observed status.
+2. The loopback health command, HTTP status, and safe readiness fields.
+3. The correlated `requestId`/`operationId` and finite diagnostic/problem code.
+4. The first failed dependency in the chain: PostgreSQL, Fuseki, Semantic Core,
+   API configuration, or a requested provider operation.
 
-Never paste secrets, trusted context headers, provider payloads, prompts, raw
-Note text, SPARQL, RDF, graph IRIs, or stack traces into an incident record.
+Never paste secrets, provider payloads, prompts, raw Note text, SPARQL, RDF,
+graph IRIs, or stack traces into an incident record.
 
-## Bootstrap and project selection
+## First run and project selection
 
-Use the production web profile with explicit server configuration. Experience
-mode requires a finite server-owned catalog; an empty catalog fails closed.
+Install the per-user Windows package and open Projecta from its shortcut. On a
+fresh data root, create the workspace in the same Desktop window; on an
+existing workspace, opening Projecta starts its owned runtime automatically.
+No Compose profile, production environment variables, or manual project/actor
+headers are part of this workflow.
 
-```powershell
-$env:PROJECTA_API_TRUSTED_CONTEXT_SECRET = '<deployment-secret>'
-$env:PROJECTA_API_SECRET_STORE_MASTER_KEY = '<fernet-key>'
-$env:PROJECTA_API_RUNTIME_MODE = 'experience'
-$env:PROJECTA_API_EXPERIENCE_PROJECT_CATALOG = 'project-alpha,project-beta'
-docker compose --profile web up -d --build
-```
-
-The browser starts at Projects, calls the catalog boundary, and selects a
-visible project using its server-issued opaque handle plus catalog revision.
-The browser must not send trusted project/actor headers, remember a raw
-project ID, or fall back to a local project after a stale selection. Use Change
-project to clear the active workspace and select again from the catalog.
+Select the visible project in the application. The server owns the actor and
+selection context and returns opaque handles; do not send raw project IDs,
+trusted-context headers, or fall back to another project after a stale
+selection. Use Change project to clear and select again.
 
 ## Structured Note workflow
 
@@ -137,20 +129,15 @@ capturing health evidence; a restart is not a substitute for diagnosis.
 
 ## Operator commands and safe evidence
 
-```powershell
-docker compose ps
-docker inspect --format '{{json .State.Health}}' projecta-api-1
-docker compose logs --no-color --tail=200 api semantic-core fuseki
-.\scripts\run_sprint8_acceptance.ps1
-```
+Use the Desktop management/Diagnostics surfaces and the loopback health checks
+above. When reporting a failure, include only the step/service, HTTP status,
+finite diagnostic or problem code, timestamp, and request/operation ID.
 
-Use `.\scripts\run_sprint8_acceptance.ps1 -RunCompose` for the clean-volume
-production-image acceptance. It uses a unique Compose project, scans logs for
-secret/internal leakage, verifies restart readiness, and removes only its own
-volumes unless `-KeepStack` is requested. Use
-`.\scripts\run_sprint8_validation.ps1 -RunOntology` for the ontology
-container gate. These commands do not authorize production tenant identity or
-provider credentials.
+For a full local data backup or restore, stop the runtime and use the bundled
+supervisor commands in the
+[native Desktop runbook](sprint-7-local-experience.md). They are not a
+replacement for project export/import and are not the planned Rust `projecta`
+business CLI.
 
 Related contracts: [Application API](../architecture/application-api.md),
 [Project context selection](../architecture/project-context-selection.md),
