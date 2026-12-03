@@ -391,7 +391,7 @@ flowchart LR
         API --> EVIDENCE
         CORE --> FUSEKI
     end
-    API -. "optional, user-requested provider calls" .-> LLM["Configured LLM provider"]
+    API -. optional provider calls .-> LLM["Configured LLM provider"]
 ```
 
 The per-user supervisor owns the native service tree; the Desktop opens the
