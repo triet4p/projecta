@@ -70,6 +70,7 @@ try {
     if (-not $diagnostics.Contains('[REDACTED]')) {
         throw 'Failure diagnostics did not mark redacted values.'
     }
+    $global:LASTEXITCODE = 0
 
     Write-Host 'Native Semantic Core failure diagnostics redact secrets and preserve nonzero failure.'
 } finally {
