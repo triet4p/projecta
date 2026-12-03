@@ -23,6 +23,7 @@ from projecta_api.identity.models import IdentityPrincipal, LoginAttempt, Sessio
 from projecta_api.identity.repository import IdentityRepository
 from projecta_api.operational.audit import SecurityAuditSink, emit_safe
 
+
 class OidcTokenClient(Protocol):
     async def exchange(self, code: str, verifier: str) -> dict[str, Any]: ...
 

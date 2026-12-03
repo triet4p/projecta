@@ -1380,3 +1380,17 @@ starting another local runtime.
 **Root cause:** `Get-Command uv -CommandType Application` returned every matching application; `.Source` was an array and PowerShell treated it as one joined command name when passed to `&`.
 **Fix / workaround:** Select one command before accessing `.Source` with `Get-Command uv -CommandType Application | Select-Object -First 1`.
 **Watch out for:** Any PowerShell runner that assumes a command lookup has exactly one result should select one executable explicitly when PATH may contain multiple installations.
+
+## [2026-12-03] Web audit findings spanned direct and transitive package pins
+
+**Symptom:** The web CI audit found one high and one critical vulnerability even though most direct dependencies were current.
+**Root cause:** Vite was pinned to vulnerable 7.3.6, while ESLint's lockfile entry resolved vulnerable cross-spawn 7.0.6 within its declared range.
+**Fix / workaround:** Update the direct Vite pin to 7.3.8 and resolve cross-spawn to 7.1.2 in the lockfile; keep the existing `npm audit --audit-level=high` gate unchanged. The gate then reports only moderate findings.
+**Watch out for:** Audit findings may be transitive and lockfile-only; inspect each dependency path and retain the existing severity threshold rather than hiding findings.
+
+## [2026-12-03] Playwright 1.55 cannot install Chromium on Ubuntu 26.04
+
+**Symptom:** Browser installation failed with `does not support chromium on ubuntu26.04-x64`.
+**Root cause:** The moving `ubuntu-latest` image advanced to Ubuntu 26.04 while Playwright 1.55.1 had no supported Chromium platform entry for that runner.
+**Fix / workaround:** Pin every workflow job that installs Playwright browsers to `ubuntu-24.04`, retaining the existing Playwright/browser version.
+**Watch out for:** Keep browser-install jobs on a platform supported by the locked Playwright version, or upgrade Playwright and its browsers together before moving back to a newer runner image.

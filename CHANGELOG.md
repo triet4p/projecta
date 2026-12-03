@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   source-bound review receipt without creating a Requirement in Graph. The
   documentation now distinguishes this path from headless M2 confirmation.
 
+### Security
+
+- Updated Vite to 7.3.8 and `cross-spawn` to 7.1.2 to resolve high- and
+  critical-severity vulnerabilities reported by the web dependency audit.
+
 ## [1.0.0] - 2026-10-15
 
 ### Added

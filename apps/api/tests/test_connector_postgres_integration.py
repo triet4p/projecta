@@ -14,6 +14,8 @@ from uuid import uuid4
 import anyio
 import httpx
 import pytest
+from sqlalchemy import select
+
 from projecta_api.config import Settings
 from projecta_api.connectors.authorization import (
     ConnectorPolicy,
@@ -45,7 +47,6 @@ from projecta_api.operational.schema import (
     GitHubPublicIssuesSetupHandle,
     TeamsSetupHandle,
 )
-from sqlalchemy import select
 
 GITHUB_FIXTURE_ROOT = (
     Path(__file__).resolve().parents[3] / "evaluation/sprint-11/github-public-issues"

@@ -1225,3 +1225,9 @@ opaque and cannot infer them from display labels.
 **Reason:** The previous full pages duplicated navigation and diverged on links and setup instructions. Fragments preserve static output and public page paths while sharing navigation, section search and link validation without a package-install step.
 **Consequences:** Edit `docs/site/articles/` and the shared shell, not generated `build/docs-site/`; GitHub Pages must build before uploading. Reader navigation and content work without JavaScript; section search uses local JavaScript.
 
+
+## [2026-12-03] Pin Playwright browser-install jobs to Ubuntu 24.04
+**Decision:** Keep the existing Playwright 1.55.1 browser stack and pin only workflows that install its browsers to the supported `ubuntu-24.04` runner.
+**Alternatives considered:** Upgrade Playwright to a release supporting Ubuntu 26.04, or continue using `ubuntu-latest` and accept its moving image.
+**Reason:** The native validation run observed Ubuntu 26.04, which Playwright 1.55.1 does not support; pinning the runner restores browser installation without changing browser or test behavior.
+**Consequences:** Every workflow job installing Playwright browsers must use Ubuntu 24.04 until the Playwright dependency is upgraded to a version that supports the current runner image. Unrelated jobs remain on their existing runners.

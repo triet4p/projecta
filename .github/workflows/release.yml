@@ -170,7 +170,7 @@ jobs:
         run: ./scripts/run_native_semantic_tests.ps1
 
   sprint10-validation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # The validation script runs API pytest gates; same owned workspace bootstrap.
     env:
       PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/projecta-evidence
@@ -205,7 +205,7 @@ jobs:
 
   sprint10-acceptance:
     needs: [sprint10-validation]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16.4-alpine
