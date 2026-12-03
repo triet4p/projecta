@@ -660,7 +660,7 @@
     </div>
     <div class="note-card">
       <h3>Lưu ý khi đọc thư mục repo</h3>
-      <p>Mặc dù tài liệu khởi tạo ban đầu có liệt kê <code>connectors/</code> và <code>services/action-router</code>, <code>services/agent-orchestrator</code> ở root, trong mã nguồn thực tế các connector đã được gom vào <code>apps/api/src/projecta_api/connectors/</code>, còn các thư mục kia chỉ chứa <code>.gitkeep</code>.</p>
+      <p>Tài liệu khởi tạo ban đầu có liệt kê <code>connectors/</code>, <code>services/action-router</code> và <code>services/agent-orchestrator</code> ở root; hiện các connector được triển khai trong <code>apps/api/src/projecta_api/connectors/</code>, còn hai service chưa được triển khai và các marker thư mục đã được gỡ bỏ.</p>
     </div>
   </section>
 
@@ -838,7 +838,7 @@
       "note-placeholders": {
         category: "<<note>> Cấu trúc thư mục hiện tại",
         title: "Thư mục placeholder trong repo",
-        desc: "Trong kế hoạch ban đầu có tách action-router, agent-orchestrator và connectors/ riêng ở thư mục gốc, nhưng mã nguồn v1.0.0 hiện tại đã đặt toàn bộ logic connector vào apps/api và chưa triển khai 2 service kia.",
+        desc: "Kế hoạch ban đầu tách action-router, agent-orchestrator và connectors/ ở thư mục gốc; hiện logic connector nằm trong apps/api, còn hai service chưa triển khai và marker thư mục đã được gỡ bỏ.",
         points: [
           "Giúp bạn tránh tìm nhầm khi đọc code trong repo."
         ],
