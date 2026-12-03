@@ -396,6 +396,8 @@ jobs:
     needs: [sprint11-acceptance]
     runs-on: ubuntu-latest
     env:
+      # Test evidence stays in job-owned workspace scratch, not the production default.
+      PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/.tmp/sprint11-recovery-evidence
       PROJECTA_API_DISABLE_DOTENV: "true"
     steps:
       - uses: actions/checkout@v7

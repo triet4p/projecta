@@ -1404,3 +1404,13 @@ starting another local runtime.
 **Fix / workaround:** Create separate per-run source and destination socket directories under a private workspace task root and pass `-c unix_socket_directories=...` at server startup on Unix. Keep the Windows server options unchanged.
 
 **Watch out for:** `-h 127.0.0.1` does not disable Unix socket creation. Keep socket paths short enough for Unix-domain socket limits and preserve cleanup after both servers stop.
+
+## [2026-12-03] Recovery tests import the production evidence root
+
+**Symptom:** The recovery pytest step failed during collection with `PermissionError` creating `/var/lib/projecta/evidence/objects` on the hosted Ubuntu runner.
+
+**Root cause:** Importing `projecta_api.main` constructs the module-level app and `LocalEvidenceStore`; the API default is `/var/lib/projecta/evidence`, but this recovery job disabled dotenv without supplying a writable test evidence root.
+
+**Fix / workaround:** Set `PROJECTA_EVIDENCE_ROOT` only for the recovery job to its ignored, job-owned workspace scratch path (`${{ github.workspace }}/.tmp/sprint11-recovery-evidence`). Keep the production default unchanged and let permission or test failures remain fatal.
+
+**Watch out for:** Pytest imports can construct the API app before test collection completes. Any workflow test that imports the app must provide an isolated writable evidence root before invoking pytest.
