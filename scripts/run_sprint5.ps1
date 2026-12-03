@@ -1,5 +1,4 @@
 param(
-    [switch]$SkipCompose,
     [switch]$RunLive
 )
 
@@ -49,10 +48,10 @@ try {
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
 
-    if (-not $SkipCompose) {
-        & $PSScriptRoot/run_system_tests.ps1
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    }
+    & $PSScriptRoot/run_native_semantic_tests.ps1
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & $PSScriptRoot/run_native_system_tests.ps1
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
     Pop-Location
 }

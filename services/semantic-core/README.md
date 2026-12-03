@@ -74,5 +74,7 @@ the Core integration tests, then stops both processes and deletes the scratch
 data. The path does not call Docker/Compose or use the Projecta user's runtime
 data.
 
-The older `.\scripts\run_system_tests.ps1` entry point still runs the historical
-Compose system profile; it is not the native semantic acceptance command.
+The historical container-based system runner was retired with the Compose
+topology. Use `.\scripts\run_native_semantic_tests.ps1` above for semantic
+acceptance and `.\scripts\run_native_system_tests.ps1` with a dedicated loopback
+PostgreSQL maintenance database for host-runtime acceptance.

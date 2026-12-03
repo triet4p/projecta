@@ -27,7 +27,7 @@ class WorkloadToken:
 
 
 class FileAppRoleTokenProvider:
-    """Read role id and single-use SecretID from restricted Compose secret files."""
+    """Read workload credentials from restricted secret files."""
 
     def __init__(self, role_id_file: Path, secret_id_file: Path, login: AppRoleLogin) -> None:
         self._role_id_file = role_id_file

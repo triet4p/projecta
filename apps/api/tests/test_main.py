@@ -1,5 +1,6 @@
 """Smoke tests for the application composition root."""
 
+import pytest
 from httpx import ASGITransport, AsyncClient
 
 from projecta_api.config import Settings
@@ -109,7 +110,11 @@ async def test_invalid_provider_evidence_is_not_reported_as_invalid_caller_input
     assert "wrong" not in response.text
 
 
-async def test_readiness_fails_closed_for_missing_deployment_configuration() -> None:
+async def test_readiness_fails_closed_for_missing_deployment_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PROJECTA_API_RUNTIME_MODE", raising=False)
+    monkeypatch.delenv("PROJECTA_API_TRUSTED_CONTEXT_SECRET", raising=False)
     settings = Settings(_env_file=None)
     transport = ASGITransport(app=create_app(settings=settings))
 

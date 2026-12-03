@@ -90,8 +90,6 @@ jobs:
         working-directory: apps/web
       - run: npm test
         working-directory: apps/web
-      - run: npm run check:nginx-config
-        working-directory: apps/web
       - run: npm run build
         working-directory: apps/web
 
@@ -146,10 +144,8 @@ jobs:
       - name: Reject implicit behavior
         shell: pwsh
         run: ./scripts/check_sprint8_implicit_behaviors.ps1
-      - name: Verify Sprint 11 repository boundary
-        run: python scripts/check_sprint11_repository_contract.py
-      - name: Verify Sprint 11 sanitized live evidence
-        run: python scripts/check_sprint11_github_live_evidence.py
+      - name: Verify active paths are Docker-free
+        run: python scripts/check_native_topology.py
       - name: Verify repository whitespace
         run: git diff --check
 
@@ -206,25 +202,18 @@ jobs:
   sprint10-acceptance:
     needs: [sprint10-validation]
     runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: postgres:16.4-alpine
-        env:
-          POSTGRES_USER: projecta_native
-          POSTGRES_PASSWORD: acceptance-only
-          POSTGRES_DB: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U projecta_native -d postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/projecta-evidence
       PROJECTA_NATIVE_SYSTEM_POSTGRES_ADMIN_URL: postgresql://projecta_native:acceptance-only@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v7
+      - name: Install native PostgreSQL service
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE projecta_native WITH LOGIN SUPERUSER PASSWORD 'acceptance-only';"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -310,126 +299,25 @@ jobs:
           python scripts/check_sprint10_repository_contract.py
           ./scripts/check_secret_leaks.ps1 -Secret "sprint10-security-marker-${{ github.run_id }}"
 
-  # Sprint 11 remains deterministic in CI. The G2 quota waiver does not add a
-  # live-provider job and does not weaken the checked-in public-provider tests.
-  sprint11-deterministic:
-    needs: [release-contract, api, web, semantic-core, repository-contracts]
-    runs-on: ubuntu-latest
-    # The validation script runs API pytest gates; same owned workspace bootstrap.
-    env:
-      PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/projecta-evidence
-      PROJECTA_API_RUNTIME_MODE: headless
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6
-        with:
-          version: "0.8.17"
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-      - name: Install web dependencies
-        working-directory: apps/web
-        run: npm ci
-      - name: Run deterministic Sprint 11 validation
-        shell: pwsh
-        run: ./scripts/run_sprint11_validation.ps1 -SkipComposeConfig -EvidencePath "$env:RUNNER_TEMP/s11-validation.json"
-
-  sprint11-acceptance:
-    needs: [sprint11-deterministic]
-    runs-on: ubuntu-latest
-    # Deterministic pytest contracts create the app; keep them off the
-    # deployment default with the same owned workspace bootstrap.
-    env:
-      PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/projecta-evidence
-      PROJECTA_API_RUNTIME_MODE: headless
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6
-        with:
-          version: "0.8.17"
-      - name: Verify clean Compose identity and secret boundary
-        shell: pwsh
-        run: |
-          $hash = "0000000000000000000000000000000000000000000000000000000000000000"
-          $env:CONNECTOR_POSTGRES_IMAGE = "postgres:16.4-alpine@$('sha256:' + $hash)"
-          $env:KEYCLOAK_IMAGE = "quay.io/keycloak/keycloak:26.7.0@$('sha256:' + $hash)"
-          $env:OPENBAO_IMAGE = "ghcr.io/openbao/openbao:2.6.1@$('sha256:' + $hash)"
-          $env:EDGE_IMAGE = "nginx:1.29-alpine@$('sha256:' + $hash)"
-          $env:API_IMAGE = "projecta-api:ci@$('sha256:' + $hash)"
-          $env:WEB_IMAGE = "projecta-web:ci@$('sha256:' + $hash)"
-          $env:SEMANTIC_CORE_IMAGE = "projecta-semantic-core:ci@$('sha256:' + $hash)"
-          $env:PROJECTA_CONNECTOR_POSTGRES_USER = "validation"
-          $env:PROJECTA_CONNECTOR_POSTGRES_PASSWORD = "validation-only"
-          $env:PROJECTA_CONNECTOR_POSTGRES_DB = "projecta"
-          $env:PROJECTA_KEYCLOAK_POSTGRES_DB = "keycloak"
-          $env:PROJECTA_KEYCLOAK_POSTGRES_USER = "keycloak"
-          $env:PROJECTA_KEYCLOAK_POSTGRES_PASSWORD = "validation-only"
-          $env:KEYCLOAK_BOOTSTRAP_ADMIN_USERNAME = "operator"
-          $env:KEYCLOAK_BOOTSTRAP_ADMIN_PASSWORD = "validation-only"
-          $env:PROJECTA_API_TRUSTED_CONTEXT_SECRET = "s11-ci-trusted-context"
-          $env:PROJECTA_API_SECRET_STORE_MASTER_KEY = "s11-ci-secret-store"
-          ./scripts/run_sprint11_clean_compose.ps1 -ConfigOnly -EvidencePath "$env:RUNNER_TEMP/s11-clean-compose.json"
-      - name: Run deterministic identity, OpenBao, Teams regression, and GitHub contracts
-        run: >-
-          uv run --project apps/api pytest -q
-          apps/api/tests/test_sprint11_identity.py
-          apps/api/tests/test_sprint11_openbao.py
-          apps/api/tests/test_sprint11_teams_setup.py
-          apps/api/tests/test_sprint11_github_mapping.py
-          apps/api/tests/test_sprint11_github_setup.py
-          apps/api/tests/test_sprint11_github_transport.py
-
-  sprint11-recovery:
-    needs: [sprint11-acceptance]
-    runs-on: ubuntu-latest
-    env:
-      # Test evidence stays in job-owned workspace scratch, not the production default.
-      PROJECTA_EVIDENCE_ROOT: ${{ github.workspace }}/.tmp/sprint11-recovery-evidence
-      PROJECTA_API_DISABLE_DOTENV: "true"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6
-        with:
-          version: "0.8.17"
-      - name: Prepare repository-local recovery test scratch
-        run: mkdir -p .tmp
-      - name: Verify local secret handling and recovery rollback
-        run: >-
-          uv run --project apps/api pytest -q
-          --basetemp .tmp/sprint11-recovery
-          apps/api/tests/test_interactive_configuration.py::test_application_secret_store_encrypts_and_resolves_opaque_references
-          apps/api/tests/test_interactive_configuration.py::test_experience_context_and_settings_boundary_is_server_owned
-          apps/api/tests/test_interactive_configuration.py::test_rotation_and_profile_removal_delete_old_secret
-          scripts/tests/test_projecta_local.py::test_backup_restore_preserves_pre_restore_state
-          scripts/tests/test_projecta_local.py::test_restore_failure_rolls_back_and_retains_attempted_state
-          scripts/tests/test_projecta_local.py::test_restore_partial_failure_preserves_full_original_state
-          scripts/tests/test_projecta_local.py::test_backup_restore_rejects_unmanifested_files
-      - name: Verify sanitized carried recovery evidence
-        run: python scripts/check_sprint11_repository_contract.py
-
   publish:
     # Only an authorized tag push may publish. Manual validation dispatches
     # (workflow_dispatch) run every quality/system/security gate above but stop
     # here: they must never edit/create a release, replace a tag, or claim a
     # main-branch installer binary as the release source.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [release-contract, api, web, desktop-tauri, semantic-core, repository-contracts, system, sprint10-validation, sprint10-acceptance, sprint10-recovery, sprint10-frontend-format, sprint10-connector-security, sprint11-deterministic, sprint11-acceptance, sprint11-recovery]
+    needs:
+      - release-contract
+      - api
+      - web
+      - desktop-tauri
+      - semantic-core
+      - repository-contracts
+      - system
+      - sprint10-validation
+      - sprint10-acceptance
+      - sprint10-recovery
+      - sprint10-frontend-format
+      - sprint10-connector-security
     runs-on: ubuntu-latest
     permissions:
       contents: write

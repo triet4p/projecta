@@ -4,9 +4,7 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 $sourceRoots = @(
     (Join-Path $root "apps\api\src"),
     (Join-Path $root "apps\web\src"),
-    (Join-Path $root "apps\web\nginx.conf"),
-    (Join-Path $root "services\semantic-core\src\main"),
-    (Join-Path $root "compose.yaml")
+    (Join-Path $root "services\semantic-core\src\main")
 )
 
 function Assert-NoPattern([string] $Pattern, [string] $Description) {
@@ -28,7 +26,7 @@ function Assert-NoPattern([string] $Pattern, [string] $Description) {
 }
 
 Assert-NoPattern 'os\.environ\.setdefault\(' 'authority-bearing environment defaults'
-Assert-NoPattern 'local-project|local-user' 'fixed project/actor defaults in runtime source or Compose'
+Assert-NoPattern 'local-project|local-user' 'fixed project/actor defaults in runtime source'
 Assert-NoPattern 'response\.json\(\)\.catch\(\(\) => \(\{\}\)\)' 'empty success substitution after invalid JSON'
 Assert-NoPattern 'ResilientGateway\([\s\S]{0,300}max_retries\s*=\s*[1-9]' 'implicit retry in application source'
 Assert-NoPattern 'return\s+\{\s*"status"\s*:\s*"ready"\s*,\s*"semanticCore"\s*:\s*"injected"' 'synthetic readiness success'

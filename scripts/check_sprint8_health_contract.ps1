@@ -1,14 +1,9 @@
 $ErrorActionPreference = "Stop"
-
-$compose = Get-Content (Join-Path $PSScriptRoot "..\compose.yaml") -Raw
-if ($compose -notmatch "health/ready'\)\.status == 200") {
-    throw "API Compose healthcheck must probe readiness, not liveness."
-}
-if ($compose -notmatch "start_period:") {
-    throw "Compose healthchecks must declare start_period."
-}
-if ($compose -notmatch "health/ready") {
-    throw "Compose must contain a readiness probe."
+$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+& uv run --project (Join-Path $root "apps/api") pytest -q `
+    (Join-Path $root "apps/api/tests/test_main.py") -k "readiness or live_health"
+if ($LASTEXITCODE -ne 0) {
+    throw "Native API liveness/readiness tests failed with exit code $LASTEXITCODE."
 }
 
-Write-Output "Sprint 8 Compose health contract verified."
+Write-Output "Native API liveness and readiness contract verified."

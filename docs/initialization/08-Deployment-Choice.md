@@ -8,6 +8,13 @@ Date: 2026-07-27
 Decision: Container-first, Docker Compose-first, not Kubernetes-first
 ```
 
+> **Lưu ý lịch sử:** Quyết định ngày 2026-07-27 bên dưới được giữ nguyên để
+> truy vết; nội dung không còn là hướng dẫn deployment hiện hành. Baseline hiện
+> tại là ứng dụng Windows native per-user trên loopback, không có Docker/Compose,
+> production identity hay always-on server topology. Xem
+> [quyết định hiện hành](../../.agents/memory/decisions.md) và
+> [kế hoạch Sprint 16](../sprint-plans/sprint-16.md).
+
 Tài liệu này chốt deployment baseline cho Projecta. Quyết định áp dụng cho local development, CI, early production và hướng scale-out về sau.
 
 ---

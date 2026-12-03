@@ -7,11 +7,9 @@
 # ///
 # pyright: strict
 
-"""Run the complete Sprint 2 ontology validation suite.
+"""Run the complete local ontology validation suite with the pinned Jena CLI.
 
-The canonical invocation runs this file inside the Jena tools container:
-
-    docker compose run --build --rm ontology-test
+The native semantic runner passes the repository ontology directory explicitly.
 """
 
 from __future__ import annotations
@@ -30,7 +28,11 @@ import rdflib
 from rdflib.namespace import OWL, RDF
 from rdflib.query import ResultRow
 
-ONTOLOGY_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/data")
+ONTOLOGY_DIR = (
+    Path(sys.argv[1])
+    if len(sys.argv) > 1
+    else Path(__file__).resolve().parents[1] / "ontology"
+)
 CQ_DIR = ONTOLOGY_DIR / "competency-questions"
 EXAMPLES_DIR = ONTOLOGY_DIR / "examples"
 SHAPES_DIR = ONTOLOGY_DIR / "shapes"

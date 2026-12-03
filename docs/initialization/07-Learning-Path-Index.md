@@ -46,7 +46,7 @@ Lộ trình học được map trực tiếp với việc xây sản phẩm. Kh�
 | Hybrid retrieval | Working | Graph + text + vector |
 | LLM evaluation | Working | Accuracy and grounding |
 | OpenTelemetry | Working | Trace semantic lifecycle |
-| Docker/Compose | Working–Proficient | Local, CI và early production deployment |
+| Native Windows packaging | Proficient | Build and validate the per-user Desktop runtime and bundled backend |
 | Kubernetes | Awareness–Working | Scale-out production khi có requirement |
 
 ---

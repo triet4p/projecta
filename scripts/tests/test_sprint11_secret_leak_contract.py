@@ -27,7 +27,7 @@ def _text_files() -> list[Path]:
                 and ".venv" not in path.parts
                 and "__pycache__" not in path.parts
             )
-    files.extend(base / name for name in (".env.example", "compose.yaml", "compose.prod.yaml"))
+    files.append(base / ".env.example")
     return files
 
 
@@ -62,10 +62,3 @@ def test_forbidden_secret_surfaces_are_not_browser_or_public_contracts() -> None
     assert "secret/data/projecta/connector/v1" not in public_source
 
 
-def test_compose_uses_restricted_secret_files_without_inline_tokens() -> None:
-    base = root()
-    production = (base / "compose.prod.yaml").read_text(encoding="utf-8")
-    assert "openbao-role-id:" in production
-    assert "openbao-secret-id:" in production
-    assert "BAO_TOKEN:" not in production
-    assert "secret_id:" not in production

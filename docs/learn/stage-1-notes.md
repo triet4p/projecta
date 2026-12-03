@@ -107,7 +107,7 @@ Nguyên tắc xuyên suốt: **Client (trình duyệt / WebView2) không bao gi�
 - **App Desktop dùng chế độ `experience`:** Trong [projecta_local.py](../../scripts/projecta_local.py#L1656-L1669), `ProjectaLocal.exe` truyền cứng `PROJECTA_API_RUNTIME_MODE = "experience"`, `PROJECTA_API_EXPERIENCE_ACTOR_ID` (mặc định `local-operator`), và `PROJECTA_API_TRUSTED_CONTEXT_SECRET` (lưu bằng DPAPI).
 - **Trạng thái bản `production` ở `v1.0.0`:**
     - Bản phát hành chính thức cho người dùng cuối của `v1.0.0` là gói cài Windows Desktop (`Projecta-Setup-1.0.0.exe`, chạy cục bộ không Docker, không có bản SaaS).
-    - Code cho chế độ `production` (OIDC/Keycloak + OpenBao + PostgreSQL identity + [compose.prod.yaml](../../compose.prod.yaml)) **đã có sẵn trong mã nguồn và được kiểm thử CI** ([release.yml](../../.github/workflows/release.yml)), nhưng là đường tự triển khai riêng bằng container/server — CI chưa đóng gói/export sẵn Docker image hay bộ cài `production` phát hành chung.
+    - Code cho chế độ `production` (OIDC/Keycloak + OpenBao + PostgreSQL identity + [compose.prod.yaml](https://github.com/triet4p/projecta/blob/v1.0.0/compose.prod.yaml)) **đã có sẵn trong mã nguồn và được kiểm thử CI** ([release.yml](../../.github/workflows/release.yml)), nhưng là đường tự triển khai riêng bằng container/server — CI chưa đóng gói/export sẵn Docker image hay bộ cài `production` phát hành chung.
 
 ---
 

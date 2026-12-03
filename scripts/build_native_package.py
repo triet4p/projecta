@@ -6,7 +6,7 @@ Reads only:
 - services/semantic-core/target/{classes,lib} (Maven-built, online-resolved)
 - apps/api source + locked dependencies (uv export)
 - apps/web/dist (compiled SPA), ontology/, scripts/bootstrap_fuseki.py
-- infra/docker/fuseki/config/fuseki-config.ttl (adapted to a template)
+- infra/fuseki/fuseki-config.ttl (adapted to a package template)
 
 Writes build/native-package by default; --output and --archive select new paths.
 
@@ -93,7 +93,7 @@ SOURCE_INPUT_PATHS = (
     "services/semantic-core/src/main",
     "services/semantic-core/pom.xml",
     "ontology",
-    "infra/docker/fuseki/config/fuseki-config.ttl",
+    "infra/fuseki/fuseki-config.ttl",
     "scripts/build_native_package.py",
     "scripts/build_windows_installer.py",
     "scripts/projecta_local.py",
@@ -303,8 +303,8 @@ def _write_source_provenance(
             ("services/semantic-core/target/classes", "projecta/semantic-core/classes"),
             ("services/semantic-core/target/lib", "projecta/semantic-core/lib"),
             ("ontology", "projecta/ontology"),
-            ("infra/docker/fuseki/config/fuseki-config.ttl", "projecta/fuseki-config.template.ttl"),
-            ("infra/docker/fuseki/config/fuseki-config.ttl", "projecta/fuseki-config.ttl"),
+            ("infra/fuseki/fuseki-config.ttl", "projecta/fuseki-config.template.ttl"),
+            ("infra/fuseki/fuseki-config.ttl", "projecta/fuseki-config.ttl"),
             ("scripts/bootstrap_fuseki.py", "projecta/scripts/bootstrap_fuseki.py"),
             ("scripts/projecta_local.py", "projecta/scripts/projecta_local.py"),
             ("apps/api/uv.lock", "runtime/python/uv.lock"),
@@ -1750,8 +1750,8 @@ def stage_project(dest: Path, pinned_license_files: dict[str, Path] | None = Non
     shutil.copytree(ROOT / "ontology", dest / "ontology",
                     ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
     _write_component_manifest(dest / "ontology", "ontology", APP_VERSION)
-    # Fuseki template: adapt the shipped Docker config path to a package template.
-    template_src = ROOT / "infra" / "docker" / "fuseki" / "config" / "fuseki-config.ttl"
+    # Fuseki template: adapt the native runtime config to a package template.
+    template_src = ROOT / "infra" / "fuseki" / "fuseki-config.ttl"
     template = template_src.read_text(encoding="utf-8")
     if template.count('"/var/lib/fuseki/databases/projecta"') != 1:
         raise SystemExit("shipped fuseki config template anchor changed")

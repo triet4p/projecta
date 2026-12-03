@@ -1,5 +1,7 @@
 """S7-10 through S7-12 configuration-port and redaction contracts."""
 
+import pytest
+
 from projecta_api.config import Settings
 from projecta_api.configuration.environment import EnvironmentRuntimeConfigurationProvider
 from projecta_api.configuration.models import LLMProfile
@@ -13,6 +15,15 @@ def _settings(provider_type: str) -> Settings:
         PROJECTA_LLM_API_KEY="test-key",
         PROJECTA_LLM_MODEL="deepseek-v4-flash",
     )
+
+def test_default_semantic_core_endpoint_uses_native_loopback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PROJECTA_API_SEMANTIC_CORE_URL", raising=False)
+    settings = Settings(_env_file=None)
+
+    assert settings.semantic_core_url.host == "127.0.0.1"
+    assert settings.semantic_core_url.port == 8080
 
 
 def test_environment_adapter_preserves_both_supported_provider_types() -> None:

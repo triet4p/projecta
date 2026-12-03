@@ -86,7 +86,6 @@ try {
         Invoke-Gate "Web typecheck" "npm" @("run", "typecheck") $webRoot
         Invoke-Gate "Web lint" "npm" @("run", "lint") $webRoot
         Invoke-Gate "Web unit tests" "npm" @("test", "--", "--run") $webRoot
-        Invoke-Gate "Web Nginx contract" "npm" @("run", "check:nginx-config") $webRoot
         Invoke-Gate "Web API drift" "npm" @("run", "check:api-drift") $webRoot
         Invoke-Gate "Web production build" "npm" @("run", "build") $webRoot
         $savedNoColor = if (Test-Path Env:NO_COLOR) { (Get-Item Env:NO_COLOR).Value } else { $null }

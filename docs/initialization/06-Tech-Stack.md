@@ -193,12 +193,10 @@ Connector mapping không chứa ontology reasoning.
 | Forms | React Hook Form + Zod |
 | Auth/context | Server-established experience context; OIDC-compatible client deferred |
 
-Sprint 7 uses the web app as the canonical interaction surface. The static
-assets are served through the Compose web boundary and call only the FastAPI
-Application API over the documented same-origin route. The browser never calls
-Semantic Core or Fuseki directly. Tauri is reserved for a future thin desktop
-wrapper that reuses this client and calls the same server API; it does not
-package Python, Java, Fuseki, or operational storage.
+The native Windows package includes the Vite-built SPA in the Tauri WebView and
+connects it to the per-user loopback Application API. The browser never calls
+Semantic Core or Fuseki directly. `ProjectaLocal.exe` owns the local backend
+lifecycle and packaged runtime; no Compose web boundary is required.
 
 Sprint 7 screens:
 
@@ -265,38 +263,26 @@ prompt or provider payloads.
 
 ## 13. Deployment
 
-### Local development
+### Current baseline: native Windows per-user runtime
 
-- Docker Compose là baseline cho service topology và infrastructure dependency.
-- PostgreSQL/pgvector và Fuseki/TDB2 chạy bằng container mặc định.
-- Object storage, Redis, observability và search engine riêng được bật bằng Compose profile khi cần.
-- Python API, Java/Kotlin Semantic Core và frontend có thể:
-  - Chạy trên host để có inner loop và debugger nhanh.
-  - Chạy trong container để kiểm tra integration và production image.
-- Dùng multi-stage Dockerfile với các target `dev`, `test` và `runtime`.
-- Dùng Compose Watch hoặc framework-native hot reload; thay đổi dependency phải rebuild image.
-- Không yêu cầu local Kubernetes trong workflow hằng ngày.
+- Projecta is a local-only Windows application installed per-user under
+  `%LOCALAPPDATA%`; its services bind to loopback.
+- The Tauri Desktop uses the bundled web UI and local Application API.
+  `ProjectaLocal.exe` owns the per-user lifecycle for the API, Semantic Core,
+  PostgreSQL, and Fuseki/TDB2.
+- The packaged runtime includes pinned dependencies, so installing the product
+  does not require Docker or developer toolchains. Source builds use the
+  component-specific native toolchains.
+- CI runs native processes and runner-owned PostgreSQL; it does not require
+  workflow container services.
+- Keep the native build, health, setup, backup, and recovery entry points under
+  `scripts/`; their scratch data stays separate from user runtime data.
 
-### Early production
+### Historical deployment models
 
-- Một Linux VM chạy Docker Engine và Docker Compose.
-- Deploy đúng immutable OCI image đã được CI build và test; không build source trên production.
-- Dùng `compose.prod.yaml` để override restart policy, resource limit, logging, network exposure và production configuration.
-- Reverse proxy/TLS đặt trước web/API.
-- Persistent volume cho PostgreSQL và Fuseki/TDB2.
-- Secret thật được inject từ secret store hoặc deployment environment, không nằm trong image hoặc Git.
-- Backup off-host và restore test cho TDB2, PostgreSQL và object storage.
-- Fuseki/TDB2 có một owner process; không scale ngang bằng cách cho nhiều container cùng mount một database directory.
-
-### Scale-out production
-
-- Chuyển PostgreSQL và object storage sang managed service trước khi tăng orchestration complexity.
-- Kubernetes/Helm chỉ được đưa vào khi có yêu cầu cụ thể về high availability, autoscaling, nhiều environment hoặc quy mô vận hành.
-- Stateless service có thể scale ngang; RDF store cần chiến lược stateful riêng.
-- Local development vẫn dùng Compose; Kubernetes manifest được kiểm tra ở CI/staging.
-- Việc đổi deployment substrate không được thay đổi application contract, ontology lifecycle hoặc policy boundary.
-
-Chi tiết quyết định và parity rules nằm trong `08-Deployment-Choice.md`.
+The approved container-first local, early-production, and scale-out strategy in
+`08-Deployment-Choice.md` is preserved as a historical record, not as current
+deployment instructions. Projecta no longer ships or validates that topology.
 
 ---
 
@@ -304,61 +290,37 @@ Chi tiết quyết định và parity rules nằm trong `08-Deployment-Choice.md
 
 ```text
 projecta/
-├── compose.yaml
-├── compose.dev.yaml
-├── compose.prod.yaml
 ├── .env.example
 ├── apps/
-│   ├── web/
-│   │   └── Dockerfile
-│   └── api/
-│       └── Dockerfile
+│   ├── api/
+│   ├── desktop/
+│   └── web/
 ├── services/
-│   ├── semantic-core/
-│   │   └── Dockerfile
-│   ├── agent-orchestrator/
-│   │   └── Dockerfile
-│   └── action-router/
-│       └── Dockerfile
-├── connectors/
-│   ├── manual/
-│   ├── mock/
-│   └── workers/
-│       └── Dockerfile
-├── ontology/
-│   ├── shapes/
-│   ├── rules/
-│   ├── examples/
-│   ├── competency-questions/
-│   └── migrations/
-├── schemas/
+│   └── semantic-core/
 ├── infra/
-│   ├── docker/
-│   │   ├── fuseki/
-│   │   ├── reverse-proxy/
-│   │   └── observability/
-│   ├── env/
-│   └── kubernetes/          # Chỉ thêm khi có scale-out decision
+│   └── fuseki/
+│       └── fuseki-config.ttl
+├── ontology/
 ├── scripts/
 ├── .agents/
 │   ├── memory/
 │   └── skills/
-│       └── projecta-evolve-ontology/
 ├── docs/
-├── evaluation/
-└── test-data/
+└── evaluation/
 ```
 
-Quy ước:
+Current conventions:
 
-- Dockerfile đặt cạnh build context của application service.
-- `compose.yaml` định nghĩa topology và cấu hình chung.
-- `compose.dev.yaml` chỉ chứa local override như port, watch, debug và seed data.
-- `compose.prod.yaml` chỉ chứa production override; service dùng image digest/tag do CI cung cấp.
-- Cấu hình image dùng chung như Fuseki và reverse proxy nằm trong `infra/docker`.
-- Skill đặc thù của Projecta được version cùng repository trong `.agents/skills/`.
-- Không duy trì thêm một bản cài global trong `C:\Users\admin\.codex\skills`; tránh hai source bị lệch và bảo đảm skill đi cùng version tài liệu/ontology của dự án.
-- Không commit `.env`, secret, token hoặc production credential.
+- `scripts/build_native_package.py` and `build_windows_installer.py` define the
+  native package inputs and outputs.
+- The shared Fuseki configuration is `infra/fuseki/fuseki-config.ttl`;
+  `projecta_local.py` maps its data location into the per-user runtime.
+- `.env.example` and `setup-local-env.ps1` provide local settings only; `.env`
+  remains user-local and ignored.
+- Current deployment uses native Windows processes on loopback. Container
+  deployment files and Docker-dependent workflows are not part of this layout.
+- Projecta-specific skills are versioned with the repository in `.agents/skills/`.
+- Never commit `.env`, secrets, tokens, or production credentials.
 
 ---
 
@@ -378,7 +340,7 @@ Raw files: MinIO/Azure Blob/S3
 Search: OpenSearch hoặc pgvector
 Events: PostgreSQL Outbox trước; Kafka/Redpanda khi volume yêu cầu
 LLM: Provider-agnostic gateway
-Local deployment: Docker Compose
-Early production: Docker Compose trên Linux VM
-Scale-out production: Managed services + Kubernetes khi có nhu cầu
+Local deployment: Native Windows per-user runtime on loopback
+Current production/scale-out topology: Not part of the local-only product
+Docker/Compose: Historical, not used by current build or CI workflows
 ```

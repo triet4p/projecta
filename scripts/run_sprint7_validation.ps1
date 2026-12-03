@@ -28,11 +28,10 @@ try {
     Invoke-CheckedCommand npm @("--prefix", "apps/web", "run", "typecheck")
     Invoke-CheckedCommand npm @("--prefix", "apps/web", "run", "lint")
     Invoke-CheckedCommand npm @("--prefix", "apps/web", "run", "test")
-    Invoke-CheckedCommand npm @("--prefix", "apps/web", "run", "check:nginx-config")
     Invoke-CheckedCommand npm @("--prefix", "apps/web", "run", "check:api-drift")
     Invoke-CheckedCommand npm @("--prefix", "apps/web", "run", "build")
     Write-Host "Configured Sprint 7 API and frontend validation commands completed."
-    Write-Host "Docker image and clean Compose acceptance remain environment-dependent; use run_sprint7_acceptance.ps1 when Docker is available."
+    Write-Host "Native semantic and system acceptance are available through the native test entry points."
 } finally {
     Pop-Location
 }

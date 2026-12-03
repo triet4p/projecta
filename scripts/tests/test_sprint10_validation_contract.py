@@ -27,6 +27,7 @@ class Sprint10ValidationContractTests(unittest.TestCase):
         for marker in required:
             self.assertIn(marker, self.source)
         self.assertNotIn("docker compose", self.source)
+        self.assertNotIn("nginx", self.source.lower())
 
     def test_runner_has_no_gate_skip_switch_and_rejects_dirty_checkout(self) -> None:
         self.assertIn("requires a clean checkout", self.source)

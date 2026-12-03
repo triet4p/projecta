@@ -28,7 +28,7 @@
 </ol>
 
 <h3>3. Tóm tắt Danh tính Actor &amp; Chế độ phát hành v1.0.0</h3>
-<p>Trong <a href="repo:scripts/projecta_local.py#L1656-L1669">projecta_local.py</a>, app Desktop v1.0.0 truyền cứng <code>PROJECTA_API_RUNTIME_MODE = "experience"</code>. Mã nguồn cho chế độ <code>production</code> (OIDC PKCE + PostgreSQL session + OpenBao + <a href="repo:compose.prod.yaml">compose.prod.yaml</a>) đã tồn tại và có test trong CI (<a href="repo:apps/api/src/projecta_api/identity/oidc.py">oidc.py</a>, <a href="repo:apps/api/src/projecta_api/identity/routes.py">identity/routes.py</a>, <a href="repo:.github/workflows/release.yml">release.yml</a> — xem thêm bản đồ chi tiết tại <a href="uml-identity-boundary.html">Danh tính &amp; Ranh giới Secret</a>).</p>
+<p>Trong <a href="repo:scripts/projecta_local.py#L1656-L1669">projecta_local.py</a>, app Desktop v1.0.0 truyền cứng <code>PROJECTA_API_RUNTIME_MODE = "experience"</code>. Mã nguồn cho chế độ <code>production</code> (OIDC PKCE + PostgreSQL session + OpenBao + <a href="https://github.com/triet4p/projecta/blob/v1.0.0/compose.prod.yaml">compose.prod.yaml</a>) đã tồn tại và có test trong CI (<a href="repo:apps/api/src/projecta_api/identity/oidc.py">oidc.py</a>, <a href="repo:apps/api/src/projecta_api/identity/routes.py">identity/routes.py</a>, <a href="repo:.github/workflows/release.yml">release.yml</a> — xem thêm bản đồ chi tiết tại <a href="uml-identity-boundary.html">Danh tính &amp; Ranh giới Secret</a>).</p>
 
 <h2 id="uc5">UC5 — Trích nguyên văn (<code>Capture exact spans</code>)</h2>
 <h3>1. Tại sao UC5 tồn tại bên cạnh Note Composer &amp; AI?</h3>

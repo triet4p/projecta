@@ -36,7 +36,7 @@ class Sprint10ReleaseWorkflowContractTests(unittest.TestCase):
         self.assertIn("run_sprint10_acceptance.ps1", sprint10)
         self.assertIn("run_sprint10_recovery.ps1", sprint10)
 
-    def test_release_system_and_acceptance_jobs_use_native_services(self) -> None:
+    def test_release_system_and_acceptance_jobs_use_native_processes(self) -> None:
         system = (
             self.source.split("\n  system:", 1)[1].split("\n  sprint10-validation:", 1)[0]
         )
@@ -47,8 +47,12 @@ class Sprint10ReleaseWorkflowContractTests(unittest.TestCase):
         acceptance = (
             self.source.split("\n  sprint10-acceptance:", 1)[1].split("\n  sprint10-recovery:", 1)[0]
         )
-        self.assertIn("services:\n      postgres:", acceptance)
         self.assertIn("PROJECTA_NATIVE_SYSTEM_POSTGRES_ADMIN_URL", acceptance)
+        self.assertIn("apt-get install --yes postgresql", acceptance)
+        self.assertIn("systemctl start postgresql", acceptance)
+        self.assertIn("CREATE ROLE projecta_native WITH LOGIN SUPERUSER", acceptance)
+        self.assertNotIn("services:", acceptance)
+        self.assertNotIn("image:", acceptance)
         self.assertIn("run_sprint10_acceptance.ps1", acceptance)
 
     def test_recovery_job_uses_owned_native_postgres_clusters(self) -> None:

@@ -1,7 +1,3 @@
-param(
-    [switch]$RunCompose
-)
-
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 
@@ -30,14 +26,6 @@ Invoke-Checked "Semantic Core/Fuseki failure injection" {
     mvn --batch-mode "-Dspotless.check.skip=true" -Dtest=FusekiGatewayTest test
 } (Join-Path $root "services/semantic-core")
 
-Invoke-Checked "Nginx upstream timeout/log contract" {
-    npm run check:nginx-config
-} (Join-Path $root "apps/web")
 
-if ($RunCompose) {
-    Invoke-Checked "Canonical Compose cross-container smoke harness" {
-        & (Join-Path $root "scripts/run_system_tests.ps1")
-    }
-}
 
 Write-Output "Sprint 8 failure-injection matrix passed: one terminal error and no semantic mutation assertions are green."

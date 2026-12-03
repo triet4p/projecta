@@ -1,5 +1,5 @@
 param(
-    [switch]$RunOntology
+    [switch]$RunNativeOntology
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,33 +35,19 @@ try {
         Invoke-Checked "Frontend type check" { npm run typecheck }
         Invoke-Checked "Frontend lint" { npm run lint }
         Invoke-Checked "Frontend unit/contract tests" { npm test }
-        Invoke-Checked "Nginx configuration contract" { npm run check:nginx-config }
         Invoke-Checked "Application API drift gate" { npm run check:api-drift }
         Invoke-Checked "Frontend production build" { npm run build }
     } finally { Pop-Location }
 
     Invoke-Checked "UI contract checker" { node (Join-Path $root ".agents/skills/build-databricks-ui/scripts/check-ui-contract.mjs") (Join-Path $webRoot "src/styles.css") }
     Invoke-Checked "Implicit-behavior regression gate" { & (Join-Path $root "scripts/check_sprint8_implicit_behaviors.ps1") }
-    Invoke-Checked "Compose health contract" { & (Join-Path $root "scripts/check_sprint8_health_contract.ps1") }
+    Invoke-Checked "Native API health contract" { & (Join-Path $root "scripts/check_sprint8_health_contract.ps1") }
     Invoke-Checked "Diff whitespace check" { git diff --check }
 
-    if ($RunOntology) {
-        $hadMasterKey = Test-Path Env:PROJECTA_API_SECRET_STORE_MASTER_KEY
-        $previousMasterKey = if ($hadMasterKey) { $env:PROJECTA_API_SECRET_STORE_MASTER_KEY } else { $null }
-        $hadTrustedSecret = Test-Path Env:PROJECTA_API_TRUSTED_CONTEXT_SECRET
-        $previousTrustedSecret = if ($hadTrustedSecret) { $env:PROJECTA_API_TRUSTED_CONTEXT_SECRET } else { $null }
-        try {
-            if (-not $hadMasterKey) { $env:PROJECTA_API_SECRET_STORE_MASTER_KEY = "validation-only" }
-            if (-not $hadTrustedSecret) { $env:PROJECTA_API_TRUSTED_CONTEXT_SECRET = "validation-only-trusted-context" }
-            Invoke-Checked "Ontology validation container" { docker compose -f compose.yaml --profile tools run --build --rm ontology-test }
-        } finally {
-            if ($hadMasterKey) { $env:PROJECTA_API_SECRET_STORE_MASTER_KEY = $previousMasterKey }
-            else { Remove-Item Env:PROJECTA_API_SECRET_STORE_MASTER_KEY -ErrorAction SilentlyContinue }
-            if ($hadTrustedSecret) { $env:PROJECTA_API_TRUSTED_CONTEXT_SECRET = $previousTrustedSecret }
-            else { Remove-Item Env:PROJECTA_API_TRUSTED_CONTEXT_SECRET -ErrorAction SilentlyContinue }
+    if ($RunNativeOntology) {
+        Invoke-Checked "Native ontology and Semantic Core acceptance" {
+            & (Join-Path $root "scripts/run_native_semantic_tests.ps1")
         }
-    } else {
-        Write-Output "Ontology container validation was not requested; use -RunOntology when Docker is available."
     }
 }
 finally { Pop-Location }

@@ -44,14 +44,18 @@ For ontology work, the project skill and human review gate are mandatory.
 
 ## Build and Validation
 
-No executable application or root build configuration exists yet. Use:
+No unified root build orchestrator is configured; the app uses native,
+component-scoped toolchains and scripts. The current Desktop/runtime is
+per-user Windows on loopback.
 
 ```text
 rg --files docs .agents
 git diff --check
 ```
 
-Follow `docs/initialization/06-Tech-Stack.md` and `08-Deployment-Choice.md` when build and Compose artifacts are introduced. Never report an unconfigured command as passing.
+Follow `docs/initialization/06-Tech-Stack.md` for native package and validation
+commands. `08-Deployment-Choice.md` preserves the historical container baseline;
+it is not current deployment guidance. Never report an unconfigured command as passing.
 
 ## Testing and Review
 

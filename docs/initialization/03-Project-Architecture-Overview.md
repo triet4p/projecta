@@ -383,7 +383,7 @@ flowchart TB
     ORCH --> LLM[LLM Gateway]
 ```
 
-Local development và early production dùng Docker Compose với cùng OCI application images. Kubernetes chỉ được đưa vào khi có requirement scale-out hoặc high availability cụ thể. Việc đổi deployment substrate không thay đổi logical architecture. Chi tiết nằm trong `08-Deployment-Choice.md`.
+Projecta hiện dùng runtime native per-user trên Windows, chạy trên loopback. Desktop gọi Application API cục bộ; API và Semantic Core truy cập PostgreSQL/Fuseki qua các port do runtime sở hữu. Mô hình Docker/Compose và production server trong quyết định cũ chỉ còn là lịch sử; xem `08-Deployment-Choice.md` và `.agents/memory/decisions.md`.
 
 ---
 

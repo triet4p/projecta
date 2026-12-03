@@ -7,6 +7,10 @@ Dành cho **BrSE, Project Coordinator hoặc Technical BA** ghi nhận và duy�
 - **[Sử dụng Projecta](https://triet4p.github.io/projecta/use.html):** cài bản Windows, lưu hai đoạn trích và ghi quyết định duyệt có bằng chứng. Duyệt thủ công ghi biên nhận; luồng này không tự tạo Requirement trên Graph.
 - **[Phát triển Projecta](https://triet4p.github.io/projecta/build.html):** chọn đường chạy gói phát hành hoặc Web từ mã nguồn, lần theo kiến trúc và thực hiện một thay đổi hành vi có kiểm thử.
 
+Projecta hiện theo hướng native-only trên Windows: gói per-user chạy backend
+trên loopback; Docker/Compose không còn là đường phát triển hoặc triển khai
+hiện hành. Xem [Tech Stack](docs/initialization/06-Tech-Stack.md).
+
 ## Tìm theo việc cần làm
 
 | Việc | Tài liệu |

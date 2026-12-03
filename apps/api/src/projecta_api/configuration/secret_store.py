@@ -1,4 +1,4 @@
-"""Application-encrypted operational secret store for the Compose baseline."""
+"""Application-encrypted operational secret store for the native local runtime."""
 
 from __future__ import annotations
 

@@ -21,7 +21,7 @@ def _projecta_env_file() -> str | None:
 
 
 class Settings(BaseSettings):
-    """Configuration injected by Compose or the deployment environment."""
+    """Configuration injected by the local runtime or deployment environment."""
 
     model_config = SettingsConfigDict(
         env_prefix="PROJECTA_API_",
@@ -31,7 +31,7 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    semantic_core_url: AnyHttpUrl = AnyHttpUrl("http://semantic-core:8080")
+    semantic_core_url: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:8080")
     # Empty means the application can still expose liveness, but every
     # project-scoped request must fail closed until deployment configures it.
     trusted_context_secret: str = ""
@@ -118,7 +118,7 @@ class Settings(BaseSettings):
         return self.connector_sync_database_url()
 
     def connector_sync_database_url(self) -> str:
-        """Return the connector DB URL without requiring secrets in Compose URLs."""
+        """Return the connector DB URL without embedding credentials in a URL."""
         if self.connector_database_url:
             return self.connector_database_url
         if not all(

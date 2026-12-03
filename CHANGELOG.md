@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Removed the Docker/Compose service topology and container-based setup; the
+  supported local deployment now uses the native per-user Windows package.
+
 ### Fixed
 
 - Corrected the Windows getting-started guide: manual approval records a
