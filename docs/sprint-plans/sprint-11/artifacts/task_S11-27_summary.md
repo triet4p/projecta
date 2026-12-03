@@ -7,7 +7,7 @@
 Added Projecta-owned capability checks for candidate review/validation mutations and delegated connector writes to the production membership-derived connector policy. Cross-project selection remains server-owned and safe not-found/forbidden mapping is preserved.
 
 ## Files Modified
-* [apps/api/src/projecta_api/identity/policy.py](../../../../apps/api/src/projecta_api/identity/policy.py)
+* [apps/api/src/projecta_api/identity/policy.py (now `local_security.py`)](../../../../apps/api/src/projecta_api/local_security.py)
 * [apps/api/src/projecta_api/routes.py](../../../../apps/api/src/projecta_api/routes.py)
 * [apps/api/src/projecta_api/connectors/public_api.py](../../../../apps/api/src/projecta_api/connectors/public_api.py)
 

@@ -12,6 +12,10 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $apiRoot = Join-Path $root "apps/api"
 $runId = [guid]::NewGuid().ToString("N")
 $scratchRoot = Join-Path $root ".tmp/connector-recovery-$runId"
+# Use a short per-run root so Unix-domain socket paths stay below AF_UNIX limits.
+$socketRoot = if ($IsWindows) { $null } else { Join-Path $root ".tmp/pg-$runId" }
+$sourceSocketDirectory = if ($IsWindows) { $null } else { Join-Path $socketRoot "source" }
+$destinationSocketDirectory = if ($IsWindows) { $null } else { Join-Path $socketRoot "destination" }
 $sourceData = Join-Path $scratchRoot "source/postgres"
 $destinationData = Join-Path $scratchRoot "destination/postgres"
 $sourceEvidence = Join-Path $scratchRoot "source/evidence"
@@ -169,7 +173,7 @@ function Wait-Postgres([object]$Cluster) {
     } while ($true)
 }
 
-function Start-PostgresServer([string]$Name, [string]$DataDirectory, [string]$LogPath, [int]$Port) {
+function Start-PostgresServer([string]$Name, [string]$DataDirectory, [string]$LogPath, [string]$SocketDirectory, [int]$Port) {
     $startedAt = [DateTime]::UtcNow
     $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
     $startInfo.FileName = $postgresTools["pg_ctl"]
@@ -179,7 +183,12 @@ function Start-PostgresServer([string]$Name, [string]$DataDirectory, [string]$Lo
     $startInfo.ArgumentList.Add("-l")
     $startInfo.ArgumentList.Add($LogPath)
     $startInfo.ArgumentList.Add("-o")
-    $startInfo.ArgumentList.Add("-h 127.0.0.1 -p $Port")
+    $serverOptions = "-h 127.0.0.1 -p $Port"
+    if (-not $IsWindows) {
+        New-Item -ItemType Directory -Path $SocketDirectory -Force | Out-Null
+        $serverOptions += " -c unix_socket_directories='$SocketDirectory'"
+    }
+    $startInfo.ArgumentList.Add($serverOptions)
     $startInfo.ArgumentList.Add("-w")
     $startInfo.ArgumentList.Add("start")
     $process = $null
@@ -215,7 +224,7 @@ function Start-PostgresServer([string]$Name, [string]$DataDirectory, [string]$Lo
 }
 
 
-function Start-Postgres([string]$Name, [string]$DataDirectory, [string]$LogPath) {
+function Start-Postgres([string]$Name, [string]$DataDirectory, [string]$LogPath, [string]$SocketDirectory) {
     $port = Get-FreeLoopbackPort
     New-Item -ItemType Directory -Path (Split-Path -Parent $DataDirectory) -Force | Out-Null
     $cluster = [pscustomobject]@{
@@ -228,7 +237,7 @@ function Start-Postgres([string]$Name, [string]$DataDirectory, [string]$LogPath)
     Invoke-Checked "Initialize $Name PostgreSQL" {
         & $postgresTools["initdb"] -D $DataDirectory --username=connector "--pwfile=$passwordFile" --auth-host=scram-sha-256 --auth-local=scram-sha-256
     } | Out-Null
-    Start-PostgresServer $Name $DataDirectory $LogPath $port
+    Start-PostgresServer $Name $DataDirectory $LogPath $SocketDirectory $port
     $cluster.Running = $true
     $clusters.Add($cluster)
     Wait-Postgres $cluster
@@ -298,6 +307,8 @@ try {
     New-Item -ItemType Directory -Path $scratchRoot -Force | Out-Null
     if (-not $IsWindows) {
         $privateMode = [IO.UnixFileMode]::UserRead -bor [IO.UnixFileMode]::UserWrite -bor [IO.UnixFileMode]::UserExecute
+        New-Item -ItemType Directory -Path $socketRoot -Force | Out-Null
+        [IO.File]::SetUnixFileMode($socketRoot, $privateMode)
         [IO.File]::SetUnixFileMode($scratchRoot, $privateMode)
     }
     New-Item -ItemType Directory -Path $sourceEvidence -Force | Out-Null
@@ -306,7 +317,7 @@ try {
     Set-ProcessEnvironment "PGUSER" "connector"
     Set-ProcessEnvironment "PGCONNECT_TIMEOUT" "5"
 
-    $source = Start-Postgres "source" $sourceData $sourceLog
+    $source = Start-Postgres "source" $sourceData $sourceLog $sourceSocketDirectory
     Set-DatabaseEnvironment $source.Port $sourceEvidence
     Invoke-Checked "Apply connector migrations to source" {
         & $uv run --project $apiRoot python -m projecta_api.operational.migrate upgrade
@@ -335,7 +346,7 @@ try {
     } | Out-Null
     $source.Running = $false
 
-    $destination = Start-Postgres "destination" $destinationData $destinationLog
+    $destination = Start-Postgres "destination" $destinationData $destinationLog $destinationSocketDirectory
     Set-DatabaseEnvironment $destination.Port $destinationEvidence
     Set-BackupEnvironment $destination.Port
     Invoke-Checked "Seed destination-only state before refused restore" {
@@ -422,6 +433,14 @@ try {
     if (-not $cleanupFailed -and (Test-Path -LiteralPath $scratchRoot)) {
         try {
             Remove-Item -LiteralPath $scratchRoot -Recurse -Force
+        } catch {
+            $cleanupFailed = $true
+            Write-Error "Could not remove temporary recovery data." -ErrorAction Continue
+        }
+    }
+    if (-not $cleanupFailed -and -not $IsWindows -and (Test-Path -LiteralPath $socketRoot)) {
+        try {
+            Remove-Item -LiteralPath $socketRoot -Recurse -Force
         } catch {
             $cleanupFailed = $true
             Write-Error "Could not remove temporary recovery data." -ErrorAction Continue

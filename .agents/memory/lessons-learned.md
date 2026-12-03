@@ -1394,3 +1394,13 @@ starting another local runtime.
 **Root cause:** The moving `ubuntu-latest` image advanced to Ubuntu 26.04 while Playwright 1.55.1 had no supported Chromium platform entry for that runner.
 **Fix / workaround:** Pin every workflow job that installs Playwright browsers to `ubuntu-24.04`, retaining the existing Playwright/browser version.
 **Watch out for:** Keep browser-install jobs on a platform supported by the locked Playwright version, or upgrade Playwright and its browsers together before moving back to a newer runner image.
+
+## [2026-12-03] PostgreSQL recovery cannot create its default runner socket lock
+
+**Symptom:** Native recovery bootstrapped PostgreSQL, but startup failed creating `/var/run/postgresql/.s.PGSQL.<port>.lock` with `Permission denied`.
+
+**Root cause:** PostgreSQL creates Unix-domain socket and lock files even when the drill binds clients only to loopback TCP; the hosted Ubuntu runner's default `/var/run/postgresql` directory is not writable by the job user.
+
+**Fix / workaround:** Create separate per-run source and destination socket directories under a private workspace task root and pass `-c unix_socket_directories=...` at server startup on Unix. Keep the Windows server options unchanged.
+
+**Watch out for:** `-h 127.0.0.1` does not disable Unix socket creation. Keep socket paths short enough for Unix-domain socket limits and preserve cleanup after both servers stop.
