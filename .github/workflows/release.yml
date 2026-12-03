@@ -239,6 +239,9 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
         working-directory: apps/web
+      - name: Verify redacted native failure diagnostics
+        shell: pwsh
+        run: ./scripts/tests/test_native_process_diagnostics.ps1
       - name: Run isolated native system acceptance
         shell: pwsh
         run: ./scripts/run_sprint10_acceptance.ps1

@@ -10,6 +10,7 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+. (Join-Path $PSScriptRoot "native_process_diagnostics.ps1")
 $apiRoot = Join-Path $root "apps/api"
 $webRoot = Join-Path $root "apps/web"
 $semanticRunner = Join-Path $root "scripts/run_native_semantic_tests.ps1"
@@ -19,6 +20,7 @@ $semanticInfoPath = Join-Path $scratchRoot "semantic.json"
 $semanticStopPath = Join-Path $scratchRoot "semantic.stop"
 $databaseName = $null
 $semanticProcess = $null
+$semanticSetupFailed = $false
 $apiProcess = $null
 $childProcesses = [System.Collections.Generic.List[object]]::new()
 $savedEnvironment = @{}
@@ -246,7 +248,12 @@ try {
         "-AcceptanceProjects", "project-a|Project A;project-b|Project B"
     )
     $semanticProcess = Start-RedirectedProcess $commands["pwsh"] $semanticArguments $root "semantic"
-    $coreUrl = Wait-SemanticServices $semanticProcess
+    try {
+        $coreUrl = Wait-SemanticServices $semanticProcess
+    } catch {
+        $semanticSetupFailed = $true
+        throw
+    }
     $env:PROJECTA_API_SEMANTIC_CORE_URL = $coreUrl
 
     Invoke-CheckedCommand "Apply connector schema migrations to isolated PostgreSQL" $commands["uv"] @(
@@ -337,6 +344,26 @@ try {
             $semanticProcess.Process.WaitForExit()
         }
         Save-ProcessOutput $semanticProcess
+        if ($semanticSetupFailed) {
+            try {
+                Write-ProcessFailureDiagnostics `
+                    -Name $semanticProcess.Name `
+                    -StandardOutputPath $semanticProcess.StandardOutputPath `
+                    -StandardErrorPath $semanticProcess.StandardErrorPath `
+                    -SensitiveValues @(
+                        $adminUrl,
+                        $env:PROJECTA_API_TRUSTED_CONTEXT_SECRET,
+                        $env:PROJECTA_API_SECRET_STORE_MASTER_KEY,
+                        $env:PROJECTA_CONNECTOR_DATABASE_URL,
+                        "real-browser-credential",
+                        "secretReference",
+                        "https://w3id.org/projecta/",
+                        "fixture://project-a/message-001"
+                    )
+            } catch {
+                Write-Host "Could not emit Semantic Core diagnostics; preserving the original setup failure."
+            }
+        }
     }
     if (-not [string]::IsNullOrWhiteSpace($databaseName)) {
         try {
