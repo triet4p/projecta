@@ -1,5 +1,8 @@
 # OpenBao Operations Proposal — Sprint 11 S11-10
 
+> **Historical snapshot:** This Sprint 11 production secret-manager proposal is retained for approval history only; it is not an active Projecta runtime or operational procedure. The current product is local-only per-user; see the [current Tech Stack](../initialization/06-Tech-Stack.md) and [deployment decision](../../.agents/memory/decisions.md).
+
+
 **Status:** `G1_APPROVED_WITH_REVISIONS`
 
 **Task:** S11-10

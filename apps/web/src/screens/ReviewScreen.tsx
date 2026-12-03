@@ -961,11 +961,6 @@ export function ReviewScreen({
                           external provider is used.
                         </StateMessage>
                       )}
-                      {localSuggestion.availabilityReason === "production_disabled" && (
-                        <StateMessage kind="empty">
-                          Local suggestions are disabled in production.
-                        </StateMessage>
-                      )}
                       {localSuggestion.failureCode && (
                         <StateMessage kind="empty">
                           The last request did not complete: {localSuggestion.failureCode}.

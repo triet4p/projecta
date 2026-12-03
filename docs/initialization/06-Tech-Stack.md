@@ -58,11 +58,11 @@ Python không gửi arbitrary SPARQL update trực tiếp vào asserted graph.
 
 | Thành phần | Công nghệ | Vai trò |
 |---|---|---|
-| RDBMS | PostgreSQL | Auth metadata, connector state, workflow, retry, projection |
+| RDBMS | PostgreSQL | Connector state, review receipts, workflow, retry, projection |
 | ORM | SQLAlchemy 2.x | Python operational persistence |
 | Migration | Alembic | Database migration |
-| Cache/lock | Redis | TTL session, short lock, rate-limit cache |
-| Secrets | Azure Key Vault, Vault hoặc cloud secret manager | Token và credential thật |
+| Cache/lock | In-process and PostgreSQL mechanisms | Local workflow locks and bounded state |
+| Secrets | Per-user DPAPI/Fernet-encrypted storage | Local credentials; no remote secret manager |
 
 ---
 
@@ -191,7 +191,7 @@ Connector mapping không chứa ontology reasoning.
 | API client | Generated TypeScript client from versioned Application API snapshot |
 | Data fetching | TanStack Query |
 | Forms | React Hook Form + Zod |
-| Auth/context | Server-established experience context; OIDC-compatible client deferred |
+| Auth/context | Server-established per-user experience context on loopback; no OIDC login |
 
 The native Windows package includes the Vite-built SPA in the Tauri WebView and
 connects it to the per-user loopback Application API. The browser never calls
@@ -208,26 +208,27 @@ Sprint 7 screens:
 - Bounded grounded project Q&A.
 - Experience diagnostics, limited to local-mode operations.
 
-Project dashboard, connector settings, graph visualization, full audit
-inspector, and OIDC authentication remain future capabilities unless a later
-sprint adds their contracts.
+Project dashboard, connector settings, graph visualization, and full audit
+inspector remain future capabilities. The current local-only product has no OIDC
+or multi-user authentication path; any reversal requires a new deployment
+decision.
 
 ---
 
 ## 11. Security
 
-- OIDC/OAuth 2.0.
-- RBAC kết hợp project membership.
-- ABAC cho resource sensitivity và action type.
-- Tenant isolation.
-- Encrypted secrets.
+- Server-owned per-user actor and project context.
+- Loopback Host/Origin enforcement.
+- Project isolation and local connector action capabilities.
+- DPAPI/Fernet encryption for local secret material; opaque references and safe logs.
 - Signed webhook verification.
 - Audit trail.
 - Model routing policy.
 - Data-retention metadata.
 - Least-privilege connector scopes.
 
-Có thể dùng Keycloak cho self-hosted identity hoặc Microsoft Entra ID trong môi trường Microsoft-centric.
+OIDC, remote user identity, and multi-user authorization are not part of the
+current product; a future integration requires a new deployment decision.
 
 ---
 

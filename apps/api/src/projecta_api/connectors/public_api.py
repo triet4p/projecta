@@ -705,7 +705,7 @@ async def _run(current: ConnectorRuntime, context: TrustedRequestContext, record
 def _require_project(request: Request, project_handle: str, context: TrustedRequestContext) -> None:
     if project_handle != opaque_project_handle(context.project_id):
         raise ConnectorPublicProblem("CONNECTOR_NOT_FOUND")
-    if request.app.state.settings.runtime_mode != "production" and request.headers.get("X-Projecta-Selection-Handle") != project_handle:
+    if request.headers.get("X-Projecta-Selection-Handle") != project_handle:
         raise ConnectorPublicProblem("CONNECTOR_NOT_FOUND")
     if not context.project_id:
         raise ConnectorPublicProblem("CONNECTOR_FORBIDDEN")

@@ -1,5 +1,8 @@
 # Project Membership and Capability Policy — Sprint 11 S11-06
 
+> **Historical snapshot:** This Sprint 11 project-membership contract is retained for approval history only; production sessions and role membership are not part of the current local-only product. See the [current Tech Stack](../initialization/06-Tech-Stack.md).
+
+
 **Status:** `G1_APPROVED_WITH_REVISIONS`
 
 **Task:** S11-06

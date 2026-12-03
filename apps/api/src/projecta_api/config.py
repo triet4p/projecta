@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
-from pydantic import AnyHttpUrl, Field, SecretStr
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,9 +19,49 @@ def _projecta_env_file() -> str | None:
             return str(candidate)
     return None
 
+_RETIRED_PRODUCTION_SETTINGS = frozenset(
+    {
+        "oidc_issuer_url",
+        "oidc_client_id",
+        "oidc_redirect_uri",
+        "oidc_audience",
+        "oidc_ca_file",
+        "identity_database_url",
+        "session_max_age_seconds",
+        "session_cookie_name",
+        "csrf_cookie_name",
+        "session_cookie_secure",
+        "openbao_url",
+        "openbao_role_id_file",
+        "openbao_secret_id_file",
+        "openbao_ca_file",
+    }
+)
+_RETIRED_PRODUCTION_PREFIXES = (
+    "projecta_api_oidc_",
+    "projecta_api_openbao_",
+    "projecta_api_session_",
+    "projecta_api_csrf_",
+    "openbao_",
+)
+
+
+def _is_configured(value: object) -> bool:
+    return value is not None and not (isinstance(value, str) and not value.strip())
+
+
+def _is_retired_production_setting(name: str) -> bool:
+    normalized = name.casefold()
+    unprefixed = normalized.removeprefix("projecta_api_")
+    return (
+        normalized in _RETIRED_PRODUCTION_SETTINGS
+        or unprefixed in _RETIRED_PRODUCTION_SETTINGS
+        or normalized.startswith(_RETIRED_PRODUCTION_PREFIXES)
+    )
+
 
 class Settings(BaseSettings):
-    """Configuration injected by the local runtime or deployment environment."""
+    """Configuration for the per-user local application runtime."""
 
     model_config = SettingsConfigDict(
         env_prefix="PROJECTA_API_",
@@ -31,12 +71,30 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def reject_retired_production_settings(cls, values: object) -> object:
+        configured_names = {
+            name for name, value in os.environ.items() if _is_configured(value)
+        }
+        if isinstance(values, dict):
+            configured_names.update(
+                key
+                for key, value in values.items()
+                if isinstance(key, str) and _is_configured(value)
+            )
+        if any(_is_retired_production_setting(name) for name in configured_names):
+            raise ValueError(
+                "retired production identity and secret-manager settings are not supported "
+                "by the local-only API"
+            )
+        return values
+
     semantic_core_url: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:8080")
     # Empty means the application can still expose liveness, but every
     # project-scoped request must fail closed until deployment configures it.
     trusted_context_secret: str = ""
-    # Experience mode starts with no provider profile. Headless and production
-    # callers fail closed at operation time through the environment adapter.
+    # Experience starts without a provider profile; headless mode fails closed at operation time.
     llm_type: Literal["openai-response", "openai"] | None = Field(
         default=None, validation_alias="PROJECTA_LLM_TYPE"
     )
@@ -46,7 +104,14 @@ class Settings(BaseSettings):
     local_suggestion_model: str = Field(
         default="", max_length=128, validation_alias="PROJECTA_LOCAL_SUGGESTION_MODEL"
     )
-    runtime_mode: Literal["headless", "experience", "production"] = "headless"
+    runtime_mode: Literal["headless", "experience"] = "headless"
+
+    @field_validator("runtime_mode", mode="before")
+    @classmethod
+    def reject_production_mode(cls, value: object) -> object:
+        if value == "production":
+            raise ValueError("production runtime mode is not supported by the local-only API")
+        return value
     portable_export_lock_held: bool = Field(
         default=False, validation_alias="PROJECTA_API_PORTABLE_EXPORT_LOCK_HELD"
     )
@@ -94,28 +159,6 @@ class Settings(BaseSettings):
     connector_local_admin_enabled: bool = Field(
         default=False, validation_alias="PROJECTA_CONNECTOR_LOCAL_ADMIN_ENABLED"
     )
-    # Production OIDC is intentionally explicit. No provider or local adapter
-    # is selected implicitly when these values are absent.
-    oidc_issuer_url: AnyHttpUrl | None = Field(default=None, validation_alias="PROJECTA_API_OIDC_ISSUER_URL")
-    oidc_client_id: str = Field(default="", validation_alias="PROJECTA_API_OIDC_CLIENT_ID")
-    oidc_redirect_uri: AnyHttpUrl | None = Field(default=None, validation_alias="PROJECTA_API_OIDC_REDIRECT_URI")
-    oidc_audience: str = Field(default="", validation_alias="PROJECTA_API_OIDC_AUDIENCE")
-    oidc_ca_file: Path | None = Field(default=None, validation_alias="PROJECTA_API_OIDC_CA_FILE")
-    session_max_age_seconds: int = Field(default=28_800, ge=300, le=86_400, validation_alias="PROJECTA_API_SESSION_MAX_AGE_SECONDS")
-    session_cookie_name: str = Field(default="__Host-projecta_session", validation_alias="PROJECTA_API_SESSION_COOKIE_NAME")
-    csrf_cookie_name: str = Field(default="projecta_csrf", validation_alias="PROJECTA_API_CSRF_COOKIE_NAME")
-    session_cookie_secure: bool = Field(default=True, validation_alias="PROJECTA_API_SESSION_COOKIE_SECURE")
-    identity_database_url: str | None = Field(default=None, validation_alias="PROJECTA_API_IDENTITY_DATABASE_URL")
-    openbao_url: AnyHttpUrl | None = Field(default=None, validation_alias="PROJECTA_API_OPENBAO_URL")
-    openbao_role_id_file: Path = Field(default=Path("/run/secrets/openbao-role-id"), validation_alias="PROJECTA_API_OPENBAO_ROLE_ID_FILE")
-    openbao_secret_id_file: Path = Field(default=Path("/run/secrets/openbao-secret-id"), validation_alias="PROJECTA_API_OPENBAO_SECRET_ID_FILE")
-    openbao_ca_file: Path = Field(default=Path("/etc/projecta/openbao/ca.crt"), validation_alias="PROJECTA_API_OPENBAO_CA_FILE")
-
-    def identity_sync_database_url(self) -> str:
-        """Resolve the Projecta-owned identity state database credentials."""
-        if self.identity_database_url:
-            return self.identity_database_url
-        return self.connector_sync_database_url()
 
     def connector_sync_database_url(self) -> str:
         """Return the connector DB URL without embedding credentials in a URL."""

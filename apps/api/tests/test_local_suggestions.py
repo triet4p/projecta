@@ -223,7 +223,7 @@ def _make_app(
     return app, core, database
 
 
-def _make_production_app(
+def _make_headless_app(
     monkeypatch: pytest.MonkeyPatch,
     *,
     model_id: str = "",
@@ -254,7 +254,7 @@ def _make_production_app(
     return app, semantic_core
 
 
-def _production_headers() -> dict[str, str]:
+def _headless_headers() -> dict[str, str]:
     return {
         "X-Projecta-Project-Id": _PROJECT_ID,
         "X-Projecta-Actor-Id": "reviewer-1",
@@ -315,8 +315,8 @@ async def _capture_and_confirm_main_app_candidate(
 async def test_main_app_preserves_unconfigured_model_error_without_spending_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    app, core = _make_production_app(monkeypatch)
-    headers = _production_headers()
+    app, core = _make_headless_app(monkeypatch)
+    headers = _headless_headers()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         _, base = await _capture_and_confirm_main_app_candidate(client, core, headers)
         suggestion_path = f"{base}/local-suggestions"
@@ -367,10 +367,10 @@ async def test_main_app_sanitizes_unreachable_model_error_and_records_failed_att
             raise LocalSuggestionError("local_runtime_unavailable")
 
     gateway = UnreachableGateway()
-    app, core = _make_production_app(
+    app, core = _make_headless_app(
         monkeypatch, model_id="process-local-test-model", local_gateway=gateway
     )
-    headers = _production_headers()
+    headers = _headless_headers()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         _, base = await _capture_and_confirm_main_app_candidate(client, core, headers)
         suggestion_path = f"{base}/local-suggestions"
@@ -412,8 +412,8 @@ async def test_main_app_sanitizes_unreachable_model_error_and_records_failed_att
 async def test_main_app_preserves_safe_review_receipt_unavailable_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    app, core = _make_production_app(monkeypatch)
-    headers = _production_headers()
+    app, core = _make_headless_app(monkeypatch)
+    headers = _headless_headers()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         _, base = await _capture_and_confirm_main_app_candidate(client, core, headers)
 
@@ -440,8 +440,8 @@ async def test_main_app_preserves_safe_review_receipt_unavailable_error(
 async def test_main_app_preserves_source_bound_manual_rejection_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    app, core = _make_production_app(monkeypatch)
-    headers = _production_headers()
+    app, core = _make_headless_app(monkeypatch)
+    headers = _headless_headers()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         capture = await client.post(
             "/v1/quick-notes",
@@ -517,8 +517,8 @@ async def test_main_app_preserves_source_bound_manual_rejection_error(
 async def test_main_app_preserves_controlled_relation_errors_without_graph_writes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    app, core = _make_production_app(monkeypatch)
-    headers = _production_headers()
+    app, core = _make_headless_app(monkeypatch)
+    headers = _headless_headers()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         _, base = await _capture_and_confirm_main_app_candidate(client, core, headers)
         relation_path = f"{base}/relation-suggestions"
@@ -605,8 +605,8 @@ async def test_main_app_sanitizes_unrecognized_controlled_relation_codes_and_det
             return await super().request(context, method, path, body, key)
 
     core = UnapprovedRelationErrorCore()
-    app, _ = _make_production_app(monkeypatch, core=core)
-    headers = _production_headers()
+    app, _ = _make_headless_app(monkeypatch, core=core)
+    headers = _headless_headers()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         _, base = await _capture_and_confirm_main_app_candidate(client, core, headers)
         target_handle = core.add_candidate(
@@ -741,62 +741,6 @@ async def test_suggestion_requires_validated_confirmed_capture_and_never_infers_
     database.close()
 
 
-@pytest.mark.asyncio
-async def test_configured_local_model_stays_disabled_in_production() -> None:
-    class ForbiddenGateway:
-        def __init__(self) -> None:
-            self.calls = 0
-
-        async def suggest(
-            self, context: LocalSuggestionModelContext
-        ) -> LocalSuggestionModelOutput:
-            del context
-            self.calls += 1
-            raise AssertionError(
-                "production must not invoke the local suggestion gateway"
-            )
-
-    database = OperationalDatabase(":memory:")
-    gateway = ForbiddenGateway()
-    key = LocalSuggestionKey(
-        _PROJECT_ID,
-        "sv_" + "a" * 64,
-        1,
-        "candidate-h-production-test",
-        1,
-        "sha256:" + "b" * 64,
-    )
-    subject = LocalSuggestionSubject(
-        key,
-        "Production-disabled local suggestion",
-        "Plan rollout",
-        "Plan",
-        "Task",
-        (),
-    )
-    service = LocalSuggestionService(
-        LocalSuggestionRepository(database),
-        gateway,
-        model_id="configured-local-model",
-        production_disabled=True,
-    )
-    try:
-        state = service.read(key, "reviewer-1", [])
-        assert state.model_available is False
-        assert state.availability_reason == "production_disabled"
-
-        with pytest.raises(LocalSuggestionError, match="production_disabled") as error:
-            await service.request(
-                subject,
-                "reviewer-1",
-                "production-disabled-attempt",
-                retry=False,
-                link_options=[],
-            )
-        assert error.value.code == "production_disabled"
-        assert gateway.calls == 0
-    finally:
-        database.close()
 
 
 def test_suggestion_retries_consume_budgets_and_replays_do_not() -> None:

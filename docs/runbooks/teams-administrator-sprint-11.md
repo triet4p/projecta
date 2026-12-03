@@ -1,5 +1,8 @@
 # Sprint 11 Teams administrator runbook
 
+> **Historical snapshot:** This Sprint 11 OpenBao-based Teams administration procedure is no longer supported. Do not provision credentials from this runbook; follow the [current local Tech Stack](../initialization/06-Tech-Stack.md) instead.
+
+
 This procedure configures one operator-controlled Microsoft 365 tenant, one
 team, and one channel per Projecta installation. Projecta uses app-only
 certificate authentication and read-only resource-specific consent.

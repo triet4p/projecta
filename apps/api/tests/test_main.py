@@ -155,3 +155,21 @@ async def test_readiness_does_not_synthesize_ready_for_injected_client_without_p
 
     assert response.status_code == 503
     assert response.json()["reasonCode"] == "SEMANTIC_CORE_CONFIGURATION_INVALID"
+
+
+async def test_multiuser_auth_endpoints_are_not_exposed() -> None:
+    app = create_app(settings=Settings(_env_file=None, trusted_context_secret="test-secret"))
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        responses = [
+            await client.get("/auth/login"),
+            await client.get("/auth/callback", params={"code": "code", "state": "state"}),
+            await client.get("/v1/auth/session"),
+            await client.post("/auth/logout"),
+        ]
+
+    for response in responses:
+        assert response.status_code == 404
+        assert "location" not in response.headers
+        assert "set-cookie" not in response.headers

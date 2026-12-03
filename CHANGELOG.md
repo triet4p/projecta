@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Removed
+
+- Removed multi-user production sign-in and OpenBao/AppRole integration. The
+  API now rejects production-mode and retired identity/secret-manager settings
+  instead of falling back to local trust.
+
 ### Changed
 
 - Removed the Docker/Compose service topology and container-based setup; the

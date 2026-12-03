@@ -522,7 +522,6 @@ export interface ProjectDeletionResponse {
   sqliteRowsRemoved: number;
   postgresRowsRemoved: number;
   ledgerEntriesForgotten: number;
-  membershipsRemoved: number;
   retained: string[];
 }
 

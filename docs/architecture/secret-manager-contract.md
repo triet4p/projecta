@@ -1,5 +1,8 @@
 # Server-side Secret Manager Contract — Sprint 11 S11-09
 
+> **Historical snapshot:** This Sprint 11 production secret-manager contract is retained for approval history only; OpenBao/AppRole are not part of the current runtime. See the [current Tech Stack](../initialization/06-Tech-Stack.md) for local secret handling.
+
+
 **Status:** `G1_APPROVED_WITH_REVISIONS`
 
 **Task:** S11-09

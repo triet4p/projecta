@@ -36,7 +36,7 @@ class TeamsCredentialError(RuntimeError):
 
 
 class TeamsCertificateCredential(BaseModel):
-    """Exact JSON shape stored in the scoped OpenBao snapshot."""
+    """Exact JSON shape stored in a scoped versioned secret store."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     tenant_id: str = Field(alias="tenantId", min_length=1, max_length=128)

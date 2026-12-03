@@ -135,7 +135,7 @@ export interface LocalSuggestionResponse {
   requestId: string;
   state: LocalSuggestionState;
   modelAvailable: boolean;
-  availabilityReason: "local_model_not_configured" | "production_disabled" | null;
+  availabilityReason: "local_model_not_configured" | null;
   budget: LocalSuggestionBudget;
   suggestion: LocalSuggestionView | null;
   linkOptions: LocalSuggestionLinkOption[];

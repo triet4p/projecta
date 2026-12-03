@@ -1,5 +1,8 @@
 # Free OIDC Provider Benchmark — Sprint 11 S11-04
 
+> **Historical snapshot:** This Sprint 11 provider benchmark is retained for decision history only; OIDC is not part of the current runtime. See the [current Tech Stack](../initialization/06-Tech-Stack.md).
+
+
 **Status:** `G1_APPROVED_WITH_REVISIONS`
 
 **Task:** S11-04

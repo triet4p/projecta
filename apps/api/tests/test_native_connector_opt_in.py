@@ -34,8 +34,6 @@ _FOREIGN_ENVIRONMENT = {
     "PROJECTA_API_SECRET_STORE_MASTER_KEY": "not-a-fernet-key",
     "PROJECTA_CONNECTOR_DATABASE_PASSWORD": "foreign-database-password",
     "PROJECTA_CONNECTOR_DATABASE_URL": "postgresql://foreign.invalid/projecta",
-    "PROJECTA_API_OIDC_CLIENT_ID": "foreign-oidc-client",
-    "PROJECTA_API_OPENBAO_URL": "https://foreign-secret-service.invalid",
     "PROJECTA_LLM_API_KEY": "foreign-provider-key",
     "PROJECTA_UNRELATED_TRUST_ANCHOR": "foreign-trust-anchor",
     "OPENAI_API_KEY": "foreign-provider-key",
@@ -97,8 +95,6 @@ assert settings.secret_store_master_key.get_secret_value() == expected["secret_s
 assert settings.connector_database_password.get_secret_value() == expected["database_password"]
 assert settings.llm_api_key.get_secret_value() == ""
 for name in (
-    "PROJECTA_API_OIDC_CLIENT_ID",
-    "PROJECTA_API_OPENBAO_URL",
     "PROJECTA_CONNECTOR_DATABASE_URL",
     "PROJECTA_UNRELATED_TRUST_ANCHOR",
     "PROJECTA_LLM_API_KEY",

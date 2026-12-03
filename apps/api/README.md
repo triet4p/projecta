@@ -3,6 +3,14 @@
 FastAPI application boundary for the Manual Quick Note slice. It calls the
 Semantic Core through finite, typed operations and never accesses Fuseki.
 
+## Local-only API boundary
+
+The supported request contexts are the native per-user `experience` runtime and
+the explicitly configured `headless` local mode. `production`, OIDC/session
+identity fields, and OpenBao/AppRole configuration are rejected rather than
+silently selecting local trust. The API does not expose multi-user login or
+session endpoints.
+
 Run checks from this directory:
 
 ```text

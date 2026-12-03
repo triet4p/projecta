@@ -82,10 +82,6 @@ async def test_principal_is_server_owned_and_carries_correlation() -> None:
     assert "forged" not in str(error.value)
 
 
-def test_local_experience_adapter_is_disabled_in_production() -> None:
-    with pytest.raises(ConnectorAuthorizationError, match="AUTH_ADAPTER_DISABLED"):
-        LocalConnectorPrincipalAdapter(Settings(runtime_mode="production"))
-
 
 @pytest.mark.asyncio
 async def test_local_adapter_refresh_replaces_snapshot_without_widening_actor() -> None:

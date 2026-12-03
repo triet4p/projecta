@@ -1,5 +1,8 @@
 # OpenBao runtime boundary — Sprint 11
 
+> **Historical snapshot:** This Sprint 11 OpenBao operations procedure is no longer supported. Do not initialize, unseal, or provision OpenBao for the current product; follow the [current local Tech Stack](../initialization/06-Tech-Stack.md) instead.
+
+
 Status: implemented for S11-30 through S11-39; human operational acceptance remains part of the later recovery gates.
 
 ## Boundary

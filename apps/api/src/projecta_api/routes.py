@@ -2794,11 +2794,6 @@ def _require_local_suggestion_service(
 
 def _local_suggestion_problem(error: LocalSuggestionError) -> SemanticCoreProblem:
     problems: dict[str, tuple[int, str, str]] = {
-        "production_disabled": (
-            404,
-            "LOCAL_SUGGESTION_DISABLED",
-            "Local suggestions are disabled in this runtime.",
-        ),
         "local_model_not_configured": (
             503,
             "LOCAL_MODEL_NOT_CONFIGURED",

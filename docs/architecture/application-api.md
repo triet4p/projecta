@@ -1,5 +1,8 @@
 # Application API Contract — Sprint 4 M2
 
+> **Historical contract snapshot:** The authenticated deployment-adapter description below is not current. Projecta now uses a per-user local context; see the [current Tech Stack](../initialization/06-Tech-Stack.md).
+
+
 **Status:** HUMAN_APPROVED
 **Task:** S4-06
 

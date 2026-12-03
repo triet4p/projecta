@@ -25,10 +25,6 @@ ConnectorAction = Literal[
 ]
 
 
-class _IdentityRoleResolver(Protocol):
-    def roles_for_actor(
-        self, actor_id: str, project_id: str | None = None
-    ) -> tuple[tuple[str, ...], tuple[str, ...]]: ...
 ConnectorRole = Literal["connector-admin", "connector-reader"]
 ConnectorCapability = Literal[
     "catalog.read",
@@ -43,7 +39,7 @@ ConnectorCapability = Literal[
     "sync.retry",
     "inbound-import",
 ]
-AuthSource = Literal["local-experience", "test", "oidc-session", "future-reviewed-provider"]
+AuthSource = Literal["local-experience", "test"]
 
 ALL_ACTIONS = frozenset(
     {
@@ -184,8 +180,6 @@ class LocalConnectorPrincipalAdapter:
     """Adapt the server-owned local experience configuration to the port."""
 
     def __init__(self, settings: Settings) -> None:
-        if settings.runtime_mode == "production":
-            raise ConnectorAuthorizationError("AUTH_ADAPTER_DISABLED")
         if settings.runtime_mode != "experience":
             raise ConnectorAuthorizationError("AUTH_ADAPTER_DISABLED")
         if not settings.trusted_context_secret.strip() or not settings.experience_actor_id:
@@ -301,49 +295,6 @@ class DeterministicTestPrincipalAdapter:
 
     def refresh_catalog(self, project_ids: tuple[str, ...]) -> None:
         """Test adapter holds a fixed allowlist; publication refresh is a no-op."""
-
-        _ = project_ids
-
-class ProductionConnectorPrincipalAdapter:
-    """Resolve connector authority from the validated Projecta session only."""
-
-    def __init__(self, identity_service: object) -> None:
-        self._identity_service = identity_service
-
-    async def resolve(self, request: ConnectorAuthorizationRequest) -> ConnectorPrincipal:
-        context = request.actor_context
-        if context is None or not context.actor_id:
-            raise ConnectorAuthorizationError("AUTH_PRINCIPAL_REQUIRED")
-        try:
-            resolver = cast(_IdentityRoleResolver, self._identity_service)
-            allowed, roles = resolver.roles_for_actor(context.actor_id, request.project_id)
-        except Exception as error:
-            raise ConnectorAuthorizationError("AUTH_CONFIGURATION_INVALID") from error
-        if request.project_id and request.project_id not in allowed:
-            raise ConnectorAuthorizationError("PROJECT_FORBIDDEN")
-        capabilities: tuple[ConnectorCapability, ...] = (
-            "catalog.read", "installation.read", "sync.read", "dead-letter.read"
-        )
-        connector_roles: tuple[ConnectorRole, ...] = ("connector-reader",)
-        if "connector-admin" in roles:
-            capabilities += ("installation.create", "installation.update", "installation.enable", "installation.disable", "sync.run", "sync.retry", "inbound-import")
-            connector_roles = ("connector-admin", "connector-reader")
-        return ConnectorPrincipal(
-            principal_id=f"oidc:{context.actor_id}",
-            actor_id=context.actor_id,
-            allowed_projects=allowed,
-            roles=connector_roles,
-            capabilities=capabilities,
-            auth_source="oidc-session",
-            request_id=context.request_id,
-            operation_id=context.operation_id,
-        )
-
-    async def project_membership(self, principal: ConnectorPrincipal, project_id: str) -> ProjectMembershipDecision:
-        return ProjectMembershipDecision(project_id in principal.allowed_projects)
-
-    def refresh_catalog(self, project_ids: tuple[str, ...]) -> None:
-        """Production authority resolves per session; publication refresh is a no-op."""
 
         _ = project_ids
 

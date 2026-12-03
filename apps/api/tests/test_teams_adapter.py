@@ -1,24 +1,29 @@
 """Replay and negative tests for the Sprint 11 Teams adapter boundary."""
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import SecretStr
 
-from projecta_api.configuration.ports import SecretScope
+from projecta_api.configuration.ports import SecretScope, SecretSnapshot, SecretStatus
 from projecta_api.connectors.contracts import PullEventsCommand, RawEventCandidate
 from projecta_api.connectors.event_validation import validate_and_canonicalize
 from projecta_api.connectors.source_mapping import map_event_to_capture
 from projecta_api.connectors.teams import (
+    HttpTeamsGraphTransport,
     TeamsAdapter,
     TeamsInstallationConfig,
     TeamsProviderError,
     _GraphResponse,
     _validate_next_link,
 )
-from projecta_api.connectors.teams_auth import TeamsCredentialProvider
-from projecta_api.secrets.openbao import InMemoryOpenBaoTransport, OpenBaoSecretStore
+from projecta_api.connectors.teams_auth import (
+    TeamsCertificateCredential,
+    TeamsCredentialError,
+    TeamsCredentialProvider,
+)
 
 NOW = datetime(2026, 8, 12, 12, 0, tzinfo=UTC)
 
@@ -69,8 +74,53 @@ class _Graph:
         return _GraphResponse(200, body, {})
 
 
+
+class _InMemoryVersionedSecretStore:
+    def __init__(self) -> None:
+        self._versions: dict[str, list[SecretSnapshot]] = {}
+        self._revoked: set[tuple[str, int]] = set()
+        self._next_reference = 0
+
+    def create_scoped(self, scope: SecretScope, secret: SecretStr) -> SecretSnapshot:
+        self._next_reference += 1
+        reference = f"secret_{self._next_reference:010d}"
+        snapshot = SecretSnapshot(reference, 1, scope, secret, datetime.now(UTC))
+        self._versions[reference] = [snapshot]
+        return snapshot
+
+    def resolve_scoped(
+        self, scope: SecretScope, reference: str, version: int | None = None
+    ) -> SecretSnapshot:
+        versions = self._versions.get(reference)
+        if not versions or versions[0].scope != scope:
+            raise ValueError("secret is unavailable")
+        selected_version = versions[-1].version if version is None else version
+        snapshot = next((item for item in versions if item.version == selected_version), None)
+        if snapshot is None or (reference, selected_version) in self._revoked:
+            raise ValueError("secret is unavailable")
+        return snapshot
+
+    def rotate_scoped(
+        self, scope: SecretScope, reference: str, secret: SecretStr
+    ) -> SecretSnapshot:
+        current = self.resolve_scoped(scope, reference)
+        snapshot = SecretSnapshot(
+            reference, current.version + 1, scope, secret, datetime.now(UTC)
+        )
+        self._versions[reference].append(snapshot)
+        return snapshot
+
+    def revoke_scoped(
+        self, scope: SecretScope, reference: str, version: int | None = None
+    ) -> None:
+        snapshot = self.resolve_scoped(scope, reference, version)
+        self._revoked.add((reference, snapshot.version))
+
+    def readiness(self) -> SecretStatus:
+        return "ready"
+
 def _adapter(root_body, reply_body):
-    store = OpenBaoSecretStore(InMemoryOpenBaoTransport())
+    store = _InMemoryVersionedSecretStore()
     scope = SecretScope("project-1", "install-1", "teams", "tenant-1", 1)
     snapshot = store.create_scoped(
         scope,
@@ -88,7 +138,12 @@ def _adapter(root_body, reply_body):
     exchange = _Exchange()
     graph = _Graph(root_body, reply_body)
     config = _config().model_copy(update={"secret_reference": snapshot.reference})
-    return TeamsAdapter(TeamsCredentialProvider(store, exchange), graph), exchange, graph, config
+    return (
+        TeamsAdapter(TeamsCredentialProvider(store, exchange), graph),
+        exchange,
+        graph,
+        config,
+    )
 
 
 def _root_body(next_link=None):
@@ -257,3 +312,110 @@ def test_teams_events_reuse_the_existing_semantic_capture_boundary() -> None:
     assert mapped.source_kind == "connector"
     assert mapped.raw_text == "Hello Teams"
     assert mapped.segments[0].type == "progress-update"
+
+
+@pytest.mark.asyncio
+async def test_teams_hostile_html_is_stripped_and_deleted_content_is_bounded() -> None:
+    root = _root_body()
+    root["value"][0]["deletedDateTime"] = "2026-08-13T00:01:00Z"
+    root["value"][0]["body"]["content"] = "<script>alert(1)</script><p>safe</p>"
+    adapter, _, _, config = _adapter(root, {"value": []})
+    result = await adapter.pull_events(_command(config))
+    assert result.outcome == "succeeded", result.failure_code
+    assert b"script" not in result.events[0].content_bytes
+    assert len(result.events[0].content_bytes) <= 1024 * 1024
+
+
+@pytest.mark.asyncio
+async def test_teams_process_interruption_does_not_become_success() -> None:
+    class InterruptedGraph(_Graph):
+        async def get(self, path, token, params, deadline):
+            raise asyncio.CancelledError()
+
+    adapter, _, _, config = _adapter(_root_body(), {"value": []})
+    adapter._graph = InterruptedGraph({}, {})
+    with pytest.raises(asyncio.CancelledError):
+        await adapter.pull_events(_command(config))
+
+
+@pytest.mark.asyncio
+async def test_project_scoped_credentials_remain_isolated_under_concurrent_resolution() -> None:
+    class TenantExchange:
+        async def exchange(
+            self, credential: TeamsCertificateCredential, deadline: datetime
+        ) -> tuple[str, int]:
+            return f"token-{credential.tenant_id}", 120
+
+    store = _InMemoryVersionedSecretStore()
+    first_scope = SecretScope("project-one", "install-1", "teams", "tenant-one", 1)
+    second_scope = SecretScope("project-two", "install-1", "teams", "tenant-two", 1)
+
+    def credential(tenant: str) -> SecretStr:
+        return SecretStr(
+            json.dumps(
+                {
+                    "tenantId": tenant,
+                    "clientId": "client-1",
+                    "certificatePem": "certificate-placeholder",
+                    "privateKeyPem": "private-key-placeholder",
+                }
+            )
+        )
+
+    first = store.create_scoped(first_scope, credential("tenant-one"))
+    second = store.create_scoped(second_scope, credential("tenant-two"))
+    provider = TeamsCredentialProvider(store, TenantExchange())
+    deadline = datetime.now(UTC) + timedelta(seconds=30)
+    tokens = await asyncio.gather(
+        provider.get_token(first_scope, first.reference, deadline),
+        provider.get_token(second_scope, second.reference, deadline),
+    )
+    assert tokens == ["token-tenant-one", "token-tenant-two"]
+
+    with pytest.raises(TeamsCredentialError, match="CREDENTIAL_UNAVAILABLE") as error:
+        await provider.get_token(second_scope, first.reference, deadline)
+    assert "private-key-placeholder" not in str(error.value)
+
+
+@pytest.mark.asyncio
+async def test_graph_http_statuses_map_to_finite_provider_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Response:
+        def __init__(self, status_code: int) -> None:
+            self.status_code = status_code
+            self.headers: dict[str, str] = {}
+            self.content = b'{"value":[]}'
+
+        def json(self) -> dict[str, object]:
+            return {"value": []}
+
+    class Client:
+        def __init__(self, response: Response) -> None:
+            self.response = response
+
+        async def __aenter__(self) -> "Client":
+            return self
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+        async def get(self, *args: object, **kwargs: object) -> Response:
+            return self.response
+
+    for status, expected in (
+        (401, "CREDENTIAL_INVALID"),
+        (403, "PERMISSION_DENIED"),
+        (429, "RATE_LIMITED"),
+    ):
+        monkeypatch.setattr(
+            "projecta_api.connectors.teams.httpx.AsyncClient",
+            lambda status=status, **kwargs: Client(Response(status)),
+        )
+        with pytest.raises(TeamsProviderError, match=expected):
+            await HttpTeamsGraphTransport().get(
+                "/v1.0/teams/team-1/channels/team-1/messages",
+                "token",
+                {"$top": "50"},
+                datetime.now(UTC) + timedelta(seconds=5),
+            )

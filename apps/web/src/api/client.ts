@@ -83,19 +83,6 @@ export interface ProjectArchiveDownload {
   sizeBytes: number;
 }
 
-export interface AuthSession {
-  requestId: string;
-  authenticated: boolean;
-  /**
-   * Server-provided session identity. `"server-owned-experience"` is the local
-   * desktop runtime's own context (no user session, nothing to sign out of);
-   * `"authenticated-user"` is a real identity-provider session.
-   */
-  identity?: string;
-  actorId?: string;
-  expiresAt?: string;
-  projects?: Array<{ projectId: string; roles: string[]; revision: number }>;
-}
 
 export class ProjectaApiClient {
   constructor(private readonly baseUrl = "") {}
@@ -108,13 +95,6 @@ export class ProjectaApiClient {
     return this.request<ReadyResponse>("/health/ready", { method: "GET" });
   }
 
-  async getAuthSession(): Promise<AuthSession> {
-    return this.request<AuthSession>("/v1/auth/session", { method: "GET" });
-  }
-
-  async logout(): Promise<AuthSession> {
-    return this.request<AuthSession>("/auth/logout", { method: "POST" });
-  }
 
   async listProjects(limit = 50): Promise<ProjectCatalogResponse> {
     return this.request<ProjectCatalogResponse>(`/v1/projects?limit=${limit}`, { method: "GET" });
@@ -1049,7 +1029,6 @@ function validateSuccess(path: string, body: unknown, requestId: string): void {
       typeof value.sqliteRowsRemoved !== "number" ||
       typeof value.postgresRowsRemoved !== "number" ||
       typeof value.ledgerEntriesForgotten !== "number" ||
-      typeof value.membershipsRemoved !== "number" ||
       !Array.isArray(value.retained)
     ) {
       throw contractError(requestId, "The project deletion response is malformed.");

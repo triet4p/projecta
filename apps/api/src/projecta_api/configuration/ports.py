@@ -86,7 +86,7 @@ class SecretSnapshot:
 
 @runtime_checkable
 class VersionedSecretStore(Protocol):
-    """Scoped, versioned runtime secret boundary used by production connectors."""
+    """Scoped, versioned runtime secret boundary for connector adapters."""
 
     def create_scoped(self, scope: SecretScope, secret: SecretStr) -> SecretSnapshot: ...
 

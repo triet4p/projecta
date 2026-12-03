@@ -1,4 +1,4 @@
-"""Operator setup and stable Teams credential-scope tests."""
+"""Local connector setup and stable Teams credential-scope tests."""
 
 from __future__ import annotations
 
@@ -27,9 +27,20 @@ from projecta_api.connectors.teams_setup import (
 )
 from projecta_api.context import TrustedActorContext
 from projecta_api.operational.ports import InstallationRecord
-from projecta_api.secrets.openbao import InMemoryOpenBaoTransport, OpenBaoSecretStore
+from pydantic import SecretStr
 
 
+
+
+class _NoSecretStore:
+    def create(self, secret: SecretStr) -> str:
+        raise AssertionError("setup must not write credential material")
+
+    def resolve(self, reference: str) -> SecretStr:
+        raise AssertionError("setup must not resolve credential material")
+
+    def delete(self, reference: str | None) -> None:
+        raise AssertionError("setup must not delete credential material")
 class _Policy:
     def __init__(self) -> None:
         self.installation: InstallationRecord | None = None
@@ -115,7 +126,7 @@ async def test_enable_revision_does_not_change_credential_scope() -> None:
         cast(Any, repository),
         cast(Any, policy),
         registry,
-        ConnectorSecretPolicy(OpenBaoSecretStore(InMemoryOpenBaoTransport())),
+        ConnectorSecretPolicy(_NoSecretStore()),
         setup,
     )
     context = TrustedActorContext("actor-1", "request-1", "operation-1")

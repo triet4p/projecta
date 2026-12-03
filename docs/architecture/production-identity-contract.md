@@ -1,5 +1,8 @@
 # Production Identity Contract — Sprint 11 S11-05
 
+> **Historical snapshot:** This Sprint 11 production identity contract is retained for approval history only; it is not an active Projecta runtime. The current product is local-only per-user; see the [current Tech Stack](../initialization/06-Tech-Stack.md) and [deployment decision](../../.agents/memory/decisions.md).
+
+
 **Status:** `G1_APPROVED_WITH_REVISIONS`
 
 **Task:** S11-05

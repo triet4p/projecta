@@ -1,3 +1,6 @@
+import pytest
+from pydantic import ValidationError
+
 from projecta_api.config import Settings
 from projecta_api.startup import validate_startup
 
@@ -46,3 +49,22 @@ def test_valid_headless_configuration_has_no_startup_problems() -> None:
     )
 
     assert problems == ()
+
+
+def test_retired_production_configuration_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PROJECTA_API_RUNTIME_MODE", raising=False)
+    with pytest.raises(ValidationError, match="production runtime mode is not supported"):
+        Settings(_env_file=None, runtime_mode="production")
+
+    monkeypatch.setenv("PROJECTA_API_OIDC_ISSUER_URL", "https://identity.invalid")
+    with pytest.raises(ValidationError, match="retired production identity"):
+        Settings(_env_file=None)
+
+    monkeypatch.delenv("PROJECTA_API_OIDC_ISSUER_URL")
+    monkeypatch.setenv("PROJECTA_API_OPENBAO_URL", "https://secrets.invalid")
+    with pytest.raises(ValidationError, match="retired production identity"):
+        Settings(_env_file=None)
+
+    monkeypatch.delenv("PROJECTA_API_OPENBAO_URL")
+    with pytest.raises(ValidationError, match="retired production identity"):
+        Settings(_env_file=None, oidc_issuer_url="https://identity.invalid")

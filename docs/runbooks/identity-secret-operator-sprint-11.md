@@ -1,5 +1,8 @@
 # Sprint 11 identity and secret operator runbook
 
+> **Historical snapshot:** These Sprint 11 production identity and secret-manager procedures are no longer supported. Do not provision services or credentials from this runbook; follow the [current local Tech Stack](../initialization/06-Tech-Stack.md) instead.
+
+
 This runbook is for the early-production topology approved at G1. It assumes one
 production-mode Keycloak instance, the existing PostgreSQL service with a
 dedicated Keycloak database/user, and one single-node OpenBao integrated-Raft

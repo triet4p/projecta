@@ -38,7 +38,7 @@ Lộ trình học được map trực tiếp với việc xây sản phẩm. Kh�
 | Java/Kotlin service | Working | Semantic Core implementation |
 | PostgreSQL | Proficient | Operational state |
 | Event-driven architecture | Working–Proficient | Connector/event pipeline |
-| OAuth 2.0/OIDC | Working | Connector and user auth |
+| Local trust and project scope | Working | Per-user Application API context and capability boundaries |
 | Webhook/idempotency | Proficient | Reliable connector ingestion |
 | RBAC/ABAC | Working | Project and action policy |
 | LLM structured extraction | Proficient | Candidate generation |
@@ -232,7 +232,7 @@ Agent trả lời competency questions kèm source và knowledge status.
 
 - Connector adapter pattern.
 - Canonical event schema.
-- OAuth 2.0/OIDC.
+  - Scoped connector credential handling.
 - Webhook verification.
 - Incremental sync.
 - Cursor.

@@ -1,4 +1,4 @@
-"""Seeded-secret leak gate for the OpenBao boundary."""
+"""Seeded-secret leak gate for local runtime and historical artifacts."""
 
 from pathlib import Path
 
@@ -50,7 +50,6 @@ def test_forbidden_secret_surfaces_are_not_browser_or_public_contracts() -> None
         path.read_text(encoding="utf-8")
         for path in (
             base / "apps/api/src/projecta_api/connectors/public_api.py",
-            base / "apps/api/src/projecta_api/identity/routes.py",
             base / "apps/api/src/projecta_api/routes.py",
         )
     )

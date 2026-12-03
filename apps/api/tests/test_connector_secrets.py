@@ -7,14 +7,8 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import SecretStr
 
-from projecta_api.config import Settings
-from projecta_api.connectors.authorization import (
-    ConnectorAuthorizationError,
-    LocalConnectorPrincipalAdapter,
-)
 from projecta_api.connectors.secrets import ConnectorSecretError, ConnectorSecretPolicy
 from projecta_api.operational.ports import InstallationRecord
-from projecta_api.startup import validate_startup
 
 
 class SecretSpy:
@@ -81,21 +75,3 @@ def test_missing_or_unavailable_reference_is_safe() -> None:
     assert "raw-credential" not in str(error.value)
 
 
-def test_local_connector_adapter_rejects_production_startup() -> None:
-    with pytest.raises(ConnectorAuthorizationError, match="AUTH_ADAPTER_DISABLED"):
-        LocalConnectorPrincipalAdapter(
-            Settings(
-                runtime_mode="production",
-                trusted_context_secret="production-context",
-                experience_actor_id="actor",
-                experience_project_catalog="alpha",
-            )
-        )
-    problems = validate_startup(
-        Settings(
-            runtime_mode="production",
-            trusted_context_secret="production-context",
-            connector_local_admin_enabled=True,
-        )
-    )
-    assert any(problem.code == "CONNECTOR_LOCAL_AUTH_DISABLED_IN_PRODUCTION" for problem in problems)

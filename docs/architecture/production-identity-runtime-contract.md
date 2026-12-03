@@ -1,5 +1,8 @@
 # Production Identity Runtime Contract — Sprint 11
 
+> **Historical snapshot:** This Sprint 11 production identity contract is retained for approval history only; it is not an active Projecta runtime. The current product is local-only per-user; see the [current Tech Stack](../initialization/06-Tech-Stack.md) and [deployment decision](../../.agents/memory/decisions.md).
+
+
 Status: `G1_APPROVED_WITH_REVISIONS` — S11-15 through S11-29 implementation
 
 Projecta keeps the downstream `TrustedRequestContext` seam, but production

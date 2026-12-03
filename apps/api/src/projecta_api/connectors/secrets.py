@@ -14,7 +14,6 @@ from projecta_api.configuration.ports import (
 )
 from projecta_api.operational.audit import SecurityAuditSink, emit_safe
 from projecta_api.operational.ports import InstallationRecord
-from projecta_api.secrets.openbao import OpenBaoSecretError
 
 _SECRET_REFERENCE = re.compile(r"^secret_[A-Za-z0-9_-]{10,128}$")
 
@@ -27,11 +26,6 @@ class ConnectorSecretError(RuntimeError):
             "SECRET_REFERENCE_INVALID",
             "SECRET_SCOPE_FORBIDDEN",
             "SECRET_UNAVAILABLE",
-            "SECRET_SEALED",
-            "SECRET_UNAUTHORIZED",
-            "SECRET_MISSING",
-            "SECRET_REVOKED",
-            "SECRET_VERSION_STALE",
             "SECRET_INVALID_SCOPE",
         } else "SECRET_REFERENCE_INVALID"
         super().__init__(self.code)
@@ -114,17 +108,6 @@ class ConnectorSecretPolicy:
                 revision=installation.revision,
             )
             return result
-        except OpenBaoSecretError as exc:
-            emit_safe(
-                self._audit_sink,
-                category="secret",
-                action="secret.resolve",
-                outcome="failed",
-                correlation_id=f"secret-{installation.revision}",
-                project_id=project_id,
-                revision=installation.revision,
-            )
-            raise ConnectorSecretError(_map_secret_error(exc.code)) from exc
         except ValueError as exc:
             emit_safe(
                 self._audit_sink,
@@ -154,16 +137,3 @@ def _provider_tenant(installation: InstallationRecord) -> str:
     return value if isinstance(value, str) and value else "default"
 
 
-def _map_secret_error(code: str) -> str:
-    return {
-        "SEALED": "SECRET_SEALED",
-        "UNAVAILABLE": "SECRET_UNAVAILABLE",
-        "UNAUTHORIZED": "SECRET_UNAUTHORIZED",
-        "MISSING": "SECRET_MISSING",
-        "REVOKED": "SECRET_REVOKED",
-        "STALE": "SECRET_VERSION_STALE",
-        "INVALID_SCOPE": "SECRET_INVALID_SCOPE",
-        "ROTATION_CONFLICT": "SECRET_VERSION_STALE",
-        "REFERENCE_INVALID": "SECRET_REFERENCE_INVALID",
-        "SCOPE_REQUIRED": "SECRET_SCOPE_FORBIDDEN",
-    }.get(code, "SECRET_UNAVAILABLE")

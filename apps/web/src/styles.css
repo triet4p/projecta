@@ -154,26 +154,6 @@ a {
   background: var(--dws-canvas);
   min-height: 100vh;
 }
-.auth-gate {
-  align-items: center;
-  display: grid;
-  min-height: 100vh;
-  padding: 24px;
-  place-items: center;
-}
-.auth-gate .card {
-  max-width: 480px;
-  width: 100%;
-}
-.auth-button {
-  background: var(--dws-primary);
-  border: 1px solid var(--dws-primary);
-  border-radius: 4px;
-  color: white;
-  display: inline-block;
-  padding: 8px 12px;
-  text-decoration: none;
-}
 .topbar {
   align-items: center;
   background: var(--dws-surface-subtle);
@@ -257,15 +237,6 @@ a {
 .topbar-status {
   flex-wrap: wrap;
   justify-content: flex-end;
-}
-.session-controls {
-  align-items: center;
-  display: flex;
-  gap: 8px;
-  white-space: nowrap;
-}
-.session-status {
-  color: var(--dws-text-muted);
 }
 .eyebrow {
   color: var(--dws-text-muted);
@@ -1539,12 +1510,6 @@ th {
   }
   .topbar-status .experience-badge {
     display: none;
-  }
-  .session-controls {
-    gap: 4px;
-  }
-  .session-controls button {
-    padding-inline: 8px;
   }
   .workspace {
     display: block;

@@ -152,7 +152,6 @@ describe("ProjectaApiClient", () => {
               sqliteRowsRemoved: 2,
               postgresRowsRemoved: 1,
               ledgerEntriesForgotten: 1,
-              membershipsRemoved: 0,
               retained: ["other projects unchanged"],
             }
           : {

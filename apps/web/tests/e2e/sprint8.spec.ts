@@ -185,19 +185,9 @@ async function mockProjectNavigationApi(
 ) {
   let hasSelectedProject = false;
   let postSelectionCatalogRead = 0;
-  let isAuthenticated = true;
-  await page.route("**/health/live", (route) => void json(route, { status: "live" }));
-  await page.route("**/health/ready", (route) => void json(route, { status: "ready" }));
-  await page.route("**/auth/logout", async (route) => {
-    isAuthenticated = false;
-    await json(route, { authenticated: false });
-  });
   await page.route("**/v1/**", async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
-    if (pathname === "/v1/auth/session" && request.method() === "GET") {
-      return json(route, { authenticated: isAuthenticated, subject: "subject-h-project-switch" });
-    }
     if (pathname === "/v1/projects" && request.method() === "GET") {
       const state = hasSelectedProject
         ? (catalogStates[Math.min(postSelectionCatalogRead, catalogStates.length - 1)] ??
@@ -371,9 +361,6 @@ async function mockApi(
     const request = route.request();
     const url = new URL(request.url());
     const { pathname } = url;
-    if (pathname === "/v1/auth/session" && request.method() === "GET") {
-      return json(route, { authenticated: true, subject: "subject-h-browser" });
-    }
     if (pathname === "/v1/projects" && request.method() === "GET") {
       return json(route, {
         requestId: "req-catalog",
@@ -1122,55 +1109,6 @@ test("project selection stays outside workspace navigation and switching preserv
   await expect(page.locator("body")).not.toContainText("Alpha-only knowledge");
 });
 
-test("session chrome stays available throughout project switching", async ({ page }) => {
-  await mockProjectNavigationApi(page);
-  const sessionStatus = page.getByRole("status").filter({ hasText: "Signed in" });
-  const signOut = page.getByRole("button", { name: "Sign out" });
-
-  await page.goto("/");
-  await expect(sessionStatus).toBeVisible();
-  await expect(signOut).toBeVisible();
-  await openAlphaWorkspace(page);
-  await expect(sessionStatus).toBeVisible();
-  await expect(signOut).toBeVisible();
-
-  await page.getByRole("button", { name: "Change project" }).click();
-  await expect(page.getByRole("heading", { name: "Projects", level: 2 })).toBeVisible();
-  await expect(sessionStatus).toBeVisible();
-  await expect(signOut).toBeVisible();
-  await page
-    .getByRole("article")
-    .filter({ hasText: "Beta workspace" })
-    .getByRole("button", { name: "Open project" })
-    .click();
-  await expect(page.getByRole("region", { name: "Active project context" })).toContainText(
-    "Beta workspace",
-  );
-  await expect(sessionStatus).toBeVisible();
-  await expect(signOut).toBeVisible();
-
-  const viewport = await page.evaluate(() => ({
-    documentWidth: document.documentElement.scrollWidth,
-    viewportWidth: window.innerWidth,
-  }));
-  expect(viewport.documentWidth).toBeLessThanOrEqual(viewport.viewportWidth);
-});
-
-test("signing out from a workspace returns to sign-in without project content", async ({
-  page,
-}) => {
-  await mockProjectNavigationApi(page);
-  await openAlphaWorkspace(page);
-  await page.getByRole("button", { name: "Graph", exact: true }).click();
-  await expect(page.locator(".graph-node-label")).toHaveText("Alpha-only knowledge");
-
-  await page.getByRole("button", { name: "Sign out" }).click();
-
-  await expect(page.getByRole("heading", { name: "Sign in to continue" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Active project context" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0);
-  await expect(page.getByText("Alpha-only knowledge", { exact: true })).toHaveCount(0);
-});
 
 test("an empty catalog after changing projects does not retain the previous workspace", async ({
   page,
@@ -1196,8 +1134,6 @@ test("a catalog error after changing projects offers retry without restoring the
   await expect(page.getByRole("alert")).toContainText(
     "Project catalog is temporarily unavailable.",
   );
-  await expect(page.getByRole("status").filter({ hasText: "Signed in" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Primary navigation" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Active project context" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Retry catalog" })).toBeVisible();

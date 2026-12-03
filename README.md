@@ -11,6 +11,10 @@ Projecta hiện theo hướng native-only trên Windows: gói per-user chạy ba
 trên loopback; Docker/Compose không còn là đường phát triển hoặc triển khai
 hiện hành. Xem [Tech Stack](docs/initialization/06-Tech-Stack.md).
 
+The per-user runtime uses server-owned local context and has no multi-user
+sign-in. Production-mode and retired identity/secret-manager settings fail
+explicitly instead of falling back to local trust.
+
 ## Tìm theo việc cần làm
 
 | Việc | Tài liệu |

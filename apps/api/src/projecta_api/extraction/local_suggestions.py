@@ -313,7 +313,7 @@ class LocalSuggestionResponse(BaseModel):
     request_id: str = Field(alias="requestId", min_length=1)
     state: SuggestionState
     model_available: bool = Field(alias="modelAvailable")
-    availability_reason: Literal["local_model_not_configured", "production_disabled"] | None = Field(
+    availability_reason: Literal["local_model_not_configured"] | None = Field(
         default=None, alias="availabilityReason"
     )
     budget: LocalSuggestionBudgetView
@@ -452,16 +452,14 @@ class LocalSuggestionService:
         gateway: LocalSuggestionGateway | None,
         *,
         model_id: str = "",
-        production_disabled: bool = False,
         user_daily_limit: int = USER_DAILY_SUGGESTION_LIMIT,
         project_daily_limit: int = PROJECT_DAILY_SUGGESTION_LIMIT,
     ) -> None:
         if user_daily_limit < 1 or project_daily_limit < 1:
             raise ValueError("suggestion budgets must be positive")
         self._repository = repository
-        self._gateway = None if production_disabled else gateway
+        self._gateway = gateway
         self._model_id = model_id
-        self._production_disabled = production_disabled
         self._user_daily_limit = user_daily_limit
         self._project_daily_limit = project_daily_limit
         self._telemetry = AuthoringTelemetryService(repository.telemetry)
@@ -526,8 +524,7 @@ class LocalSuggestionService:
             user_limit=self._user_daily_limit,
             project_limit=self._project_daily_limit,
         )
-        record = None if self._production_disabled else result.suggestion
-        return self._response(record, result.budget, link_options)
+        return self._response(result.suggestion, result.budget, link_options)
 
     def propose_manual(
         self,
@@ -539,8 +536,6 @@ class LocalSuggestionService:
         now: datetime | None = None,
     ) -> LocalSuggestionResponse:
         """Persist a deterministic proposal without invoking or charging local inference."""
-        if self._production_disabled:
-            raise LocalSuggestionError("production_disabled")
         current = _now(now)
         record = self._repository.propose_manual(
             key,
@@ -575,8 +570,6 @@ class LocalSuggestionService:
         link_options: Sequence[LocalSuggestionLinkOption],
         now: datetime | None = None,
     ) -> LocalSuggestionResponse:
-        if self._production_disabled:
-            raise LocalSuggestionError("production_disabled")
         if self._gateway is None:
             raise LocalSuggestionError("local_model_not_configured")
         if len(subject.source_text) > MAX_LOCAL_SUGGESTION_SOURCE_CHARS:
@@ -758,12 +751,8 @@ class LocalSuggestionService:
         failure_code: LocalSuggestionFailureCode | None = None,
     ) -> LocalSuggestionResponse:
         available = self.model_available
-        availability_reason: Literal["local_model_not_configured", "production_disabled"] | None = (
-            "production_disabled"
-            if self._production_disabled
-            else "local_model_not_configured"
-            if not available
-            else None
+        availability_reason: Literal["local_model_not_configured"] | None = (
+            "local_model_not_configured" if not available else None
         )
         stored_state = record.state if record is not None else "new"
         state: SuggestionState = state_override or (

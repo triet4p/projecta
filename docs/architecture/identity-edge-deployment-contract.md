@@ -1,5 +1,8 @@
 # Identity and Edge Deployment Contract — Sprint 11
 
+> **Historical snapshot:** This Sprint 11 production identity contract is retained for approval history only; it is not an active Projecta runtime. The current product is local-only per-user; see the [current Tech Stack](../initialization/06-Tech-Stack.md) and [deployment decision](../../.agents/memory/decisions.md).
+
+
 The production profile uses an optimized non-root Keycloak image, immutable
 image references, internal health/metrics, and no `start-dev` command. The
 reviewed Keycloak source tag is `quay.io/keycloak/keycloak:26.7.0`; the

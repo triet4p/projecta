@@ -149,7 +149,6 @@ class ProjectDeletionResult:
     sqlite_rows_removed: int
     postgres_rows_removed: int
     ledger_entries_forgotten: int
-    memberships_removed: int
 
     def response(self) -> dict[str, object]:
         return {
@@ -166,7 +165,6 @@ class ProjectDeletionResult:
             "sqliteRowsRemoved": self.sqlite_rows_removed,
             "postgresRowsRemoved": self.postgres_rows_removed,
             "ledgerEntriesForgotten": self.ledger_entries_forgotten,
-            "membershipsRemoved": self.memberships_removed,
             "retained": [
                 "other projects unchanged",
                 "installation secrets and configuration unchanged",
@@ -190,7 +188,6 @@ class ProjectDeletionService:
         exports_root: Path | None,
         registry_path: Path | None,
         native_runtime_lock_held: bool,
-        identity_repository: object | None = None,
         restart_file: Path | None = None,
         runtime_id: str = "",
     ) -> None:
@@ -203,7 +200,6 @@ class ProjectDeletionService:
         self._exports_root = exports_root
         self._registry_path = registry_path
         self._native_runtime_lock_held = native_runtime_lock_held
-        self._identity_repository = identity_repository
         # Retained only to anchor the live-publication guard paths on the real
         # deployment layout; successful deletes no longer request any restart.
         self._restart_file = restart_file
@@ -319,7 +315,6 @@ class ProjectDeletionService:
             self._remove_idle_previews(resolved_id, actor.actor_id, idle_tokens)
             journal["phase"] = "staging-forgotten"
             _write_private_json(journal_path, journal)
-            memberships_removed = self._remove_memberships(resolved_id)
             updated_registry = self._publish_registry_removal(resolved_id)
             journal["phase"] = "registry-published"
             _write_private_json(journal_path, journal)
@@ -336,7 +331,6 @@ class ProjectDeletionService:
                 sqlite_rows_removed=sqlite_removed,
                 postgres_rows_removed=postgres_removed,
                 ledger_entries_forgotten=ledger_forgotten,
-                memberships_removed=memberships_removed,
             )
         except ProjectDeletionFailure:
             raise
@@ -383,7 +377,6 @@ class ProjectDeletionService:
             self._purge_postgres_scope(project_id)
             self._forget_ledger_scope({str(value) for value in cast(Sequence[object], journal["exportIds"])})
             self._remove_idle_previews(project_id, actor_id, idle_tokens, recovery=True)
-            self._remove_memberships(project_id)
             updated_registry = self._publish_registry_removal(project_id, recovery=True)
             self._clear_selections(project_id)
             journal_path.unlink(missing_ok=True)
@@ -404,7 +397,6 @@ class ProjectDeletionService:
             self._purge_postgres_scope(project_id)
             self._forget_ledger_scope(export_ids)
             self._remove_idle_previews(project_id, actor_id, idle_tokens, recovery=True)
-            self._remove_memberships(project_id)
         updated_registry = self._publish_registry_removal(project_id, recovery=True)
         self._clear_selections(project_id)
         journal_path.unlink(missing_ok=True)
@@ -1024,13 +1016,6 @@ class ProjectDeletionService:
             removed += 1
         return removed
 
-    def _remove_memberships(self, project_id: str) -> int:
-        """Remove authorization grants for the scope; global sessions untouched."""
-        repository = self._identity_repository
-        remover = getattr(repository, "remove_memberships_for_project", None)
-        if remover is None:
-            return 0
-        return int(remover(project_id))
 
     def _publish_registry_removal(self, project_id: str, *, recovery: bool = False) -> Mapping[str, object]:
         assert self._registry_path is not None
