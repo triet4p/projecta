@@ -29,12 +29,11 @@ class ReleaseContractTest(TestCase):
         self.assertIn("Current", notes)
         self.assertNotIn("Previous", notes)
 
-    def test_release_contract_keeps_every_component_version_closed(self) -> None:
+    def test_unreleased_candidate_keeps_every_component_version_closed(self) -> None:
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         self.assertEqual(set(declared_versions(ROOT).values()), {version})
-        release_version, notes = validate_release(ROOT, f"v{version}")
-        self.assertEqual(release_version, version)
-        self.assertIn("### ", notes)
+        with self.assertRaises(ReleaseContractError):
+            validate_release(ROOT, f"v{version}")
 
     def test_desktop_versions_join_the_closed_release_contract(self) -> None:
         versions = declared_versions(ROOT)

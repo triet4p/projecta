@@ -28,13 +28,15 @@ import projecta_local as launcher
 from check_release_contract import ReleaseContractError, validate_desktop_locks
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 CHANNEL = "unsigned-pre-release-test"
 EXCEPTION = "projecta-0.7.1-unsigned-pre-release-test"
 NSIS_VERSION = "3.13"
 NSIS_ARCHIVE_SHA256 = "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8"
 NSIS_ARCHIVE_URL = "https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip/"
-INSTALLER_NAME = "Projecta-Setup-1.0.0.exe"
+INSTALLER_NAME = "Projecta-Setup-1.0.1.exe"
+# Windows MessageBox text is clipped at 1,023 characters; keep a safety margin.
+MAX_TRUST_TRANSITION_PROMPT_CHARS = 950
 DEFAULT_NSIS_ROOT = ROOT / "build" / "tools" / "nsis-3.13" / "distribution" / "nsis-3.13"
 DEFAULT_NSIS_ARCHIVE = ROOT / "build" / "tools" / "nsis-3.13" / "nsis-3.13.zip"
 
@@ -277,6 +279,68 @@ def _validate_package(package: Path) -> dict[str, Any]:
     return manifest
 
 
+def _trust_transition_values(package: Path, manifest: dict[str, Any]) -> dict[str, str]:
+    if manifest.get("upgradeMigrations") != launcher.UPGRADE_MIGRATIONS:
+        raise SystemExit("the owner package does not contain the pinned trust-transition policy.")
+    if len(launcher.UPGRADE_MIGRATIONS) != 1:
+        raise SystemExit("the installer requires exactly one pinned trust-transition policy.")
+    policy = launcher.UPGRADE_MIGRATIONS[0]
+    source = policy.get("source")
+    target = policy.get("target")
+    if not isinstance(source, dict) or not isinstance(target, dict):
+        raise SystemExit("the owner package trust-transition tuples are invalid.")
+    source_fingerprint = launcher.projecta_upgrade.V100_SOURCE_PUBLIC_KEY_FINGERPRINT
+    target_fingerprint = manifest.get("publicKeyFingerprint")
+    source_manifest_hash = source.get("runtimeManifestSha256")
+    if (
+        not isinstance(target_fingerprint, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", target_fingerprint)
+        or not isinstance(source_manifest_hash, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", source_manifest_hash)
+    ):
+        raise SystemExit("the owner package trust-transition identity is invalid.")
+
+    def describe(value: dict[str, Any]) -> str:
+        versions = value.get("runtimeVersions")
+        if not isinstance(versions, dict):
+            raise SystemExit("the owner package trust-transition runtime tuple is invalid.")
+        return (
+            f"app {value.get('projectaVersion')} / data {value.get('dataContractVersion')} / "
+            f"Python {versions.get('python')} / Java {versions.get('java')} / "
+            f"Fuseki {versions.get('fuseki')} / PostgreSQL {versions.get('postgresql')}"
+        )
+
+    return {
+        "sourceFingerprint": source_fingerprint,
+        "targetFingerprint": target_fingerprint,
+        "sourceManifestSha256": source_manifest_hash,
+        "targetManifestSha256": _sha256(package / "runtime-manifest.json"),
+        "sourceTuple": describe(source),
+        "targetTuple": describe(target),
+    }
+
+def _trust_transition_confirmation(values: dict[str, str]) -> str:
+    prompt = (
+        "Confirm this owner trust reset. v1.0.0 is unchanged, and its launcher rejects this key "
+        "as an ordinary update. "
+        f"Source tuple: {values['sourceTuple']}. "
+        f"Source manifest SHA-256 {values['sourceManifestSha256']}. "
+        f"Old Ed25519 fingerprint {values['sourceFingerprint']}. "
+        f"Target tuple: {values['targetTuple']}. "
+        f"Signed candidate manifest SHA-256 {values['targetManifestSha256']}. "
+        f"New Ed25519 fingerprint {values['targetFingerprint']}. "
+        "Before data changes, the candidate verifies both signatures and the hash-verified "
+        "stopped-runtime snapshot. "
+        "The setup EXE is Authenticode NotSigned. Verify its SHA-256 against the owner build "
+        "receipt; Windows may warn. "
+        "Do you approve this per-user transition?"
+    )
+    if len(prompt) > MAX_TRUST_TRANSITION_PROMPT_CHARS:
+        raise SystemExit("the owner trust-transition prompt exceeds the safe Windows dialog length.")
+    return prompt
+
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build one per-user Projecta Windows installer.")
     parser.add_argument("--package", type=Path, required=True, help="assembled package directory")
@@ -315,6 +379,8 @@ def main(argv: list[str] | None = None) -> int:
     if compiler_version.returncode != 0 or compiler_version.stdout.strip() != f"v{NSIS_VERSION}":
         raise SystemExit(f"NSIS {NSIS_VERSION} is required; found {compiler_version.stdout.strip()}.")
     manifest = _validate_package(package)
+    trust_transition = _trust_transition_values(package, manifest)
+    confirmation_prompt = _trust_transition_confirmation(trust_transition)
     if not script.is_file() or script.is_symlink():
         raise SystemExit("the per-user NSIS installer script is missing or unsafe.")
     source_revision = _source_revision()
@@ -362,6 +428,13 @@ def main(argv: list[str] | None = None) -> int:
         str(compiler),
         f"/DPACKAGE_DIR={package}",
         f"/DOUTPUT_FILE={temporary_output}",
+        f"/DSOURCE_TRUST_FINGERPRINT={trust_transition['sourceFingerprint']}",
+        f"/DTARGET_TRUST_FINGERPRINT={trust_transition['targetFingerprint']}",
+        f"/DSOURCE_MANIFEST_SHA256={trust_transition['sourceManifestSha256']}",
+        f"/DTARGET_MANIFEST_SHA256={trust_transition['targetManifestSha256']}",
+        f"/DSOURCE_TUPLE={trust_transition['sourceTuple']}",
+        f"/DTARGET_TUPLE={trust_transition['targetTuple']}",
+        f"/DTRUST_TRANSITION_PROMPT={confirmation_prompt}",
         str(script),
     ]
     result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT, check=False)
@@ -401,7 +474,7 @@ def main(argv: list[str] | None = None) -> int:
             else None
         ),
         "installScope": "Projecta is per-user and not elevated; installing Microsoft's WebView2 or Visual C++ prerequisite may request UAC after user consent.",
-        "installDirectory": "%LOCALAPPDATA%\\Programs\\Projecta\\1.0.0",
+        "installDirectory": "%LOCALAPPDATA%\\Programs\\Projecta\\1.0.1",
         "mutableDataDirectory": "%LOCALAPPDATA%\\Projecta",
         "uninstallRetainsMutableData": True,
     }
@@ -415,6 +488,17 @@ def main(argv: list[str] | None = None) -> int:
         "sourceRevisionMeaning": manifest.get("sourceRevisionMeaning"),
         "sourceProvenance": manifest["sourceProvenance"],
         "installerSourceProvenance": installer_source_provenance,
+        "trustTransition": {
+            "confirmation": "interactive-owner-consent",
+            "sourcePublicKeyFingerprint": trust_transition["sourceFingerprint"],
+            "targetPublicKeyFingerprint": trust_transition["targetFingerprint"],
+            "sourceManifestSha256": trust_transition["sourceManifestSha256"],
+            "targetManifestSha256": trust_transition["targetManifestSha256"],
+            "sourceTuple": trust_transition["sourceTuple"],
+            "targetTuple": trust_transition["targetTuple"],
+            "confirmationPromptSha256": hashlib.sha256(confirmation_prompt.encode("utf-8")).hexdigest(),
+            "confirmationPromptCharacters": len(confirmation_prompt),
+        },
         "runtimeManifestSha256": _sha256(package / "runtime-manifest.json"),
         "installer": installer,
         "toolchain": {

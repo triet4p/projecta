@@ -203,6 +203,13 @@ def test_shipped_installer_script_compiles_against_fixture_package(tmp_path: Pat
             str(NSIS_COMPILER),
             f"/DPACKAGE_DIR={package}",
             f"/DOUTPUT_FILE={output}",
+            "/DSOURCE_TRUST_FINGERPRINT=610eecc9ac2a2f90cd4dccb496e43c31178610dadcde39a6e0ebaa9902fa9925",
+            "/DTARGET_TRUST_FINGERPRINT=f9dc3d8feca3a3334c1c02f8938daecfa13e755b4525ca07d27eb679456a83a2",
+            "/DSOURCE_MANIFEST_SHA256=35823edee18b01d557621df60800dc4d4b66588f4a5328df66e576ac7e83834a",
+            "/DTARGET_MANIFEST_SHA256=abcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcdefabcd",
+            "/DSOURCE_TUPLE=app 1.0.0 / Java 21.0.12.1+1",
+            "/DTARGET_TUPLE=app 1.0.1 / Java 25.0.5.1+2",
+            "/DTRUST_TRANSITION_PROMPT=fixture owner consent prompt",
             str(INSTALLER_SCRIPT),
         ],
         capture_output=True,
@@ -212,6 +219,16 @@ def test_shipped_installer_script_compiles_against_fixture_package(tmp_path: Pat
     )
     assert completed.returncode == 0, completed.stderr[-2000:]
     assert output.is_file()
+    silent_target = tmp_path / "silent-install"
+    silent = subprocess.run(
+        [str(output), "/S", f"/D{silent_target}"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert silent.returncode == 35
+    assert not silent_target.exists()
 
 
 def test_installer_refuses_package_missing_tauri_inputs(tmp_path: Path) -> None:
@@ -303,6 +320,29 @@ def _signed_release_manifest(
 
         (package / "runtime-manifest.sig").write_bytes(base64.b64encode(signature) + b"\n")
     return manifest
+
+def test_owner_trust_prompt_fits_dialog_and_discloses_both_trust_anchors() -> None:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_windows_installer as installer
+
+    values = {
+        "sourceFingerprint": "1" * 64,
+        "targetFingerprint": "2" * 64,
+        "sourceManifestSha256": "3" * 64,
+        "targetManifestSha256": "4" * 64,
+        "sourceTuple": "app 1.0.0 / data 1 / Python 3.12.10 / Java 21.0.12.1+1 / Fuseki 6.2.0 / PostgreSQL 16.15",
+        "targetTuple": "app 1.0.1 / data 1 / Python 3.12.10 / Java 25.0.5.1+2 / Fuseki 6.2.0 / PostgreSQL 16.15",
+    }
+
+    prompt = installer._trust_transition_confirmation(values)
+
+    assert len(prompt) <= installer.MAX_TRUST_TRANSITION_PROMPT_CHARS < 1023
+    assert all(value in prompt for value in values.values())
+    assert "unchanged" in prompt and "ordinary update" in prompt
+    assert "both signatures" in prompt and "hash-verified" in prompt
+    assert "Authenticode NotSigned" in prompt
+    assert "owner build receipt" in prompt and "Windows may warn" in prompt
+    assert "approve this per-user transition" in prompt
 
 
 def test_installer_validate_accepts_signed_release_with_notsigned_authenticode(

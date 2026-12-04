@@ -1414,3 +1414,10 @@ starting another local runtime.
 **Fix / workaround:** Set `PROJECTA_EVIDENCE_ROOT` only for the recovery job to its ignored, job-owned workspace scratch path (`${{ github.workspace }}/.tmp/sprint11-recovery-evidence`). Keep the production default unchanged and let permission or test failures remain fatal.
 
 **Watch out for:** Pytest imports can construct the API app before test collection completes. Any workflow test that imports the app must provide an isolated writable evidence root before invoking pytest.
+
+## [2026-12-04] NSIS trust-confirmation text truncates at 1,023 characters
+
+**Symptom:** The owner trust-transition dialog ended mid-word before its Authenticode `NotSigned` warning; Win32 reported exactly 1,023 characters.
+**Root cause:** The installer builder assembled a message longer than the Windows NSIS `MessageBox` text control, which silently clipped the tail.
+**Fix / workaround:** Generate the complete prompt in the installer builder, cap it at 950 characters, pass that value to NSIS, and test all source/target tuples, fingerprints, hashes, and the `NotSigned` disclosure. Inspect the actual rendered Win32 dialog before consent.
+**Watch out for:** A trust prompt can look plausible while its final safety disclosures are missing. Recheck the rendered text length whenever tuple fields or consent copy change.

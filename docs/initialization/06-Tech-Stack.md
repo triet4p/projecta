@@ -1,15 +1,17 @@
 # Tech Stack
 
-> **Current stack status:** Projecta currently ships a native Windows per-user
-> Desktop and local backend on loopback. The Semantic Core is Java 21. The Rust
-> `projecta` business CLI and Java 25 upgrade are planned but not yet delivered.
+> **Current stack status:** Projecta ships the native Windows per-user
+> `v1.0.0` Desktop on Java 21. The unreleased `1.0.1` candidate packages
+> Temurin JRE 25 with a signed, exact-tuple migration and verified pre-upgrade
+> backup. The Rust `projecta` business CLI is planned but not yet delivered.
 > Other provider, storage, and scale-out options below are future design choices
 > unless explicitly labeled current; they are not install prerequisites.
 
 ## 1. Nguyên tắc lựa chọn
 
 - Python 3.12 is the Application API and workflow language.
-- Java 21 with Apache Jena is the current Semantic Core runtime.
+- Java 21 remains the published v1.0.0 Semantic Core runtime; the unreleased
+  candidate uses Java 25 with Apache Jena.
 - RDF/OWL/SHACL/SPARQL form the semantic stack.
 - PostgreSQL, SQLite, Fuseki/TDB2, and the local Evidence Store own separate state.
 - Connector and LLM access use explicit application abstractions.
@@ -35,7 +37,7 @@
 
 | Thành phần | Công nghệ |
 |---|---|
-| Language | Java 21 (current packaged runtime) |
+| Language | Java 21 (published v1.0.0); Java 25 (unreleased 1.0.1 candidate) |
 | Framework | Javalin |
 | RDF framework | Apache Jena |
 | SPARQL server | Fuseki |
@@ -278,8 +280,9 @@ prompt or provider payloads.
   `%LOCALAPPDATA%`; its services bind to loopback.
 - The Tauri Desktop is the current supported user entry; it opens the bundled
   SPA and starts the owned API, Semantic Core, PostgreSQL, and Fuseki/TDB2 tree.
-- The current Semantic Core uses Java 21. Java 25 is a planned upgrade, not the
-  runtime in the current package.
+- The published v1.0.0 Semantic Core uses Java 21; the unreleased 1.0.1
+  candidate bundles Temurin JRE 25 and accepts only the exact signed source
+  tuple after a verified snapshot.
 - The Rust `projecta` business CLI is planned but not delivered. The bundled
   `ProjectaLocal.exe` is an internal lifecycle supervisor, not that CLI.
 - The installer checks WebView2 Evergreen and Visual C++ prerequisites; a
@@ -341,7 +344,7 @@ Current conventions:
 
 ```text
 Primary language: Python 3.12
-Semantic language: Java 21 (current; Java 25 upgrade not completed)
+Semantic language: Java 21 in v1.0.0; Java 25 in unreleased 1.0.1 candidate
 Frontend: TypeScript/React inside the Tauri Desktop
 Current user entry point: per-user Windows Desktop
 Semantic store: Apache Jena Fuseki + TDB2

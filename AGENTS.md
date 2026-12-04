@@ -58,10 +58,11 @@ commands. `08-Deployment-Choice.md` preserves the historical container baseline;
 it is not current deployment guidance. Never report an unconfigured command as passing.
 
 Runtime người dùng hiện hành là Desktop Windows per-user; `ProjectaLocal.exe`
-là supervisor đóng gói, không phải business CLI. Rust `projecta` CLI và nâng
-cấp Java 25 chưa được triển khai; Semantic Core hiện vẫn dùng Java 21. Xem
-[runbook Desktop local](docs/runbooks/sprint-7-local-experience.md) và
-[Tech Stack](docs/initialization/06-Tech-Stack.md).
+là supervisor đóng gói, không phải business CLI. Bản phát hành `v1.0.0` vẫn
+dùng Java 21; candidate chưa phát hành `1.0.1` chuyển runtime đóng gói sang
+Temurin Java 25 với migration exact-tuple có backup. Rust `projecta` CLI chưa
+được triển khai. Xem [runbook Desktop local](docs/runbooks/sprint-7-local-experience.md)
+và [Tech Stack](docs/initialization/06-Tech-Stack.md).
 
 ## Testing and Review
 

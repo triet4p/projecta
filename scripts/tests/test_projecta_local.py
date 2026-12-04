@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 _launcher_path = Path(__file__).resolve().parents[1] / "projecta_local.py"
+sys.path.insert(0, str(_launcher_path.parent))
 _launcher_spec = importlib.util.spec_from_file_location("projecta_local_launcher", _launcher_path)
 if _launcher_spec is None or _launcher_spec.loader is None:
     raise RuntimeError("could not load the per-user launcher module")
@@ -86,6 +87,11 @@ def _signed_update_package(
         }
         for relative in required
     ]
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
     manifest_bytes = (
         json.dumps(
             {
@@ -99,6 +105,7 @@ def _signed_update_package(
                 "vcRuntimePrerequisite": dict(launcher.VC_RUNTIME_PREREQUISITE),
                 "webview2RuntimePrerequisite": dict(launcher.WEBVIEW2_RUNTIME_PREREQUISITE),
                 "noticeFiles": ["THIRD-PARTY-NOTICES.md"],
+                "publicKeyFingerprint": hashlib.sha256(public_key).hexdigest(),
                 "files": files,
             },
             indent=2,
@@ -106,11 +113,6 @@ def _signed_update_package(
         + "\n"
     ).encode("utf-8")
     (package / "runtime-manifest.json").write_bytes(manifest_bytes)
-    private_key = Ed25519PrivateKey.generate()
-    public_key = private_key.public_key().public_bytes(
-        encoding=serialization.Encoding.Raw,
-        format=serialization.PublicFormat.Raw,
-    )
     signature = base64.b64encode(private_key.sign(manifest_bytes))
     signature_path = package / "runtime-manifest.sig"
     signature_path.write_bytes(signature)
@@ -132,7 +134,11 @@ def local_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> launcher.Pro
     monkeypatch.setattr(
         launcher,
         "load_runtime_manifest",
-        lambda _: {"projectaVersion": launcher.APP_VERSION, "runtimeVersions": dict(launcher.RUNTIME_VERSIONS)},
+        lambda _: {
+            "projectaVersion": launcher.APP_VERSION,
+            "runtimeVersions": dict(launcher.RUNTIME_VERSIONS),
+            "dataContractVersion": launcher.DATA_CONTRACT_VERSION,
+        },
     )
     monkeypatch.setattr(launcher, "PORTS", {"unused": 0})
     return paths

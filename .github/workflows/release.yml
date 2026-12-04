@@ -127,7 +127,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - run: mvn --batch-mode verify
         working-directory: services/semantic-core
@@ -156,7 +156,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - uses: astral-sh/setup-uv@v6
         with:
@@ -187,7 +187,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - name: Install web dependencies
         run: npm ci
@@ -228,7 +228,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - name: Install API dependencies
         run: uv sync --locked --all-groups

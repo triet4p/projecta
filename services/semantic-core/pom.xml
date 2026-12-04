@@ -6,12 +6,12 @@
 
     <groupId>org.projecta</groupId>
     <artifactId>semantic-core</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <name>Projecta Semantic Core</name>
     <description>Domain-safe semantic lifecycle runtime for Projecta.</description>
 
     <properties>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <javalin.version>7.2.2</javalin.version>
         <jena.version>6.2.0</jena.version>
@@ -91,7 +91,7 @@
                         <configuration>
                             <rules>
                                 <requireJavaVersion>
-                                    <version>[21,22)</version>
+                                    <version>[25,26)</version>
                                 </requireJavaVersion>
                                 <requireMavenVersion>
                                     <version>[3.9.9,)</version>

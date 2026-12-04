@@ -101,7 +101,7 @@ function Start-JavaService {
     $classPath = (Join-Path $target 'classes') + [System.IO.Path]::PathSeparator + (Join-Path $target 'lib/*')
     $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
     $startInfo.FileName = $java
-    $startInfo.WorkingDirectory = $repoRoot
+    $startInfo.Environment["JAVA_HOME"] = $JavaHome
     $startInfo.UseShellExecute = $false
     $startInfo.CreateNoWindow = $true
     $startInfo.RedirectStandardInput = $true

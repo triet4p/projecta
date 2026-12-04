@@ -149,6 +149,7 @@ def test_release_manifest_accepts_missing_authenticode_with_ed25519_anchor(
     assert manifest["distributionChannel"] == "signed-release"
     assert manifest["authenticodeSigning"] is None
     assert manifest["publicKeyFingerprint"] == "fp-test"
+    assert manifest["upgradeMigrations"] == builder.launcher.UPGRADE_MIGRATIONS
 
 
 def test_release_manifest_still_requires_ed25519_anchor(tmp_path: Path) -> None:
@@ -239,3 +240,18 @@ def test_pinned_license_text_keeps_official_url_and_validates_content(
 
     with pytest.raises(SystemExit):
         builder._read_pinned_license_text(tmp_path / "absent.txt", "https://example.invalid/x")
+
+def test_verify_inputs_rejects_tampered_runtime_archive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    expected = b"verified runtime"
+    (tmp_path / "jre.zip").write_bytes(b"modified runtime")
+    monkeypatch.setattr(builder, "DL", tmp_path)
+    monkeypatch.setattr(
+        builder,
+        "EXPECTED",
+        {"jre.zip": {"sha256": hashlib.sha256(expected).hexdigest(), "size": len(expected)}},
+    )
+
+    with pytest.raises(SystemExit, match="sha256 mismatch"):
+        builder.verify_inputs()

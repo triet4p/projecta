@@ -13,8 +13,12 @@ khai hiện hành. Xem [Tech Stack](docs/initialization/06-Tech-Stack.md) và
 [runbook Desktop local](docs/runbooks/sprint-7-local-experience.md).
 
 Gói hiện hành dùng Desktop Tauri; `ProjectaLocal.exe` là supervisor nội bộ của
-gói, không phải business CLI. Rust `projecta` CLI và nâng cấp Java 25 chưa được
-triển khai; Semantic Core hiện vẫn dùng Java 21.
+gói, không phải business CLI. Rust `projecta` CLI chưa được triển khai.
+Bản phát hành `v1.0.0` vẫn dùng Java 21; candidate chưa phát hành `1.0.1`
+dùng Temurin JRE 25 và chỉ chuyển sang trust identity mới qua installer
+per-user do owner chủ động chạy, xác nhận fingerprint và kiểm hash trước khi
+tiếp tục. Launcher `v1.0.0` không chấp nhận chữ ký của candidate như một
+signed update thông thường; tag và assets `v1.0.0` không thay đổi.
 
 Runtime không có đăng nhập nhiều người dùng. Production-mode và các thiết lập
 identity/secret-manager đã nghỉ hưu bị từ chối tường minh thay vì rơi về local

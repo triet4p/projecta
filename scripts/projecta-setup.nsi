@@ -4,24 +4,48 @@
 !ifndef OUTPUT_FILE
   !error "OUTPUT_FILE is required"
 !endif
+!ifndef SOURCE_TRUST_FINGERPRINT
+  !error "SOURCE_TRUST_FINGERPRINT is required"
+!endif
+!ifndef TARGET_TRUST_FINGERPRINT
+  !error "TARGET_TRUST_FINGERPRINT is required"
+!endif
+!ifndef SOURCE_MANIFEST_SHA256
+  !error "SOURCE_MANIFEST_SHA256 is required"
+!endif
+!ifndef TARGET_MANIFEST_SHA256
+  !error "TARGET_MANIFEST_SHA256 is required"
+!endif
+!ifndef SOURCE_TUPLE
+  !error "SOURCE_TUPLE is required"
+!endif
+!ifndef TARGET_TUPLE
+  !error "TARGET_TUPLE is required"
+!endif
+!ifndef TRUST_TRANSITION_PROMPT
+  !error "TRUST_TRANSITION_PROMPT is required"
+!endif
+
 
 Unicode true
-Name "Projecta 1.0.0"
+Name "Projecta 1.0.1"
 OutFile "${OUTPUT_FILE}"
-InstallDir "$LOCALAPPDATA\Programs\Projecta\1.0.0"
+InstallDir "$LOCALAPPDATA\Programs\Projecta\1.0.1"
 RequestExecutionLevel user
 ShowInstDetails show
 ShowUninstDetails show
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 CRCCheck on
-BrandingText "Projecta 1.0.0"
+BrandingText "Projecta 1.0.1"
 
 !include "MUI2.nsh"
 Var StageDir
 Var PreviousDir
 Var PowerShell
 Var HadPrevious
+Var TrustConfirmationPath
+Var VersionDir
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe"
 !define MUI_FINISHPAGE_RUN_PARAMETERS "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $\"$INSTDIR\ProjectaStart.ps1$\""
@@ -33,19 +57,26 @@ Var HadPrevious
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Projecta-1.0.0-Release"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Projecta-1.0.1-Release"
 
 Function .onInit
-  IfSilent proceed
+  IfSilent silentInstall
   SetShellVarContext current
-  MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL|MB_DEFBUTTON2 "Projecta 1.0.0 is a per-user Windows 10 22H2 / Windows 11 24H2+ x64 release. Authenticode publisher signing is optional for this release and is not configured, so Windows cannot verify the publisher and SmartScreen or antivirus software may warn; updates are authenticated with the owner's Ed25519 release signature. Continue only if you obtained this installer from the owner-approved source and verified its published SHA-256. Projecta itself installs and runs per-user and is never elevated. If the WebView2 Evergreen runtime or the x64 Visual C++ prerequisite is missing, Internet access is required and setup will ask before downloading each official Microsoft installer; each Microsoft installer shows its own license/consent UI and a Windows UAC prompt may appear. Only those vendor prerequisites can be elevated; Projecta and its services remain per-user. An installed Edge browser is not proof the WebView2 runtime is present. This is not clean-host or production certification. Continue?" IDOK proceed
+  MessageBox MB_ICONEXCLAMATION|MB_OKCANCEL|MB_DEFBUTTON2 "${TRUST_TRANSITION_PROMPT}" IDOK proceed
+  Abort
+silentInstall:
+  SetErrorLevel 35
   Abort
 proceed:
   SetShellVarContext current
   Return
 FunctionEnd
 
-Section "Install Projecta 1.0.0"
+Section "Install Projecta 1.0.1"
+  StrCpy $TrustConfirmationPath "$INSTDIR\..\.projecta-trust-reset-confirmation.txt"
+  ClearErrors
+  Delete "$TrustConfirmationPath"
+  IfFileExists "$TrustConfirmationPath" confirmationPathBlocked
   SetShellVarContext current
   StrCpy $PowerShell "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe"
   CreateDirectory "$INSTDIR\.."
@@ -96,6 +127,28 @@ removeEmptyTargetDir:
 commitRename:
   Rename "$StageDir" "$INSTDIR"
   IfErrors installCommitFailed
+  ClearErrors
+  FileOpen $0 "$TrustConfirmationPath" w
+  IfErrors confirmationWriteFailed
+  FileWrite $0 "formatVersion=1$\r$\n"
+  FileWrite $0 "sourceProjectaVersion=1.0.0$\r$\n"
+  FileWrite $0 "targetProjectaVersion=1.0.1$\r$\n"
+  FileWrite $0 "sourcePublicKeyFingerprint=${SOURCE_TRUST_FINGERPRINT}$\r$\n"
+  FileWrite $0 "targetPublicKeyFingerprint=${TARGET_TRUST_FINGERPRINT}$\r$\n"
+  FileWrite $0 "sourceManifestSha256=${SOURCE_MANIFEST_SHA256}$\r$\n"
+  FileWrite $0 "targetManifestSha256=${TARGET_MANIFEST_SHA256}$\r$\n"
+  FileClose $0
+  IfErrors confirmationWriteFailed
+  ExecWait '"$INSTDIR\ProjectaLocal.exe" migrate' $1
+  IfErrors migrationFailed
+  Delete "$TrustConfirmationPath"
+  StrCmp $1 3 migrationCommitted
+  StrCmp $1 0 migrationReady migrationFailed
+
+migrationCommitted:
+  MessageBox MB_ICONEXCLAMATION|MB_OK "The candidate data tuple committed before setup was interrupted. Setup will activate the candidate package; v1.0.0 must not be started against this data."
+
+migrationReady:
   StrCmp $HadPrevious 1 removePrevious cleanupTempPrevious
 
 cleanupTempPrevious:
@@ -107,17 +160,35 @@ removePrevious:
 
 finishCommit:
   SetOutPath "$INSTDIR"
-  WriteUninstaller "$INSTDIR\..\uninstall-1.0.0.exe"
+  WriteUninstaller "$INSTDIR\..\uninstall-1.0.1.exe"
   CreateDirectory "$SMPROGRAMS\Projecta"
-  CreateShortCut "$SMPROGRAMS\Projecta\Projecta.lnk" "$PowerShell" "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $\"$INSTDIR\ProjectaStart.ps1$\"" "$INSTDIR\Projecta.exe" 0 SW_SHOWNORMAL "" "Projecta 1.0.0"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Projecta 1.0.0"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "1.0.0"
+  CreateShortCut "$SMPROGRAMS\Projecta\Projecta.lnk" "$PowerShell" "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $\"$INSTDIR\ProjectaStart.ps1$\"" "$INSTDIR\Projecta.exe" 0 SW_SHOWNORMAL "" "Projecta 1.0.1"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Projecta 1.0.1"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "1.0.1"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\Projecta.exe"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" "$\"$INSTDIR\..\uninstall-1.0.0.exe$\""
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" "$\"$INSTDIR\..\uninstall-1.0.1.exe$\""
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   Goto installComplete
+
+confirmationPathBlocked:
+  MessageBox MB_ICONSTOP|MB_OK "Projecta could not safely prepare the owner-confirmation record. No data migration was run. Remove or inspect the stale transition record, then rerun this installer interactively."
+  SetErrorLevel 35
+  Abort
+
+confirmationWriteFailed:
+  Delete "$TrustConfirmationPath"
+  MessageBox MB_ICONSTOP|MB_OK "Projecta could not safely record the owner-confirmed trust transition. No data migration was run; the v1.0.0 data remains unchanged."
+  SetErrorLevel 34
+  Abort
+
+ migrationFailed:
+  Delete "$TrustConfirmationPath"
+  SetOutPath "$INSTDIR\.."
+  MessageBox MB_ICONSTOP|MB_OK "The versioned data migration was not confirmed. The previous application and its shortcut were left unchanged; candidate files are retained for diagnosis. If setup was interrupted, do not launch v1.0.0 until you verify whether the installation record committed. Retry setup or follow the exact-tuple recovery runbook."
+  SetErrorLevel 34
+  Abort
 
 backupFailed:
   SetOutPath "$INSTDIR\.."
@@ -151,11 +222,32 @@ SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
-  Delete "$SMPROGRAMS\Projecta\Projecta.lnk"
+  ; A per-user uninstaller sits beside the version directory, so NSIS sets
+  ; $INSTDIR to the shared Programs\Projecta parent. Remove only this exact
+  ; version, and remove the shared shortcut only when it launches this install.
+  StrCpy $VersionDir "$INSTDIR\1.0.1"
+  StrCpy $PowerShell "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe"
+  IfFileExists "$SMPROGRAMS\Projecta\Projecta.lnk" 0 shortcutCleanupDone
+  ; A short temp script avoids NSIS's 1024-character command-string limit while
+  ; still inspecting the real shortcut target. If it cannot be written, the
+  ; shortcut is preserved rather than removed for another installation.
+  StrCpy $0 "$TEMP\projecta-shortcut-check.ps1"
+  ClearErrors
+  FileOpen $1 "$0" w
+  IfErrors shortcutCleanupDone
+  FileWrite $1 "$$programs=[Environment]::GetFolderPath('Programs')$\r$\n"
+  FileWrite $1 "$$lnk=Join-Path $$programs 'Projecta\Projecta.lnk'$\r$\n"
+  FileWrite $1 "$$ver=$$env:PROJECTA_UNINSTALL_VERSION_DIR$\r$\n"
+  FileWrite $1 "if((Test-Path -LiteralPath $$lnk) -and $$ver){$$a=(New-Object -ComObject WScript.Shell).CreateShortcut($$lnk).Arguments;$$own=Join-Path $$ver 'ProjectaStart.ps1';if($$a -like ('*'+$$own+'*')){Remove-Item -LiteralPath $$lnk -Force}}$\r$\n"
+  FileClose $1
+  System::Call 'kernel32::SetEnvironmentVariable(t "PROJECTA_UNINSTALL_VERSION_DIR", t "$VersionDir")'
+  ExecWait '"$PowerShell" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "$0"' $2
+  Delete "$0"
+shortcutCleanupDone:
   RMDir "$SMPROGRAMS\Projecta"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
-  Delete "$INSTDIR\..\uninstall-1.0.0.exe"
-  RMDir /r "$INSTDIR"
-  RMDir "$INSTDIR\.."
+  Delete "$INSTDIR\uninstall-1.0.1.exe"
+  RMDir /r "$VersionDir"
+  RMDir "$INSTDIR"
   MessageBox MB_ICONINFORMATION|MB_OK "Projecta application files and shortcuts were removed. Your mutable workspace, databases, secrets, and evidence under %LOCALAPPDATA%\Projecta were intentionally retained. Back up and review that data before deleting it yourself."
 SectionEnd

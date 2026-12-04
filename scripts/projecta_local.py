@@ -26,8 +26,11 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
+from typing import cast
 
-APP_VERSION = "1.0.0"
+import projecta_upgrade
+
+APP_VERSION = "1.0.1"
 DATA_CONTRACT_VERSION = 1
 UNSIGNED_PRE_RELEASE_VERSION = "0.7.1"
 UNSIGNED_PRE_RELEASE_CHANNEL = "unsigned-pre-release-test"
@@ -35,10 +38,38 @@ UNSIGNED_PRE_RELEASE_EXCEPTION = "projecta-0.7.1-unsigned-pre-release-test"
 
 RUNTIME_VERSIONS = {
     "python": "3.12.10",
-    "java": "21.0.12.1+1",
+    "java": "25.0.5.1+2",
     "fuseki": "6.2.0",
     "postgresql": "16.15",
 }
+
+UPGRADE_MIGRATIONS = [
+    {
+        "migrationVersion": 1,
+        "migrationId": "java-runtime-25",
+        "source": {
+            "projectaVersion": "1.0.0",
+            "dataContractVersion": 1,
+            "runtimeVersions": {
+                "python": "3.12.10",
+                "java": "21.0.12.1+1",
+                "fuseki": "6.2.0",
+                "postgresql": "16.15",
+            },
+            "runtimeManifestSha256": "35823edee18b01d557621df60800dc4d4b66588f4a5328df66e576ac7e83834a",
+        },
+        "target": {
+            "projectaVersion": "1.0.1",
+            "dataContractVersion": 1,
+            "runtimeVersions": {
+                "python": "3.12.10",
+                "java": "25.0.5.1+2",
+                "fuseki": "6.2.0",
+                "postgresql": "16.15",
+            },
+        },
+    }
+]
 VC_RUNTIME_PREREQUISITE = {
     "formatVersion": 1,
     "architecture": "x64",
@@ -765,6 +796,16 @@ def load_runtime_manifest(
         raise RuntimeFailure("PACKAGE_VERSION_UNSUPPORTED", "The bundled runtime versions do not match this launcher.")
     if type(manifest.get("dataContractVersion")) is not int or manifest["dataContractVersion"] < 1:
         raise RuntimeFailure("PACKAGE_MANIFEST_INVALID", "The bundled data contract version is not supported.")
+    expected_migration_target = {
+        "projectaVersion": expected_project_version,
+        "dataContractVersion": manifest["dataContractVersion"],
+        "runtimeVersions": versions,
+    }
+    if expected_project_version == APP_VERSION and (
+        manifest.get("upgradeMigrations") != UPGRADE_MIGRATIONS
+        or any(migration["target"] != expected_migration_target for migration in UPGRADE_MIGRATIONS)
+    ):
+        raise RuntimeFailure("PACKAGE_MANIFEST_INVALID", "The package migration policy is unsupported.")
     if type(manifest.get("releaseEligible")) is not bool:
         raise RuntimeFailure("PACKAGE_MANIFEST_INVALID", "The bundled release status is invalid.")
     channel = manifest.get("distributionChannel")
@@ -1370,7 +1411,7 @@ class RuntimeManager:
             raise RuntimeFailure("LOCAL_INSTALLATION_INVALID", "The local installation is incomplete.")
         installation = load_json(self.paths.installation_config, "LOCAL_INSTALLATION_INVALID")
         if (
-            self.manifest is None
+            installation.get("projectaVersion") != self.manifest.get("projectaVersion")
             or installation.get("runtimeVersions") != self.manifest.get("runtimeVersions")
             or installation.get("dataContractVersion", DATA_CONTRACT_VERSION)
             != self.manifest.get("dataContractVersion")
@@ -2224,6 +2265,7 @@ class BackupManager:
                         "backupId": backup_id,
                         "createdAt": _utc_now(),
                         "projectaVersion": runtime_manifest["projectaVersion"],
+                        "dataContractVersion": runtime_manifest["dataContractVersion"],
                         "runtimeVersions": runtime_manifest["runtimeVersions"],
                         "entries": entries,
                     },
@@ -2249,9 +2291,8 @@ class BackupManager:
             manifest = load_json(backup_root / "manifest.json", "BACKUP_MANIFEST_INVALID")
             if manifest.get("formatVersion") != 1 or manifest.get("backupId") != backup_id:
                 raise RuntimeFailure("BACKUP_MANIFEST_INVALID", "The selected backup manifest is invalid.")
-            if (
-                manifest.get("projectaVersion") != current_manifest.get("projectaVersion")
-                or manifest.get("runtimeVersions") != current_manifest.get("runtimeVersions")
+            if not projecta_upgrade.backup_restore_is_supported(
+                manifest, current_manifest, self.paths, _update_runtime_support()
             ):
                 raise RuntimeFailure("BACKUP_VERSION_MISMATCH", "Restore requires the exact application and runtime versions used to create the backup.")
             raw_entries = manifest.get("entries")
@@ -2519,7 +2560,8 @@ def _prepare_first_run_workspace(
     if has_installation:
         current = load_json(paths.installation_config, "LOCAL_INSTALLATION_INVALID")
         if (
-            current.get("runtimeVersions") != manifest["runtimeVersions"]
+            current.get("projectaVersion") != manifest["projectaVersion"]
+            or current.get("runtimeVersions") != manifest["runtimeVersions"]
             or current.get("dataContractVersion", DATA_CONTRACT_VERSION) != manifest["dataContractVersion"]
         ):
             raise RuntimeFailure("UPDATE_RECOVERY_REQUIRED", "The installed data version requires an approved migration.")
@@ -2532,16 +2574,16 @@ def _prepare_first_run_workspace(
     if fresh_workspace:
         provision_first_run_workspace(paths.local_config, display_name=selected_name)
     current = load_json(paths.installation_config, "LOCAL_INSTALLATION_INVALID") if has_installation else {}
-    atomic_json(
-        paths.installation_config,
-        {
-            "formatVersion": 1,
-            "projectaVersion": manifest["projectaVersion"],
-            "runtimeVersions": manifest["runtimeVersions"],
-            "dataContractVersion": manifest["dataContractVersion"],
-            "installedAt": current.get("installedAt") or _utc_now(),
-        },
-    )
+    record = {
+        "formatVersion": 1,
+        "projectaVersion": manifest["projectaVersion"],
+        "runtimeVersions": manifest["runtimeVersions"],
+        "dataContractVersion": manifest["dataContractVersion"],
+        "installedAt": current.get("installedAt") or _utc_now(),
+    }
+    if "migration" in current:
+        record["migration"] = current["migration"]
+    atomic_json(paths.installation_config, record)
     return manifest.get("releaseEligible") is True
 
 
@@ -2580,150 +2622,28 @@ def install(paths: ProjectaPaths, *, workspace_name: str | None = None) -> bool:
     return release_eligible
 
 
+def _update_runtime_support() -> projecta_upgrade.RuntimeSupport:
+    return cast(projecta_upgrade.RuntimeSupport, sys.modules[__name__])
+
+
 def _verify_update_package(
     package: Path,
     *,
     trusted_public_key: bytes | None = None,
 ) -> dict[str, object]:
-    if not package.is_dir() or _is_reparse_point(package):
-        raise RuntimeFailure("UPDATE_PACKAGE_INVALID", "The update package directory is invalid.")
-    manifest_path = package / "runtime-manifest.json"
-    if _is_reparse_point(manifest_path):
-        raise RuntimeFailure("UPDATE_PACKAGE_INVALID", "The update package manifest is unsafe.")
-    try:
-        manifest_bytes = manifest_path.read_bytes()
-        manifest = json.loads(manifest_bytes)
-    except (OSError, json.JSONDecodeError) as error:
-        raise RuntimeFailure("UPDATE_PACKAGE_INVALID", "The update package manifest is missing or invalid.") from error
-    if (
-        not isinstance(manifest, dict)
-        or manifest.get("formatVersion") != 1
-        or manifest.get("releaseEligible") is not True
-        or manifest.get("distributionChannel") != "signed-release"
-        or "unsignedPreReleaseException" in manifest
-        or manifest.get("signatureAlgorithm") != "Ed25519"
-        or type(manifest.get("dataContractVersion")) is not int
-        or manifest["dataContractVersion"] < 1
-    ):
-        raise RuntimeFailure("UPDATE_PACKAGE_INVALID", "The update package manifest is not supported.")
-    _version_tuple(manifest.get("projectaVersion"))
-    signature = package / "runtime-manifest.sig"
-    if not signature.is_file():
-        raise RuntimeFailure(
-            "UPDATE_SIGNATURE_REQUIRED",
-            "The update package has no owner release signature; refusing to apply an unsigned update.",
-        )
-    public_key = trusted_public_key if trusted_public_key is not None else _release_public_key()
-    _verify_ed25519_signature(manifest_bytes, signature, public_key)
-    _verify_package_inventory(package, manifest, error_code="UPDATE_PACKAGE_CONTENT_INVALID")
-    _validate_vc_runtime_prerequisite(
+    return projecta_upgrade.verify_update_package(
         package,
-        manifest,
-        error_code="UPDATE_PACKAGE_INVALID",
+        _update_runtime_support(),
+        trusted_public_key=trusted_public_key,
     )
-    _validate_webview2_runtime_prerequisite(
-        package,
-        manifest,
-        error_code="UPDATE_PACKAGE_INVALID",
-    )
-    required = {
-        "ProjectaLocal.exe",
-        "Projecta.exe",
-        "runtime/python/python.exe",
-        "runtime/python/python312._pth",
-        "runtime/python/uv.lock",
-        "runtime/python/wheel-requirements.txt",
-        "runtime/python/wheel-manifest.json",
-        "runtime/java/bin/java.exe",
-        "runtime/postgresql/bin/initdb.exe",
-        "runtime/postgresql/bin/postgres.exe",
-        "runtime/postgresql/bin/pg_ctl.exe",
-        "runtime/postgresql/bin/createdb.exe",
-        "runtime/postgresql/bin/pg_isready.exe",
-        "runtime/postgresql/bin/psql.exe",
-        "projecta/api/src/projecta_api/main.py",
-        "projecta/semantic-core/classes/org/projecta/semanticcore/SemanticCoreApplication.class",
-        "projecta/semantic-core/classes/org/projecta/semanticcore/LocalFusekiServer.class",
-        "projecta/semantic-core/runtime-manifest.json",
-        "projecta/fuseki-config.template.ttl",
-        "projecta/ontology/core.ttl",
-        "projecta/ontology/runtime-manifest.json",
-        "projecta/web/index.html",
-        "projecta/web/runtime-manifest.json",
-        "THIRD-PARTY-NOTICES.md",
-        "PROJECTA-LICENSE.txt",
-        "runtime/native-dependency-manifest.json",
-        "projecta/semantic-core/java-third-party-notices.json",
-        "runtime/postgresql/server_license.txt",
-        "runtime/postgresql/commandlinetools_3rd_party_licenses.txt",
-        "ProjectaStart.ps1",
-        "runtime/vc-runtime-policy.json",
-        "runtime/vc_runtime_prerequisite.ps1",
-        "runtime/webview2-runtime-policy.json",
-        "runtime/webview2_runtime_prerequisite.ps1",
-    }
-    listed = {entry["path"] for entry in manifest["files"]}  # type: ignore[index]
-    notice_files = manifest.get("noticeFiles")
-    if (
-        not isinstance(notice_files, list)
-        or not notice_files
-        or any(
-            not isinstance(notice, str)
-            or not _is_safe_relative_path(notice)
-            or notice not in listed
-            for notice in notice_files
-        )
-        or len(set(notice_files)) != len(notice_files)
-    ):
-        raise RuntimeFailure("UPDATE_PACKAGE_INVALID", "The update package notice index is missing or invalid.")
-    if not required.issubset(listed):
-        raise RuntimeFailure("UPDATE_PACKAGE_INVALID", "The update package omits required runtime or application files.")
-    _require_tauri_desktop_executable(package / "Projecta.exe")
-    return manifest
 
 
 def apply_update(paths: ProjectaPaths, package: Path) -> None:
-    """Verify and install a signed, data-contract-compatible package side by side."""
-    _require_supported_windows_x64()
-    if runtime_is_active(paths):
-        raise RuntimeFailure("RUNTIME_MUST_BE_STOPPED", "Stop Projecta Local before applying an update.")
-    manifest = _verify_update_package(package)
-    current = load_runtime_manifest(paths)
-    if _version_tuple(manifest.get("projectaVersion")) <= _version_tuple(current.get("projectaVersion")):
-        raise RuntimeFailure("UPDATE_VERSION_NOT_NEWER", "The update package is not newer than the installed version.")
-    if (
-        manifest.get("runtimeVersions") != current.get("runtimeVersions")
-        or manifest.get("dataContractVersion") != current.get("dataContractVersion")
-    ):
-        raise RuntimeFailure(
-            "UPDATE_RECOVERY_REQUIRED",
-            "The update package changes the runtime or data contract; a reviewed migration is required.",
-        )
-    installation = load_json(paths.installation_config, "LOCAL_INSTALLATION_INVALID")
-    if (
-        installation.get("runtimeVersions") != current.get("runtimeVersions")
-        or installation.get("dataContractVersion", DATA_CONTRACT_VERSION)
-        != current.get("dataContractVersion")
-    ):
-        raise RuntimeFailure("UPDATE_RECOVERY_REQUIRED", "The installed data does not match its recorded contract.")
-    destination = _copy_package_to_version(
-        package,
-        _local_programs_root(),
-        str(manifest["projectaVersion"]),
-        paths.data_root,
-    )
-    atomic_json(
-        paths.installation_config,
-        {
-            "formatVersion": 1,
-            "projectaVersion": manifest["projectaVersion"],
-            "runtimeVersions": manifest["runtimeVersions"],
-            "dataContractVersion": manifest["dataContractVersion"],
-            "installedAt": installation.get("installedAt") or _utc_now(),
-        },
-    )
-    _create_shortcuts(paths, package_root=destination)
-    print(f"Signed update {manifest['projectaVersion']} verified and installed; local data was retained.")
+    projecta_upgrade.apply_update(paths, package, _update_runtime_support())
+
+
+def migrate_installation(paths: ProjectaPaths, manifest: Mapping[str, object]) -> str | None:
+    return projecta_upgrade.migrate_installation(paths, manifest, _update_runtime_support())
 
 
 def request_stop(
@@ -2812,6 +2732,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     restore.add_argument("--confirm", action="store_true", help="Confirm replacement after rollback-copy retention")
     update = commands.add_parser("update", help="Apply a user-approved signed update package")
     update.add_argument("package", help="Directory containing runtime-manifest.json and its owner signature")
+    commands.add_parser("migrate", help=argparse.SUPPRESS)
     return parser.parse_args(argv)
 
 
@@ -2852,6 +2773,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "update":
             apply_update(paths, Path(str(args.package)))
             return 0
+        if args.command == "migrate":
+            manifest = load_runtime_manifest(paths)
+            _require_package_distribution(manifest)
+            migrate_installation(paths, manifest)
+            return 0
         if args.command == "status":
             show_status(paths)
             return 0
@@ -2868,7 +2794,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise RuntimeFailure("COMMAND_INVALID", "The requested Projecta Local command is invalid.")
     except RuntimeFailure as error:
         print(f"Projecta Local: {error.message} [{error.code}]", file=sys.stderr)
-        return 2
+        return 3 if error.code == "UPDATE_COMMITTED_RECOVERY_REQUIRED" else 2
     except Exception:
         print("Projecta Local: the command failed safely [RUNTIME_INTERNAL_ERROR]", file=sys.stderr)
         return 2

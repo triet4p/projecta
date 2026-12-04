@@ -395,10 +395,11 @@ flowchart LR
 ```
 
 The per-user supervisor owns the native service tree; the Desktop opens the
-bundled SPA against its local API. The current Semantic Core is Java 21. The
-Rust `projecta` business CLI and Java 25 upgrade are planned work, not completed
-runtime capabilities. Docker/Compose and the earlier production server diagram
-are historical; see [Tech Stack](06-Tech-Stack.md) and
+bundled SPA against its local API. The published v1.0.0 package uses Java 21;
+the unreleased 1.0.1 candidate uses Temurin JRE 25 after an exact signed-tuple
+migration and verified old-runtime snapshot. The Rust `projecta` business CLI
+is planned, not delivered. Docker/Compose and the earlier production server
+diagram are historical; see [Tech Stack](06-Tech-Stack.md) and
 [Deployment Choice](08-Deployment-Choice.md).
 
 ---

@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DL = ROOT / "build" / "native-dl"
 OUT = ROOT / "build" / "native-package"
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 DATA_CONTRACT_VERSION = 1
 UNSIGNED_PRE_RELEASE_VERSION = "0.7.1"
 UNSIGNED_PRE_RELEASE_CHANNEL = "unsigned-pre-release-test"
@@ -55,18 +55,18 @@ PYINSTALLER_VERSION = "6.22.3"
 ARCHIVE = ROOT / "build" / f"ProjectaLocal-{APP_VERSION}-win-x64-UNSIGNED-PRE-RELEASE-TEST.zip"
 RUNTIME_VERSIONS = {
     "python": "3.12.10",
-    "java": "21.0.12.1+1",
+    "java": "25.0.5.1+2",
     "fuseki": "6.2.0",
     "postgresql": "16.15",
 }
 EXPECTED = {
     "python-embed.zip": {"md5": "fe8ef205f2e9c3ba44d0cf9954e1abd3", "size": 11133606},
-    "jre.zip": {"sha256": "d35f31e712f0fcf6ac5a093edc90204fbff22f720ba3950bd09d331d5e621636", "size": 48999141},
+    "jre.zip": {"sha256": "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25", "size": 58599439},
     "pg-binaries.zip": {"sha256": None, "size": 371449528},  # EDB publishes no SHA-256; record computed hash
 }
 
 PYTHON_SOURCE = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"
-JRE_SOURCE = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.12.1%2B1/OpenJDK21U-jre_x64_windows_hotspot_21.0.12.1_1.zip"
+JRE_SOURCE = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip"
 PG_SOURCE = "https://get.enterprisedb.com/postgresql/postgresql-16.15-4-windows-x64-binaries.zip"
 
 SOURCE_INPUT_PATHS = (
@@ -97,6 +97,7 @@ SOURCE_INPUT_PATHS = (
     "scripts/build_native_package.py",
     "scripts/build_windows_installer.py",
     "scripts/projecta_local.py",
+    "scripts/projecta_upgrade.py",
     "scripts/bootstrap_fuseki.py",
     "scripts/projecta_start.ps1",
     "scripts/vc_runtime_prerequisite.ps1",
@@ -381,8 +382,6 @@ def _file_records(root: Path) -> list[dict[str, object]]:
                 }
             )
     return records
-
-
 
 
 def _write_wheel_manifest(python_root: Path) -> None:
@@ -2267,6 +2266,7 @@ def write_manifest(
         "publicKeyFingerprint": public_key_fingerprint,
         "authenticodeSigning": authenticode_signing,
         "runtimeVersions": dict(RUNTIME_VERSIONS),
+        "upgradeMigrations": launcher.UPGRADE_MIGRATIONS,
         "vcRuntimePrerequisite": dict(launcher.VC_RUNTIME_PREREQUISITE),
         "webview2RuntimePrerequisite": dict(launcher.WEBVIEW2_RUNTIME_PREREQUISITE),
         "noticeFiles": sorted(notice_files, key=str.casefold),

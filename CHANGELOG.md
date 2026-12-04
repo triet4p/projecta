@@ -16,9 +16,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Removed the Docker/Compose service topology and container-based setup; the
   supported local deployment now uses the native per-user Windows package.
+- The unreleased `1.0.1` Windows candidate bundles Temurin JRE 25 and migrates
+  only the exact signed `v1.0.0` tuple after the old runtime creates a
+  hash-verified snapshot; backup restore remains bound to the exact application,
+  runtime, and data-contract versions.
+- Added an owner-confirmed, interactive per-user installer transition from the
+  signed `v1.0.0` package to the unreleased `1.0.1` candidate. Setup displays
+  both Ed25519 fingerprints and exact runtime tuples, refuses silent execution,
+  and leaves the `v1.0.0` launcher's original update key unchanged. Recovery
+  accepts only the exact recorded pre-upgrade snapshot.
 
 ### Fixed
 
+- Corrected the per-user uninstaller to remove only the exact `1.0.1` version
+  directory and its own uninstall registration; a sibling version directory,
+  unrelated files under `Programs\Projecta`, and a Start Menu shortcut that
+  launches another installation are preserved, while mutable workspace data is
+  retained as before.
 - Corrected the Windows getting-started guide: manual approval records a
   source-bound review receipt without creating a Requirement in Graph. The
   documentation now distinguishes this path from headless M2 confirmation.
