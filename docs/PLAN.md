@@ -1,5 +1,17 @@
 # Projecta Global Plan
 
+## Released Sprint
+
+- [Sprint 16 — Projecta local-only: Desktop, PowerShell CLI và Java 25](sprint-plans/sprint-16.md)
+  — **COMPLETE, released as `v1.0.1` (2026-12-12).** Một runtime
+  Windows per-user và một Application API cho Desktop và CLI nghiệp vụ;
+  kiểm thử Docker còn giá trị đã được thay bằng native; bảo toàn nâng cấp
+  và phục hồi `v1.0.0`. CLI Rust, chuyển trust qua installer per-user do
+  owner chủ động chạy (mất private key `v1.0.0`), signed tuple `534da4c`
+  nghiệm thu S16-20 round-3 PASS theo tiêu chí owner restate [2026-12-12].
+  Release boundary còn mở (clean-machine A1, real-profile A4) ghi trong
+  decision log; không thay đổi tiêu chí/kết quả lịch sử.
+
 ## Workflow Maintenance
 
 [Sprint 15 — Workflow Rule Alignment (historical maintenance)](sprint-plans/sprint-15-maintenance.md) complete: evidence, exact-snapshot checkpoint `51b1ec9c`, and [final differential review](../artifacts/sprint-15/reviews/workflow-final-deep-3.md) PASS. Its plan and artifacts remain separate from the new Sprint 15 desktop/release work; prior business/ontology/release acceptance and unrelated user changes are preserved. No push.
@@ -102,6 +114,17 @@ Xây Projecta theo các vertical slice có thể kiểm chứng, bắt đầu t�
   Windows/upgrade/handoff acceptance and unmeasured resource-floor limits
   remain disclosed; Authenticode is `NotSigned`, Ed25519 verification required.
 
+- [ ] **M11 — Local-only Runtime and Business CLI (Sprint 16):** Ship
+  candidate native Windows no-Docker, cùng backend cho Desktop và PowerShell
+  CLI, bảo toàn project isolation và data transfer, và chuyển đồng bộ sang
+  Java 25 nếu pin còn ở 21. Milestone yêu cầu native CI tương đương cho các
+  thuộc tính còn giá trị, clean install và chuyển trust từ `v1.0.0` thật qua
+  installer đã xác minh sang identity Ed25519 mới, với backup/migration/restore
+  đúng tuple và không bypass kiểm tra của launcher cũ;
+  không thay đổi nghĩa review hoặc mở khóa materialization. Việc supersede
+  Compose-first/production được ghi append-only sau khi có thẩm quyền.
+  Giữ nguyên tiêu chí, kết quả nghiệm thu, tag và artifact lịch sử.
+
 ## Completed Sprints
 
 - [Sprint 1 — Ontology Kernel](sprint-plans/sprint-1.md) — *Completed
@@ -150,7 +173,9 @@ Xây Projecta theo các vertical slice có thể kiểm chứng, bắt đầu t�
   Offline evaluation/R6/R7 remain deferred, production materialization remains
   locked, and the owner-waived project graph remains stale.*
 
-## Latest Sprint
+<a id="latest-sprint"></a>
+
+## Latest Released Sprint
 
 - [Sprint 15 — Tauri v2 Single-window Desktop and Release 1.0.0](sprint-plans/sprint-15.md)
   — **COMPLETE: S15-01–22 and all declared release gates PASS.**
@@ -986,28 +1011,27 @@ Xây Projecta theo các vertical slice có thể kiểm chứng, bắt đầu t�
   evaluation remain closed pending a separate owner decision. The authoritative
   dashboard is the [Sprint 12 current-state index](sprint-plans/sprint-12/current-state.md).*
 
-## Planned Sprints
+<a id="planned-sprints"></a>
 
-- [Sprint 15 — Tauri v2 Single-window Desktop and Release 1.0.0](sprint-plans/sprint-15.md)
-  is the current product plan. Its ordered tasks, Windows scope, preserved
-  0.7.1 contracts, outstanding release prerequisites, and completion gates
-  supersede the earlier unassigned “Sprint 15+” desktop/release backlog.
-- Beyond Sprint 15: governed outbound actions, continuous synchronization,
-  additional connectors, broader tenant administration, managed adapters or
-  HA remain future choices based on measured bottlenecks and approved value.
+## Historical Product Backlog — Pre–Sprint 16
+
+- [Sprint 15](sprint-plans/sprint-15.md) là baseline **đã phát hành**,
+  thay cho backlog desktop/release “Sprint 15+” trước đây. Scope và bằng
+  chứng phát hành ở [Latest Released Sprint](#latest-released-sprint).
+- Các mục M7 về multi-user production, broader tenant administration,
+  managed production và HA là lịch sử định hướng, không phải backlog local-only.
+  Connector breadth, continuous sync và governed outbound actions vẫn không
+  thuộc Sprint 16; không gỡ local connectors hoặc quyền scoped hiện có.
 
 ## Backlog / Future Work
 
 - Teams live tenant acceptance, Outlook/Jira, authenticated GitHub, and later
   connectors; GitHub Public Issues is the Sprint 11 read-only release target.
-- Broader RBAC/ABAC and tenant administration beyond Sprint 11's minimal
-  server-owned project membership and finite capabilities.
-- Managed storage, backup/restore drills và production observability.
 - Search engine hoặc event broker khi PostgreSQL-based baseline không còn đáp ứng.
 - Dense-hard R1--R5 concerns are mapped into Sprint 13's human-first design;
   R6/R7 and any fresh evaluation remain closed pending a separate owner
   decision. Do not tune or rerun frozen candidates or reuse frozen
   source/gold/candidate evidence.
 - Native keyring, tray/global shortcut và offline draft remain deferred until
-  separately required; the approved Tauri v2 shell does not imply a backend
-  Compose rewrite or a second semantic runtime.
+  separately required; the desktop shell and CLI share the same backend, not a
+  second semantic runtime.
