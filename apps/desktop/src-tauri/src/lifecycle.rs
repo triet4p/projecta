@@ -242,11 +242,14 @@ impl OwnedSupervisor {
         #[cfg(windows)]
         {
             // New process group so console Ctrl events on the desktop do not
-            // leak into owned services; shutdown stays via `stop.json`.
+            // leak into owned services; shutdown stays via `stop.json`. No
+            // console window: the supervisor and its console services must
+            // never allocate a visible terminal for the user.
             const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             std::os::windows::process::CommandExt::creation_flags(
                 &mut command,
-                CREATE_NEW_PROCESS_GROUP,
+                CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
             );
         }
         let mut child = command.spawn()?;
@@ -637,7 +640,6 @@ unsafe extern "system" {
     ) -> i32;
     unsafe fn AssignProcessToJobObject(job: isize, process: isize) -> i32;
     unsafe fn CloseHandle(handle: isize) -> i32;
-    unsafe fn MoveFileExW(existing: *const u16, new: *const u16, flags: u32) -> i32;
     unsafe fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize;
     unsafe fn IsProcessInJob(process: isize, job: isize, result: *mut i32) -> i32;
     unsafe fn QueryFullProcessImageNameW(
@@ -701,40 +703,6 @@ unsafe fn create_kill_on_close_job(process: isize) -> Result<isize, JobSetupFail
         Ok(job)
     }
 }
-#[cfg(windows)]
-fn atomic_replace_file(source: &std::path::Path, destination: &std::path::Path) -> std::io::Result<()> {
-    use std::os::windows::ffi::OsStrExt as _;
-    const MOVEFILE_REPLACE_EXISTING: u32 = 0x0000_0001;
-    const MOVEFILE_WRITE_THROUGH: u32 = 0x0000_0008;
-    let source_wide = source
-        .as_os_str()
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect::<Vec<_>>();
-    let destination_wide = destination
-        .as_os_str()
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect::<Vec<_>>();
-    let moved = unsafe {
-        MoveFileExW(
-            source_wide.as_ptr(),
-            destination_wide.as_ptr(),
-            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
-        )
-    };
-    if moved == 0 {
-        Err(std::io::Error::last_os_error())
-    } else {
-        Ok(())
-    }
-}
-
-#[cfg(not(windows))]
-fn atomic_replace_file(source: &std::path::Path, destination: &std::path::Path) -> std::io::Result<()> {
-    std::fs::rename(source, destination)
-}
-
 /// Extract the trailing `[CODE]` failure token from supervisor stderr.
 fn extract_failure_code(stderr: &str) -> Option<String> {
     let open = stderr.rfind('[')?;
@@ -882,13 +850,32 @@ impl LifecyclePaths {
         None
     }
 
+    /// Canonical package root shared with the supervisor status identity.
+    #[must_use]
+    pub fn package_root(&self) -> &std::path::Path {
+        self.supervisor_exe
+            .parent()
+            .unwrap_or(self.data_root.as_path())
+    }
+
+    /// Shared discovery/control roots for this exact client.
+    #[must_use]
+    pub fn runtime_roots(&self, api_port: u16) -> crate::runtime_control::RuntimeRoots<'_> {
+        crate::runtime_control::RuntimeRoots {
+            data_root: &self.data_root,
+            package_root: self.package_root(),
+            supervisor_exe: &self.supervisor_exe,
+            package_version: env!("CARGO_PKG_VERSION"),
+            api_port,
+        }
+    }
+
     /// Workspace registry marker inside the data root: `config/local-runtime.json`.
     ///
     /// The launcher writes this file exactly once, on a fresh data directory
     /// only, and refuses to overwrite it. Its absence is therefore the single
     /// authoritative first-run signal; its presence means an existing workspace
     /// that MUST NOT be reseeded, overwritten, or re-provisioned.
-    #[must_use]
     pub fn workspace_config_path(&self) -> std::path::PathBuf {
         self.data_root.join("config/local-runtime.json")
     }
@@ -952,6 +939,16 @@ impl LifecyclePaths {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            // Workspace creation is a short console run; it must never flash a
+            // terminal window in front of the user.
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            std::os::windows::process::CommandExt::creation_flags(
+                &mut command,
+                CREATE_NO_WINDOW,
+            );
+        }
         command
             .spawn()
             .map_err(|_| "PROVISION_SPAWN_FAILED".to_string())
@@ -1010,47 +1007,35 @@ impl LifecyclePaths {
     /// exact owned identity. Recheck status around an atomic stop-file write;
     /// the manager consumes the file only when its own runtimeId matches.
     fn request_stop(&self, identity: &RuntimeIdentity) -> Result<(), StopRequestError> {
-        let matches_owner = |status: Option<RuntimeStatusSnapshot>| {
-            status.is_some_and(|status| {
+        let roots = crate::runtime_control::RuntimeRoots {
+            data_root: &self.data_root,
+            package_root: self.package_root(),
+            supervisor_exe: &self.supervisor_exe,
+            package_version: env!("CARGO_PKG_VERSION"),
+            api_port: 0,
+        };
+        // Bind the stop request to the published creation time of the exact
+        // manager this window owns. The controller's own identity carries only
+        // runtime ID and PID, so an absent or mismatched published identity
+        // fails closed instead of writing a request the manager must ignore.
+        let manager_start_time = crate::runtime_control::read_status(&self.data_root)
+            .filter(|status| {
                 status.runtime_id.as_deref() == Some(identity.runtime_id.as_str())
                     && status.manager_pid == Some(identity.manager_pid)
             })
+            .and_then(|status| status.manager_start_time)
+            .ok_or(StopRequestError::IdentityChanged)?;
+        let shared = crate::runtime_control::RuntimeIdentity {
+            runtime_id: identity.runtime_id.clone(),
+            manager_pid: identity.manager_pid,
+            manager_start_time,
         };
-        if !matches_owner(self.read_runtime_status()) {
-            return Err(StopRequestError::IdentityChanged);
-        }
-        let state_dir = self.data_root.join("state");
-        let stop_path = state_dir.join("stop.json");
-        let nonce = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
-        let temporary = state_dir.join(format!(
-            "stop.json.{}.{}.tmp",
-            identity.manager_pid, nonce
-        ));
-        let content = serde_json::json!({"runtimeId": identity.runtime_id.as_str()}).to_string();
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temporary)
-            .map_err(|_| StopRequestError::WriteFailed)?;
-        use std::io::Write as _;
-        if file.write_all(content.as_bytes()).is_err() || file.sync_all().is_err() {
-            drop(file);
-            let _ = std::fs::remove_file(&temporary);
-            return Err(StopRequestError::WriteFailed);
-        }
-        drop(file);
-        if !matches_owner(self.read_runtime_status()) {
-            let _ = std::fs::remove_file(&temporary);
-            return Err(StopRequestError::IdentityChanged);
-        }
-        if atomic_replace_file(&temporary, &stop_path).is_err() {
-            let _ = std::fs::remove_file(&temporary);
-            return Err(StopRequestError::WriteFailed);
-        }
-        Ok(())
+        crate::runtime_control::request_stop(&roots, &shared).map_err(|failure| match failure {
+            crate::runtime_control::StopFailure::IdentityChanged => {
+                StopRequestError::IdentityChanged
+            }
+            crate::runtime_control::StopFailure::WriteFailed => StopRequestError::WriteFailed,
+        })
     }
 
     /// Read the shared data-root status document (`state/runtime.json`) and
@@ -1059,45 +1044,14 @@ impl LifecyclePaths {
     /// this document alone never proves that this window owns the service tree.
     #[must_use]
     pub fn read_runtime_status(&self) -> Option<RuntimeStatusSnapshot> {
-        let path = self.data_root.join("state/runtime.json");
-        let text = std::fs::read_to_string(&path).ok()?;
-        let document: serde_json::Value = serde_json::from_str(&text).ok()?;
-        let object = document.as_object()?;
-        let runtime_id = object
-            .get("runtimeId")
-            .and_then(serde_json::Value::as_str)
-            .filter(|value| {
-                value.len() == 32
-                    && value
-                        .bytes()
-                        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-            })
-            .map(str::to_string);
-        let manager_pid = object
-            .get("managerPid")
-            .and_then(serde_json::Value::as_u64)
-            .and_then(|pid| u32::try_from(pid).ok())
-            .filter(|pid| *pid > 0);
-        let state = match object.get("state").and_then(serde_json::Value::as_str) {
-            Some("starting") | Some("ready") | Some("stopped") | Some("failed")
-            | Some("shutdown-failed") => object["state"].as_str().map(str::to_string),
-            _ => None,
-        };
-        let failure = match object.get("failureCode").and_then(serde_json::Value::as_str) {
-            Some(code) if is_finite_code(code) => {
-                let service = object
-                    .get("failedService")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|service| is_service_name(service))
-                    .map(str::to_string);
-                Some(FailureRecord::new(code.to_string(), service))
-            }
-            _ => None,
-        };
+        let status = crate::runtime_control::read_status(&self.data_root)?;
+        let failure = status
+            .failure_code
+            .map(|code| FailureRecord::new(code, status.failure_service));
         Some(RuntimeStatusSnapshot {
-            runtime_id,
-            manager_pid,
-            state,
+            runtime_id: status.runtime_id,
+            manager_pid: status.manager_pid,
+            state: status.state,
             failure,
         })
     }
@@ -1156,6 +1110,8 @@ pub struct ApiReadiness {
     pub semantic_core: Option<String>,
     pub oidc: Option<String>,
     pub reason_code: Option<String>,
+    /// The API's own runtime ID, only when it is a finite 32-hex identity.
+    pub runtime_id: Option<String>,
 }
 
 /// Keep a response value only when it is one of the words the API publishes.
@@ -1243,6 +1199,9 @@ pub fn probe_api_readiness(api_port: u16, timeout: Duration) -> ApiReadiness {
         oidc: allowed_word(field("oidc"), &["ready", "unavailable"]),
         reason_code: field("reasonCode")
             .filter(|code| is_finite_code(code))
+            .map(str::to_string),
+        runtime_id: field("runtimeId")
+            .filter(|runtime_id| crate::runtime_control::is_runtime_id(runtime_id))
             .map(str::to_string),
     }
 }
@@ -1732,6 +1691,9 @@ pub struct ManagementView {
     pub first_run: bool,
     /// Finite refusal code from a rejected create submission, if any.
     pub refusal: Option<String>,
+    /// Whether the ready/degraded runtime was attached from elsewhere rather
+    /// than started as this window's owned child.
+    pub attached: bool,
     /// User-selected or system color scheme mode.
     pub theme_mode: ThemeMode,
 }
@@ -2546,7 +2508,11 @@ fn state_notice(view: &ManagementView) -> (&'static str, String) {
     if view.stop_pending {
         return (
             "banner-warning",
-            "Stop requested; stopping only the services Projecta started. Your data is kept.".to_string(),
+            if view.attached {
+                "Stop requested for the attached runtime; the window never signals its processes directly. Your data is kept.".to_string()
+            } else {
+                "Stop requested; stopping only the services Projecta started. Your data is kept.".to_string()
+            },
         );
     }
     if view.start_pending && view.state != LifecycleState::Starting {
@@ -2572,9 +2538,15 @@ fn state_notice(view: &ManagementView) -> (&'static str, String) {
         ),
         LifecycleState::Ready => (
             "banner-info",
-            format!(
-                "Backend ready at {origin}. This window opens the project workspace automatically; Stop runtime stops only the owned services, or close the window to stop them and quit."
-            ),
+            if view.attached {
+                format!(
+                    "Backend ready at {origin}. This window attached to a runtime started outside it: closing the window only detaches, while Stop runtime asks that runtime to stop."
+                )
+            } else {
+                format!(
+                    "Backend ready at {origin}. This window opens the project workspace automatically; Stop runtime stops only the owned services, or close the window to stop them and quit."
+                )
+            },
         ),
         LifecycleState::Stopped => (
             "banner-info",
@@ -2604,11 +2576,16 @@ fn state_notice(view: &ManagementView) -> (&'static str, String) {
         LifecycleState::Degraded => (
             "banner-warning",
             format!(
-                "The runtime stopped after it was ready [{code}].{} Only the owned services were stopped and your data was retained. Retry startup makes a single bounded recovery attempt.",
+                "The runtime stopped after it was ready [{code}].{}{} Your data was retained. Retry startup makes a single bounded recovery attempt.",
                 service
                     .as_ref()
                     .map(|service| format!(" Service '{service}' stopped reporting readiness."))
                     .unwrap_or_default(),
+                if view.attached {
+                    " The attached runtime stopped outside this window."
+                } else {
+                    " Only the owned services were stopped."
+                },
             ),
         ),
         LifecycleState::ShutdownFailed => (
@@ -2629,8 +2606,13 @@ fn diagnostics_text(view: &ManagementView) -> String {
     let mut lines = vec![
         format!("State: {}", view.state.as_str()),
         match view.supervisor_pid {
-            Some(pid) => format!("Owned supervisor process: {pid}"),
-            None => "Owned supervisor process: none".to_string(),
+            Some(pid) => format!("Runtime supervisor process: {pid}"),
+            None => "Runtime supervisor process: none".to_string(),
+        },
+        if view.attached {
+            "Runtime attachment: attached (not owned)".to_string()
+        } else {
+            "Runtime attachment: owned or none".to_string()
         },
     ];
     match view.failure.as_ref() {
@@ -2757,6 +2739,10 @@ pub struct LifecycleController {
     state: Mutex<LifecycleState>,
     failure: Mutex<Option<FailureRecord>>,
     supervisor: Mutex<Option<OwnedSupervisor>>,
+    /// A verified runtime this instance attached to but does not own. Closing
+    /// this window never stops it; an explicit Stop uses the identity-bound
+    /// shared stop protocol.
+    attached: Mutex<Option<crate::runtime_control::AttachedRuntime>>,
     cancel: AtomicBool,
     /// Whether a user/auto start is in flight on a worker thread. The surface
     /// must keep refreshing while a start can still change the state by
@@ -2804,6 +2790,7 @@ impl LifecycleController {
             state: Mutex::new(LifecycleState::Bootstrap),
             failure: Mutex::new(None),
             supervisor: Mutex::new(None),
+            attached: Mutex::new(None),
             cancel: AtomicBool::new(false),
             start_pending: AtomicBool::new(false),
             stop_pending: AtomicBool::new(false),
@@ -2921,6 +2908,164 @@ impl LifecycleController {
             })
     }
 
+    /// Whether this instance is attached to a verified runtime it does not own.
+    #[must_use]
+    pub fn has_attached(&self) -> bool {
+        self.attached
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_some()
+    }
+
+    fn attached_runtime(&self) -> Option<crate::runtime_control::AttachedRuntime> {
+        self.attached
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    /// Whether any runtime this window may manage is alive: its own child or a
+    /// verified attached tree with the same identity.
+    #[must_use]
+    pub fn runtime_alive(&self) -> bool {
+        if self.owned_supervisor_alive() {
+            return true;
+        }
+        let Some(attached) = self.attached_runtime() else {
+            return false;
+        };
+        let Some(paths) = self.paths.as_ref() else {
+            return false;
+        };
+        crate::runtime_control::is_identity_alive(
+            &paths.runtime_roots(self.api_port),
+            &attached.identity,
+        )
+    }
+
+    /// Whether the runtime this window is bound to still reports ready through
+    /// the API carrying its own runtime ID. The post-ready watcher uses this so
+    /// an attached runtime's own degradation is adopted, not ignored.
+    #[must_use]
+    pub fn runtime_ready(&self) -> bool {
+        if self.has_supervisor() {
+            return self.owned_supervisor_alive();
+        }
+        let Some(attached) = self.attached_runtime() else {
+            return false;
+        };
+        let Some(paths) = self.paths.as_ref() else {
+            return false;
+        };
+        crate::runtime_control::is_identity_ready(
+            &paths.runtime_roots(self.api_port),
+            &attached.identity,
+        )
+    }
+
+    fn clear_attached(&self) {
+        self.attached
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+    }
+
+    /// Adopt one verified existing runtime without spawning a second tree.
+    fn attach_existing(&self, attached: crate::runtime_control::AttachedRuntime) -> bool {
+        use crate::runtime_control::AttachedCondition;
+        let service = attached.failure_service.clone();
+        let identity = attached.identity.clone();
+        *self.attached.lock().unwrap_or_else(|e| e.into_inner()) = Some(attached.clone());
+        match attached.condition {
+            AttachedCondition::Ready => {
+                if self.paths.as_ref().is_some_and(|paths| {
+                    crate::runtime_control::is_identity_ready(&paths.runtime_roots(self.api_port), &identity)
+                }) {
+                    self.set_state(LifecycleState::Ready, None);
+                    return true;
+                }
+                self.set_failure(
+                    LifecycleState::Degraded,
+                    "RUNTIME_READINESS_MISMATCH".to_string(),
+                    service,
+                );
+                false
+            }
+            AttachedCondition::Degraded(code) => {
+                self.set_failure(LifecycleState::Degraded, code, service);
+                false
+            }
+            AttachedCondition::Failed(code) => {
+                self.set_failure(LifecycleState::Degraded, code, service);
+                false
+            }
+            AttachedCondition::ShutdownFailed(code) => {
+                self.set_failure(LifecycleState::ShutdownFailed, code, service);
+                false
+            }
+            AttachedCondition::Starting => {
+                let Some(paths) = self.paths.as_ref() else {
+                    return false;
+                };
+                let roots = paths.runtime_roots(self.api_port);
+                let started = Instant::now();
+                while started.elapsed() < STARTUP_DEADLINE {
+                    if self.cancel_requested() {
+                        self.set_state(LifecycleState::Stopped, None);
+                        return false;
+                    }
+                    match crate::runtime_control::discover(&roots) {
+                        crate::runtime_control::Discovery::Attached(next)
+                            if next.identity == identity =>
+                        {
+                            match next.condition {
+                                AttachedCondition::Ready => {
+                                    if crate::runtime_control::is_identity_ready(&roots, &identity) {
+                                        self.set_state(LifecycleState::Ready, None);
+                                        return true;
+                                    }
+                                }
+                                AttachedCondition::Degraded(code) => {
+                                    self.set_failure(LifecycleState::Degraded, code, next.failure_service);
+                                    return false;
+                                }
+                                AttachedCondition::Failed(code) => {
+                                    self.set_failure(LifecycleState::Degraded, code, next.failure_service);
+                                    return false;
+                                }
+                                AttachedCondition::ShutdownFailed(code) => {
+                                    self.set_failure(
+                                        LifecycleState::ShutdownFailed,
+                                        code,
+                                        next.failure_service,
+                                    );
+                                    return false;
+                                }
+                                AttachedCondition::Starting => {}
+                            }
+                        }
+                        _ => {
+                            self.clear_attached();
+                            self.set_failure(
+                                LifecycleState::Degraded,
+                                "RUNTIME_IDENTITY_LOST".to_string(),
+                                None,
+                            );
+                            return false;
+                        }
+                    }
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+                self.set_failure(
+                    LifecycleState::Degraded,
+                    "SERVICE_READINESS_TIMEOUT".to_string(),
+                    service,
+                );
+                false
+            }
+        }
+    }
+
     /// Whether a user-initiated Start can legitimately run now. Starting twice
     /// or starting while ready is refused rather than turned into a silent
     /// success screen, and a start is refused while an owned supervisor handle
@@ -2933,6 +3078,7 @@ impl LifecycleController {
             self.state(),
             LifecycleState::Starting | LifecycleState::Ready
         ) && !self.has_supervisor()
+            && !self.has_attached()
             && !self.is_first_run()
             && !self.is_start_pending()
     }
@@ -2964,8 +3110,11 @@ impl LifecycleController {
     pub fn management_view(&self) -> ManagementView {
         let state = self.state();
         let failure = self.failure();
-        let supervisor_pid = self.supervisor_pid();
-        let supervisor_alive = self.owned_supervisor_alive();
+        let attached = self.attached_runtime();
+        let supervisor_pid = self
+            .supervisor_pid()
+            .or_else(|| attached.as_ref().map(|runtime| runtime.identity.manager_pid));
+        let supervisor_alive = self.runtime_alive();
         let stop_pending = self.is_stop_pending();
         let start_pending = self.is_start_pending();
         let workspace = self
@@ -3014,6 +3163,7 @@ impl LifecycleController {
             can_start: self.can_start(),
             first_run: self.is_first_run(),
             refusal: None,
+            attached: attached.is_some(),
             theme_mode: self.theme_mode(),
         }
     }
@@ -3106,6 +3256,16 @@ impl LifecycleController {
         if self.cancel_requested() {
             self.set_state(LifecycleState::Stopped, None);
             return false;
+        }
+        match crate::runtime_control::discover(&paths.runtime_roots(self.api_port)) {
+            crate::runtime_control::Discovery::Stopped { .. } => {}
+            crate::runtime_control::Discovery::Unverified { code } => {
+                self.set_failure(LifecycleState::Failed, code, None);
+                return false;
+            }
+            crate::runtime_control::Discovery::Attached(attached) => {
+                return self.attach_existing(*attached);
+            }
         }
         let previous_runtime_id = paths
             .read_runtime_status()
@@ -3538,7 +3698,10 @@ impl LifecycleController {
         self.cancel_owned_provision();
         self.join_provision_worker();
         self.join_startup_worker();
-        self.stop_owned(STOP_TIMEOUT);
+        if !self.has_attached() {
+            self.stop_owned(STOP_TIMEOUT);
+        }
+        self.clear_attached();
         if self.has_supervisor() {
             self.set_failure(
                 LifecycleState::ShutdownFailed,
@@ -3607,6 +3770,11 @@ impl LifecycleController {
         self.cancel_owned_provision();
         self.join_provision_worker();
         self.join_startup_worker();
+        if self.has_attached() {
+            let outcome = self.stop_attached_for_surface();
+            self.stop_pending.store(false, Ordering::SeqCst);
+            return outcome;
+        }
         let outcome = if self.state() == LifecycleState::Starting {
             self.cancel_start();
             StopOutcome::Stopped
@@ -3615,6 +3783,60 @@ impl LifecycleController {
         };
         self.stop_pending.store(false, Ordering::SeqCst);
         outcome
+    }
+
+    /// Explicit user Stop for an attached runtime: request the shared stop by
+    /// exact identity and wait for that identity to disappear. This never
+    /// signals a foreign PID; close without Stop detaches instead.
+    fn stop_attached_for_surface(&self) -> StopOutcome {
+        let Some(attached) = self.attached_runtime() else {
+            return StopOutcome::Stopped;
+        };
+        let Some(paths) = self.paths.as_ref() else {
+            self.clear_attached();
+            return StopOutcome::Stopped;
+        };
+        let shared = crate::runtime_control::RuntimeIdentity {
+            runtime_id: attached.identity.runtime_id.clone(),
+            manager_pid: attached.identity.manager_pid,
+            manager_start_time: attached.identity.manager_start_time,
+        };
+        if let Err(failure) =
+            crate::runtime_control::request_stop(&paths.runtime_roots(self.api_port), &shared)
+        {
+            self.set_failure(
+                LifecycleState::ShutdownFailed,
+                failure.code().to_string(),
+                None,
+            );
+            return StopOutcome::ShutdownFailed;
+        }
+        let deadline = Instant::now() + STOP_REQUEST_BOUND;
+        while Instant::now() < deadline {
+            if !crate::runtime_control::is_identity_alive(
+                &paths.runtime_roots(self.api_port),
+                &shared,
+            ) {
+                self.clear_attached();
+                self.set_state(LifecycleState::Stopped, None);
+                return StopOutcome::Stopped;
+            }
+            if let Some(status) = paths.read_runtime_status() {
+                let same = status.runtime_id.as_deref()
+                    == Some(shared.runtime_id.as_str())
+                    && status.manager_pid == Some(shared.manager_pid);
+                if same && status.state.as_deref() == Some("shutdown-failed") {
+                    let code = status
+                        .failure
+                        .map(|record| record.code)
+                        .unwrap_or_else(|| "GRACEFUL_STOP_TIMEOUT".to_string());
+                    self.set_failure(LifecycleState::ShutdownFailed, code, None);
+                    return StopOutcome::ShutdownFailed;
+                }
+            }
+            std::thread::sleep(STOP_STATUS_POLL);
+        }
+        StopOutcome::Stopped
     }
 
     /// Graceful stop for the surface Stop control: request the manager's own
@@ -3712,6 +3934,42 @@ impl LifecycleController {
             return;
         }
         self.set_failure(LifecycleState::Degraded, code, service);
+    }
+
+    /// Post-ready outcome for whichever runtime this window is bound to.
+    ///
+    /// Returns whether a terminal outcome was adopted. An attached runtime is
+    /// reported lost only after its verified identity stops verifying across
+    /// the confirmation window: one missing readiness document (the API's own
+    /// readiness nests a Semantic Core probe) is not a runtime stop.
+    pub fn adopt_runtime_exit_after_ready(&self) -> bool {
+        if self.state() != LifecycleState::Ready {
+            return false;
+        }
+        if let Some(attached) = self.attached_runtime() {
+            let Some(paths) = self.paths.as_ref() else {
+                self.clear_attached();
+                return true;
+            };
+            match crate::runtime_attach::attached_post_ready_outcome(
+                &paths.runtime_roots(self.api_port),
+                &attached.identity,
+                crate::runtime_attach::ATTACHED_LOSS_CONFIRMATION,
+            ) {
+                crate::runtime_attach::AttachedOutcome::KeepReady => return false,
+                crate::runtime_attach::AttachedOutcome::Stopped => {
+                    self.clear_attached();
+                    self.set_state(LifecycleState::Stopped, None);
+                }
+                crate::runtime_attach::AttachedOutcome::Degraded { code, service } => {
+                    self.clear_attached();
+                    self.set_failure(LifecycleState::Degraded, code, service);
+                }
+            }
+            return true;
+        }
+        self.adopt_supervisor_exit_after_ready();
+        true
     }
 
     /// Stop the owned supervisor child: graceful `stop` request first with a
@@ -3847,6 +4105,7 @@ mod lifecycle_tests {
                 && !start_pending,
             first_run: false,
             refusal: None,
+            attached: false,
             theme_mode: ThemeMode::System,
         }
     }
@@ -4569,13 +4828,19 @@ mod lifecycle_tests {
             runtime_id: runtime_id.clone(),
             manager_pid: 1234,
         };
+        let manager_start_time: u64 = 134_410_469_334_923_880;
         let status_path = data_root.join("state/runtime.json");
         std::fs::write(
             &status_path,
             serde_json::json!({
+                "controlProtocol": crate::runtime_control::CONTROL_PROTOCOL,
+                "packageVersion": env!("CARGO_PKG_VERSION"),
                 "runtimeId": runtime_id,
                 "managerPid": identity.manager_pid,
+                "managerStartTime": manager_start_time,
                 "state": "ready",
+                "dataRoot": data_root.to_string_lossy(),
+                "packageRoot": data_root.to_string_lossy(),
             })
             .to_string(),
         )
@@ -4590,13 +4855,22 @@ mod lifecycle_tests {
             request.get("runtimeId").and_then(serde_json::Value::as_str),
             Some(identity.runtime_id.as_str())
         );
+        assert_eq!(
+            request.get("managerPid").and_then(serde_json::Value::as_u64),
+            Some(u64::from(identity.manager_pid))
+        );
 
         std::fs::write(
             &status_path,
             serde_json::json!({
+                "controlProtocol": crate::runtime_control::CONTROL_PROTOCOL,
+                "packageVersion": env!("CARGO_PKG_VERSION"),
                 "runtimeId": "b".repeat(32),
                 "managerPid": 4321,
+                "managerStartTime": manager_start_time + 1,
                 "state": "ready",
+                "dataRoot": data_root.to_string_lossy(),
+                "packageRoot": data_root.to_string_lossy(),
             })
             .to_string(),
         )
@@ -4796,95 +5070,35 @@ mod lifecycle_tests {
         let script = write_supervisor_test_script(&data_root);
         let paths = test_lifecycle_paths(&data_root, &script);
 
-        let pending = std::sync::Arc::new(LifecycleController::new(
-            Some(paths.clone()),
-            first_api.port,
-        ));
-        let _close_guard = ShutdownControllerOnDrop(std::sync::Arc::clone(&pending));
-        pending.spawn_cold_start();
-        wait_for_file(&data_root.join("started.txt"), "pending supervisor start");
-        let pending_pid = pending
-            .supervisor_pid()
-            .expect("second manager child is owned");
-        std::fs::write(data_root.join("go.txt"), "start descendant").expect("release pending child");
-        let pending_child = wait_for_child_pid(&data_root.join("child.pid"));
-        assert_supervisor_job_contains(&pending, pending_pid);
-        assert_supervisor_job_contains(&pending, pending_child);
-        assert_eq!(pending.state(), LifecycleState::Starting);
-        assert!(
-            !pending.owned_supervisor_alive(),
-            "the first manager PID/status cannot confer ownership on this child"
-        );
-        assert!(
-            pending.shutdown(),
-            "closing the pending, unowned second controller should be prompt"
-        );
-        assert_process_exited(pending_child, &data_root, "powershell.exe");
-        assert_process_exited(pending_pid, &data_root, "cmd.exe");
-        assert!(!data_root.join("state/stop.json").exists());
-        assert_eq!(std::fs::read(&status_path).expect("status after close"), original_status);
-        assert_eq!(read_test_lock(&mut first_lock), original_lock);
-        assert_test_lock_held(&lock_path);
-        let server_thread_finished = first_api
-            .thread
-            .as_ref()
-            .is_some_and(|thread| thread.is_finished());
-        let server_stopped = first_api
-            .stopped
-            .load(std::sync::atomic::Ordering::Relaxed);
-        let direct_connect = std::net::TcpStream::connect_timeout(
-            &std::net::SocketAddr::from(([127, 0, 0, 1], first_api.port)),
-            std::time::Duration::from_secs(1),
-        )
-        .map(|_| ());
-        let first_api_after_close =
-            poll_api_ready(first_api.port, std::time::Duration::from_secs(2));
-        let server_error = first_api
-            .accept_error
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone();
-        assert_eq!(
-            first_api_after_close,
-            Readiness::Ready,
-            "the first service listener must remain reachable after immediate close (stopped={server_stopped}, thread_finished={server_thread_finished}, accept_error={server_error:?}, direct_connect={direct_connect:?})"
-        );
-
-        // A distinct second launch that reaches the supervisor's refusal
-        // reports the real finite failure; closing it still must not ask the
-        // shared data root to stop whichever manager owns it.
-        std::fs::remove_file(data_root.join("started.txt")).expect("clear start marker");
-        std::fs::remove_file(data_root.join("go.txt")).expect("clear go marker");
-        std::fs::remove_file(data_root.join("child.pid")).expect("clear child marker");
+        // A held lock with a publication that does not carry the shared
+        // identity contract must fail closed: no second supervisor, no
+        // adoption, and nothing written into the shared data root.
         let refused = std::sync::Arc::new(LifecycleController::new(
             Some(paths),
             first_api.port,
         ));
         let _close_guard = ShutdownControllerOnDrop(std::sync::Arc::clone(&refused));
         refused.spawn_cold_start();
-        wait_for_file(&data_root.join("started.txt"), "refused supervisor start");
-        let refused_pid = refused
-            .supervisor_pid()
-            .expect("refused manager child is owned");
-        std::fs::write(data_root.join("go.txt"), "start descendant").expect("release refused child");
-        let refused_child = wait_for_child_pid(&data_root.join("child.pid"));
-        assert_supervisor_job_contains(&refused, refused_pid);
-        assert_supervisor_job_contains(&refused, refused_child);
-        std::fs::write(data_root.join("refuse.txt"), "RUNTIME_ALREADY_ACTIVE")
-            .expect("release supervisor refusal");
         refused.join_startup_worker();
         assert_eq!(refused.state(), LifecycleState::Failed);
         assert_eq!(
             refused.failure_code().as_deref(),
-            Some("RUNTIME_ALREADY_ACTIVE")
+            Some("RUNTIME_PROTOCOL_INCOMPATIBLE")
         );
-        assert_process_exited(refused_child, &data_root, "powershell.exe");
-        assert_process_exited(refused_pid, &data_root, "cmd.exe");
-        assert!(refused.shutdown());
+        assert!(!refused.has_supervisor());
+        assert!(!refused.has_attached());
+        assert!(
+            !data_root.join("started.txt").exists(),
+            "no supervisor may be spawned over a held lock"
+        );
         assert!(!data_root.join("state/stop.json").exists());
-        assert_eq!(std::fs::read(&status_path).expect("status after refusal"), original_status);
+        assert_eq!(
+            std::fs::read(&status_path).expect("status after refusal"),
+            original_status
+        );
         assert_eq!(read_test_lock(&mut first_lock), original_lock);
         assert_test_lock_held(&lock_path);
+        assert!(refused.shutdown());
         assert_eq!(
             poll_api_ready(first_api.port, std::time::Duration::from_secs(2)),
             Readiness::Ready,
@@ -5165,12 +5379,12 @@ mod lifecycle_tests {
         assert_supervisor_job_contains(&controller, manager_pid);
         assert_supervisor_job_contains(&controller, owned_child);
         let runtime_id = "e".repeat(32);
-        write_runtime_status(&data_root, &runtime_id, manager_pid, "starting");
+        write_shared_runtime_status(&data_root, &runtime_id, manager_pid, "starting");
         wait_until(
             || controller.owned_supervisor_alive(),
             "fresh manager identity adoption",
         );
-        write_runtime_status(&data_root, &runtime_id, manager_pid, "ready");
+        write_shared_runtime_status(&data_root, &runtime_id, manager_pid, "ready");
         wait_until(
             || controller.state() == LifecycleState::Ready,
             "owned API readiness",
@@ -5214,6 +5428,7 @@ mod lifecycle_tests {
         foreign_api.stop();
         let _ = std::fs::remove_dir_all(&data_root);
     }
+
     #[test]
     fn shutdown_failed_state_preserves_failure_code() {
         // Boundary: `shutdown` on a failed controller keeps the finite code
@@ -5472,6 +5687,33 @@ mod lifecycle_tests {
         .expect("write test runtime status");
     }
 
+    /// Publish the full shared identity contract (protocol, version, roots and
+    /// manager creation time) for tests that exercise identity-bound control.
+    #[cfg(windows)]
+    fn write_shared_runtime_status(
+        root: &std::path::Path,
+        runtime_id: &str,
+        manager_pid: u32,
+        state: &str,
+    ) {
+        std::fs::write(
+            root.join("state/runtime.json"),
+            serde_json::json!({
+                "formatVersion": 1,
+                "controlProtocol": crate::runtime_control::CONTROL_PROTOCOL,
+                "packageVersion": env!("CARGO_PKG_VERSION"),
+                "dataRoot": root.to_string_lossy(),
+                "packageRoot": root.to_string_lossy(),
+                "runtimeId": runtime_id,
+                "managerPid": manager_pid,
+                "managerStartTime": 134_410_469_334_923_880_u64,
+                "state": state,
+            })
+            .to_string(),
+        )
+        .expect("write shared test runtime status");
+    }
+
     #[cfg(windows)]
     fn test_lifecycle_paths(root: &std::path::Path, script: &std::path::Path) -> LifecyclePaths {
         LifecyclePaths {
@@ -5507,19 +5749,18 @@ mod lifecycle_tests {
 
     #[cfg(windows)]
     fn open_exclusive_test_lock(path: &std::path::Path) -> std::fs::File {
-        use std::os::windows::fs::OpenOptionsExt as _;
         use std::io::Write as _;
         let mut file = std::fs::OpenOptions::new()
             .create(true)
             .truncate(true)
             .read(true)
             .write(true)
-            .share_mode(0)
             .open(path)
-            .expect("open exclusive first-runtime lock");
+            .expect("open first-runtime lock");
         file.write_all(b"first-runtime-lock sentinel\n")
             .expect("write lock sentinel");
         file.sync_all().expect("flush lock sentinel");
+        file.lock().expect("lock the first runtime");
         file
     }
     #[cfg(windows)]
@@ -5556,8 +5797,13 @@ mod lifecycle_tests {
     }
     #[cfg(windows)]
     fn assert_test_lock_held(path: &std::path::Path) {
+        let probe = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .expect("reopen the first runtime's lock file");
         assert!(
-            std::fs::OpenOptions::new().read(true).write(true).open(path).is_err(),
+            probe.try_lock().is_err(),
             "the first runtime's exclusive lock handle must remain held"
         );
     }
@@ -5626,7 +5872,6 @@ mod lifecycle_tests {
     struct TestHealthServer {
         port: u16,
         stopped: std::sync::Arc<std::sync::atomic::AtomicBool>,
-        accept_error: std::sync::Arc<std::sync::Mutex<Option<String>>>,
         thread: Option<std::thread::JoinHandle<()>>,
     }
 
@@ -5644,8 +5889,6 @@ mod lifecycle_tests {
             let port = listener.local_addr().expect("health listener address").port();
             let stopped = Arc::new(AtomicBool::new(false));
             let thread_stopped = Arc::clone(&stopped);
-            let accept_error = Arc::new(std::sync::Mutex::new(None));
-            let thread_accept_error = Arc::clone(&accept_error);
             let thread = std::thread::spawn(move || {
                 while !thread_stopped.load(Ordering::Relaxed)
                     && !stop_file.as_ref().is_some_and(|path| path.is_file())
@@ -5665,20 +5908,13 @@ mod lifecycle_tests {
                         Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                             std::thread::sleep(std::time::Duration::from_millis(10));
                         }
-                        Err(error) => {
-                            *thread_accept_error
-                                .lock()
-                                .unwrap_or_else(|poisoned| poisoned.into_inner()) =
-                                Some(error.to_string());
-                            break;
-                        }
+                        Err(_) => break,
                     }
                 }
             });
             Self {
                 port,
                 stopped,
-                accept_error,
                 thread: Some(thread),
             }
         }
@@ -5704,7 +5940,7 @@ mod lifecycle_tests {
 
     fn nonexistent_paths(data_root: &std::path::Path) -> LifecyclePaths {
         LifecyclePaths {
-            supervisor_exe: std::path::PathBuf::from("C:/nonexistent/ProjectaLocal.exe"),
+            supervisor_exe: data_root.join("ProjectaLocal.exe"),
             local_app_data: data_root.to_path_buf(),
             data_root: data_root.to_path_buf(),
         }

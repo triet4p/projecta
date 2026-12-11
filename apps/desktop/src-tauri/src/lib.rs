@@ -34,6 +34,8 @@
 // to S15-09.
 
 mod lifecycle;
+mod runtime_attach;
+mod runtime_control;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -493,8 +495,7 @@ pub fn run() {
                             }
                             // Post-ready failure: the manager owns service
                             // supervision, so its exit is the failure signal.
-                            if !watcher.owned_supervisor_alive() {
-                                watcher.adopt_supervisor_exit_after_ready();
+                            if !watcher.runtime_ready() && watcher.adopt_runtime_exit_after_ready() {
                                 if let Some(view) =
                                     watcher_app.get_webview_window(MAIN_WINDOW_LABEL)
                                 {
