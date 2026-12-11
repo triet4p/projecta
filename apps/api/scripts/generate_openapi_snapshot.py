@@ -73,6 +73,18 @@ def main() -> None:
             if method in {"get", "post", "put", "patch", "delete"}
         }
 
+    # The drift check requires exact path equality, so paths the backend no
+    # longer exposes (for example the retired multiuser auth endpoints) must
+    # leave the snapshot instead of lingering as phantom contracts.
+    public_paths = {
+        camel_path(raw_path) for raw_path in backend["paths"] if raw_path not in INTERNAL_PATHS
+    }
+    snapshot["paths"] = {
+        path: operations
+        for path, operations in snapshot["paths"].items()
+        if path in public_paths
+    }
+
     components = snapshot.setdefault("components", {})
     schemas = components.setdefault("schemas", {})
     for name, schema in backend.get("components", {}).get("schemas", {}).items():

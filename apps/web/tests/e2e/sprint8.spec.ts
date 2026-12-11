@@ -1109,7 +1109,6 @@ test("project selection stays outside workspace navigation and switching preserv
   await expect(page.locator("body")).not.toContainText("Alpha-only knowledge");
 });
 
-
 test("an empty catalog after changing projects does not retain the previous workspace", async ({
   page,
 }) => {

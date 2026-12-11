@@ -1,3 +1,5 @@
+import shutil
+import tempfile
 from pathlib import Path
 from unittest import TestCase
 
@@ -32,8 +34,35 @@ class ReleaseContractTest(TestCase):
     def test_unreleased_candidate_keeps_every_component_version_closed(self) -> None:
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         self.assertEqual(set(declared_versions(ROOT).values()), {version})
-        with self.assertRaises(ReleaseContractError):
-            validate_release(ROOT, f"v{version}")
+
+        # A candidate whose versions are closed but whose changelog has no
+        # dated release section yet must still be rejected. Build that state
+        # in a scratch root so the test holds before and after release day,
+        # when the real changelog legitimately gains its dated section.
+        manifest_files = (
+            "VERSION",
+            "apps/api/pyproject.toml",
+            "apps/api/uv.lock",
+            "apps/api/src/projecta_api/main.py",
+            "apps/web/package.json",
+            "apps/web/package-lock.json",
+            "services/semantic-core/pom.xml",
+            "apps/desktop/src-tauri/Cargo.toml",
+            "apps/desktop/package.json",
+            "apps/desktop/package-lock.json",
+            "apps/desktop/src-tauri/tauri.conf.json",
+        )
+        with tempfile.TemporaryDirectory() as scratch:
+            scratch_root = Path(scratch)
+            for relative in manifest_files:
+                target = scratch_root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / relative, target)
+            (scratch_root / "CHANGELOG.md").write_text(
+                "## [Unreleased]\n\n### Added\n\n- Pending release.\n", encoding="utf-8"
+            )
+            with self.assertRaises(ReleaseContractError):
+                validate_release(scratch_root, f"v{version}")
 
     def test_desktop_versions_join_the_closed_release_contract(self) -> None:
         versions = declared_versions(ROOT)

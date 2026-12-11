@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Repaired the release pipeline gates that blocked the 1.0.1 tag run: the
+  frontend API contract snapshot no longer lists the retired multiuser auth
+  endpoints, the release-contract test is independent of release-day
+  changelog state, and the API lint, type, and web format checks pass again.
+
 ## [1.0.1] - 2026-12-12
 
 ### Added

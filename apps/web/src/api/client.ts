@@ -83,7 +83,6 @@ export interface ProjectArchiveDownload {
   sizeBytes: number;
 }
 
-
 export class ProjectaApiClient {
   constructor(private readonly baseUrl = "") {}
 
@@ -94,7 +93,6 @@ export class ProjectaApiClient {
   async getReadiness(): Promise<ReadyResponse> {
     return this.request<ReadyResponse>("/health/ready", { method: "GET" });
   }
-
 
   async listProjects(limit = 50): Promise<ProjectCatalogResponse> {
     return this.request<ProjectCatalogResponse>(`/v1/projects?limit=${limit}`, { method: "GET" });

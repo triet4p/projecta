@@ -16,6 +16,9 @@ pytestmark = pytest.mark.local_contract
 @pytest.fixture
 def native_launcher() -> tuple[ModuleType, Path]:
     repository_root = Path(__file__).resolve().parents[3]
+    scripts_dir = str(repository_root / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
     launcher_path = repository_root / "scripts" / "projecta_local.py"
     launcher_spec = importlib.util.spec_from_file_location("native_opt_in_launcher", launcher_path)
     if launcher_spec is None or launcher_spec.loader is None:

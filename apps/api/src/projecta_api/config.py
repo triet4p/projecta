@@ -1,8 +1,9 @@
 """Runtime configuration for the application boundary."""
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 from urllib.parse import quote
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
@@ -77,10 +78,12 @@ class Settings(BaseSettings):
         configured_names = {
             name for name, value in os.environ.items() if _is_configured(value)
         }
-        if isinstance(values, dict):
+        raw: object = values
+        if isinstance(raw, Mapping):
+            entries = cast(Mapping[object, object], raw)
             configured_names.update(
                 key
-                for key, value in values.items()
+                for key, value in entries.items()
                 if isinstance(key, str) and _is_configured(value)
             )
         if any(_is_retired_production_setting(name) for name in configured_names):
