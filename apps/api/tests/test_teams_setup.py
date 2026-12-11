@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 import pytest
+from pydantic import SecretStr
 
 from projecta_api.configuration.ports import SecretScope
 from projecta_api.connectors.contracts import PullEventsCommand
@@ -27,9 +28,6 @@ from projecta_api.connectors.teams_setup import (
 )
 from projecta_api.context import TrustedActorContext
 from projecta_api.operational.ports import InstallationRecord
-from pydantic import SecretStr
-
-
 
 
 class _NoSecretStore:

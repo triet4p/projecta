@@ -7,7 +7,6 @@ from fastapi import Request
 from projecta_api.context import TrustedRequestContext
 
 
-
 def require_capability(
     request: Request, context: TrustedRequestContext, capability: str
 ) -> None:

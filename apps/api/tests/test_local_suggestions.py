@@ -28,7 +28,6 @@ from projecta_api.extraction.local_suggestions import (
     LocalSuggestionModelContext,
     LocalSuggestionModelOutput,
     LocalSuggestionService,
-    LocalSuggestionSubject,
     LocalSuggestionTarget,
     OllamaLocalSuggestionGateway,
     _validate_model_proposal,
