@@ -30,6 +30,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   clients reuse a verified per-user runtime, status reads remain non-starting,
   and explicit detached start keeps the existing supervisor responsible for
   its process tree.
+- Added request-local project scope to the local API. A local client can now
+  name its project per request with the catalog handle and revision and
+  work concurrently on different projects against the same runtime, without
+  receiving the trusted-context secret and without changing the project's
+  selection shown in Desktop. Invalid, stale, or mismatched scope is refused
+  before any change is made.
 
 ### Fixed
 

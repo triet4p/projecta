@@ -10,6 +10,15 @@ from starlette.responses import Response as StarletteResponse
 
 from projecta_api.correlation import CorrelationContext, resolve_correlation
 from projecta_api.project_workspace import catalog_revision, configured_project_ids
+from projecta_api.request_scope import (
+    CLIENT_CONTEXT_HEADERS,
+    SCOPED_CATALOG_REVISION_HEADER,
+    SCOPED_HANDLE_HEADER,
+    ScopedIntentProblem,
+    headless_scope_matches,
+    resolve_scoped_intent,
+    scoped_problem_response,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +72,17 @@ async def trusted_context(
     assert project_id is not None
     assert actor_id is not None
     assert request_id is not None
+    if request.app.state.settings.runtime_mode != "experience":
+        # The trusted secret above remains the headless guard. A present
+        # scoped intent must additionally agree with that trusted project
+        # and the current catalog revision; it grants nothing by itself.
+        if not headless_scope_matches(
+            request.headers.get(SCOPED_HANDLE_HEADER),
+            request.headers.get(SCOPED_CATALOG_REVISION_HEADER),
+            project_id,
+            request.app.state.settings.experience_project_catalog,
+        ):
+            raise HTTPException(status.HTTP_409_CONFLICT, "project scope is stale")
     if request.app.state.settings.runtime_mode == "experience":
         try:
             visible_projects = configured_project_ids(
@@ -72,7 +92,9 @@ async def trusted_context(
             raise HTTPException(
                 status.HTTP_503_SERVICE_UNAVAILABLE, "project catalog is unavailable"
             ) from error
-        if project_id not in visible_projects or selection_revision != catalog_revision(visible_projects):
+        if project_id not in visible_projects or selection_revision != catalog_revision(
+            visible_projects
+        ):
             repository = getattr(request.app.state, "project_selection_repository", None)
             if repository is not None:
                 repository.clear(actor_id)
@@ -132,20 +154,40 @@ class LocalExperienceContextMiddleware(BaseHTTPMiddleware):
         if settings.runtime_mode == "experience" and settings.trusted_context_secret:
             # The browser cannot select or override these values. The middleware
             # establishes them at the server boundary before dependency resolution.
-            # Project scope is injected only from the server-side selection store.
-            # Catalog/selection routes intentionally run without a project header.
-            headers.pop(b"x-projecta-project-id", None)
+            # A request-local scoped intent (opaque handle + catalog revision)
+            # is resolved against the server catalog for this request only;
+            # otherwise project scope comes from the server-side selection
+            # store. Catalog/selection routes intentionally run without a
+            # project header. Client-supplied trusted headers are removed
+            # first, so none of them can stand in for server values.
+            scoped_handle = _header(headers, b"x-projecta-scoped-handle")
+            scoped_revision = _header(headers, b"x-projecta-scoped-catalog-revision")
+            for name in CLIENT_CONTEXT_HEADERS:
+                headers.pop(name, None)
             headers[b"x-projecta-actor-id"] = (settings.experience_actor_id or "").encode("utf-8")
             headers[b"x-projecta-context-secret"] = settings.trusted_context_secret.encode("utf-8")
-            repository = getattr(request.app.state, "project_selection_repository", None)
-            if repository is not None and settings.experience_actor_id:
-                selection = repository.get(settings.experience_actor_id)
-                if selection is not None:
-                    headers[b"x-projecta-project-id"] = selection.project_id.encode("utf-8")
-                    headers[b"x-projecta-selection-handle"] = selection.handle.encode("utf-8")
-                    headers[b"x-projecta-selection-revision"] = selection.catalog_revision.encode(
-                        "utf-8"
-                    )
+            try:
+                scope = resolve_scoped_intent(
+                    scoped_handle, scoped_revision, settings.experience_project_catalog
+                )
+            except ScopedIntentProblem as problem:
+                request.state.request_id = correlation.request_id
+                request.state.operation_id = correlation.operation_id
+                return scoped_problem_response(correlation, problem)
+            if scope is not None:
+                headers[b"x-projecta-project-id"] = scope.project_id.encode("utf-8")
+                headers[b"x-projecta-selection-handle"] = scope.handle.encode("utf-8")
+                headers[b"x-projecta-selection-revision"] = scope.catalog_revision.encode("utf-8")
+            else:
+                repository = getattr(request.app.state, "project_selection_repository", None)
+                if repository is not None and settings.experience_actor_id:
+                    selection = repository.get(settings.experience_actor_id)
+                    if selection is not None:
+                        headers[b"x-projecta-project-id"] = selection.project_id.encode("utf-8")
+                        headers[b"x-projecta-selection-handle"] = selection.handle.encode("utf-8")
+                        headers[b"x-projecta-selection-revision"] = (
+                            selection.catalog_revision.encode("utf-8")
+                        )
         request.state.request_id = correlation.request_id
         request.state.operation_id = correlation.operation_id
         request.scope["headers"] = list(headers.items())
