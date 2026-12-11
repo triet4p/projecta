@@ -96,12 +96,25 @@ fn decode_chunked(body: &[u8]) -> Option<Vec<u8>> {
     }
 }
 
-/// Perform one request against the fixed loopback API port.
+/// Perform one request without a body against the fixed loopback API port.
 pub fn request(
     api_port: u16,
     method: &str,
     path: &str,
     extra_headers: &[(&str, &str)],
+    timeout: Duration,
+) -> Result<ApiResponse, HttpError> {
+    request_with_body(api_port, method, path, extra_headers, None, timeout)
+}
+
+/// Perform one request against the fixed loopback API port, optionally with
+/// a raw request body (used for JSON payloads).
+pub fn request_with_body(
+    api_port: u16,
+    method: &str,
+    path: &str,
+    extra_headers: &[(&str, &str)],
+    body: Option<&[u8]>,
     timeout: Duration,
 ) -> Result<ApiResponse, HttpError> {
     let address = SocketAddr::from(([127, 0, 0, 1], api_port));
@@ -124,10 +137,19 @@ pub fn request(
     for (name, value) in extra_headers {
         request_text.push_str(&format!("{name}: {value}\r\n"));
     }
+    if let Some(bytes) = body {
+        request_text.push_str("Content-Type: application/json\r\n");
+        request_text.push_str(&format!("Content-Length: {}\r\n", bytes.len()));
+    }
     request_text.push_str("\r\n");
     stream
         .write_all(request_text.as_bytes())
         .map_err(|error| HttpError::Io(error.to_string()))?;
+    if let Some(bytes) = body {
+        stream
+            .write_all(bytes)
+            .map_err(|error| HttpError::Io(error.to_string()))?;
+    }
 
     let raw = read_bounded(&mut stream)?;
     let (head, body) = split_head(&raw).ok_or(HttpError::Malformed)?;

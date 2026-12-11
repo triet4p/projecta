@@ -14,6 +14,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   human-readable by default or a single JSON document with
   `--format json`/`--json`, with scripted exit codes and clean
   stdout/stderr separation. See [apps/cli/README.md](apps/cli/README.md).
+- Added `projecta note` commands to the command-line client: `note
+  list/show`, the `note draft create/show/update/commit` lifecycle,
+  `note capture` with explicit source spans, and `note assist` proposals
+  that are surfaced without saving or committing. See
+  [apps/cli/README.md](apps/cli/README.md).
+- Added `projecta review` commands to the command-line client:
+  source-first `review list/show/validate`, then explicit
+  `review approve/reject/abstain` decisions that record durable
+  receipts (approval materialization stays blocked) with idempotent
+  replay. See [apps/cli/README.md](apps/cli/README.md).
 
 ### Removed
 

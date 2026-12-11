@@ -26,6 +26,18 @@ pub struct CommandContext {
 }
 
 pub fn dispatch(parsed: &ParsedArgs, context: &CommandContext) -> Result<Outcome, CliError> {
+    if matches!(
+        parsed.positionals.first().map(String::as_str),
+        Some("note" | "notes")
+    ) {
+        return crate::notes::dispatch_note(parsed, context);
+    }
+    if matches!(
+        parsed.positionals.first().map(String::as_str),
+        Some("review" | "reviews")
+    ) {
+        return crate::review::dispatch_review(parsed, context);
+    }
     let words: Vec<&str> = parsed.positionals.iter().map(String::as_str).collect();
     match words.as_slice() {
         ["runtime", "status"] => {
@@ -123,7 +135,7 @@ fn runtime_stop(parsed: &ParsedArgs, context: &CommandContext) -> Result<Outcome
 }
 
 /// Require a verified ready runtime for a business command.
-fn require_ready(context: &CommandContext) -> Result<(), CliError> {
+pub(crate) fn require_ready(context: &CommandContext) -> Result<(), CliError> {
     match runtime::discover(&context.roots, context.api_port) {
         Discovery::Ready(_) => Ok(()),
         Discovery::Stopped { .. } => Err(CliError::new(
@@ -162,10 +174,11 @@ fn require_ready(context: &CommandContext) -> Result<(), CliError> {
     }
 }
 
-struct ApiSuccess {
-    body: Value,
-    request_id: Option<String>,
-    operation_id: Option<String>,
+pub(crate) struct ApiSuccess {
+    pub(crate) body: Value,
+    pub(crate) request_id: Option<String>,
+    pub(crate) operation_id: Option<String>,
+    pub(crate) status: u16,
 }
 
 fn api_error_from_response(response: &http::ApiResponse) -> CliError {
@@ -202,16 +215,37 @@ fn api_error_from_response(response: &http::ApiResponse) -> CliError {
     )
 }
 
-fn api_get(
+pub(crate) fn api_get(
     context: &CommandContext,
     path: &str,
     headers: &[(&str, &str)],
 ) -> Result<ApiSuccess, CliError> {
-    let response = http::request(
+    api_request(context, "GET", path, headers, None)
+}
+
+/// One API call with an optional JSON body. Any 2xx status is success (the
+/// API uses 201 for a fresh create and 200 for an idempotent replay); the
+/// status travels back so callers can tell the two apart.
+pub(crate) fn api_request(
+    context: &CommandContext,
+    method: &str,
+    path: &str,
+    headers: &[(&str, &str)],
+    body: Option<&Value>,
+) -> Result<ApiSuccess, CliError> {
+    let bytes = body.map(serde_json::to_vec).transpose().map_err(|error| {
+        CliError::new(
+            EXIT_UNEXPECTED,
+            "API_REQUEST_FAILED",
+            format!("Could not serialize the request body: {error}"),
+        )
+    })?;
+    let response = http::request_with_body(
         context.api_port,
-        "GET",
+        method,
         path,
         headers,
+        bytes.as_deref(),
         Duration::from_secs(30),
     )
     .map_err(|error| match error {
@@ -233,14 +267,18 @@ fn api_get(
         ),
         other => CliError::new(EXIT_UNEXPECTED, "API_REQUEST_FAILED", other.describe()),
     })?;
-    if response.status == 200 {
-        let body: Value = serde_json::from_slice(&response.body).map_err(|_| {
-            CliError::new(
-                EXIT_UNEXPECTED,
-                "API_RESPONSE_INVALID",
-                "The local API returned a successful response that was not JSON.",
-            )
-        })?;
+    if (200..300).contains(&response.status) {
+        let body: Value = if response.body.is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_slice(&response.body).map_err(|_| {
+                CliError::new(
+                    EXIT_UNEXPECTED,
+                    "API_RESPONSE_INVALID",
+                    "The local API returned a successful response that was not JSON.",
+                )
+            })?
+        };
         let request_id = response.header("X-Request-Id").or_else(|| {
             body.get("requestId")
                 .and_then(Value::as_str)
@@ -250,6 +288,7 @@ fn api_get(
             body,
             request_id,
             operation_id: response.header("X-Operation-Id"),
+            status: response.status,
         });
     }
     Err(api_error_from_response(&response))
@@ -276,7 +315,7 @@ fn project_list(parsed: &ParsedArgs, context: &CommandContext) -> Result<Outcome
     Ok(Outcome::new(success.body, text).with_correlation(success.request_id, success.operation_id))
 }
 
-fn header_safe(value: &str) -> bool {
+pub(crate) fn header_safe(value: &str) -> bool {
     !value.is_empty()
         && value.is_ascii()
         && value
@@ -287,7 +326,7 @@ fn header_safe(value: &str) -> bool {
 
 /// Resolve the catalog revision binding one opaque handle: the caller's
 /// revision when supplied, otherwise the current catalog's revision.
-fn resolve_revision(
+pub(crate) fn resolve_revision(
     context: &CommandContext,
     handle: &str,
     explicit: Option<String>,
@@ -332,6 +371,53 @@ fn resolve_revision(
         .with_correlation(catalog.request_id, catalog.operation_id, None));
     }
     Ok(revision)
+}
+
+/// Bind one project for a scoped command: the `--project` handle (or an
+/// input-DTO handle when the flag is absent), a verified-ready runtime, and
+/// the catalog revision that handle was read from.
+pub(crate) fn scoped_project(
+    parsed: &ParsedArgs,
+    context: &CommandContext,
+    input_handle: Option<String>,
+    input_revision: Option<String>,
+) -> Result<(String, String), CliError> {
+    let handle = parsed
+        .option("project")
+        .filter(|value| !value.is_empty())
+        .or(input_handle)
+        .ok_or_else(|| {
+            CliError::usage(
+                "Option --project <handle> is required; run 'projecta project list' to see handles.",
+            )
+        })?;
+    if !header_safe(&handle) {
+        return Err(CliError::usage(
+            "Option --project must be printable ASCII without spaces.",
+        ));
+    }
+    require_ready(context)?;
+    let explicit = parsed.option("catalog-revision").or(input_revision);
+    let revision = resolve_revision(context, &handle, explicit)?;
+    Ok((handle, revision))
+}
+
+/// The `--limit` value shared by bounded list commands (1..=100).
+pub(crate) fn parse_limit(parsed: &ParsedArgs) -> Result<u32, CliError> {
+    match parsed.option("limit") {
+        Some(raw) => {
+            let value: u32 = raw
+                .parse()
+                .map_err(|_| CliError::usage("Option --limit must be a number from 1 to 100."))?;
+            if !(1..=100).contains(&value) {
+                return Err(CliError::usage(
+                    "Option --limit must be a number from 1 to 100.",
+                ));
+            }
+            Ok(value)
+        }
+        None => Ok(100),
+    }
 }
 
 fn project_show(

@@ -152,7 +152,12 @@ pub fn error_document(command: &str, error: &CliError) -> String {
 #[must_use]
 pub fn exit_for_api(status: u16, code: &str) -> i32 {
     match code {
-        "PROJECT_SCOPE_STALE" | "PROJECT_SELECTION_STALE" => return EXIT_STALE,
+        "PROJECT_SCOPE_STALE"
+        | "PROJECT_SELECTION_STALE"
+        | "NOTE_DRAFT_CONFLICT"
+        | "REVIEW_RECEIPT_STALE"
+        | "REVIEW_RECEIPT_CONFLICT"
+        | "IDEMPOTENCY_KEY_REUSED" => return EXIT_STALE,
         "LOOPBACK_BOUNDARY_REJECTED" => return EXIT_ACCESS,
         _ => {}
     }

@@ -15,20 +15,23 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-const RUNTIME_ID: &str = "0123456789abcdef0123456789abcdef";
+pub(crate) const RUNTIME_ID: &str = "0123456789abcdef0123456789abcdef";
 const OTHER_RUNTIME_ID: &str = "fedcba9876543210fedcba9876543210";
-const REVISION: &str = "catalog-r-0123456789abcdef0123456789";
-const HANDLE_A: &str = "handle-project-a-0001";
-const HANDLE_B: &str = "handle-project-b-0002";
+pub(crate) const REVISION: &str = "catalog-r-0123456789abcdef0123456789";
+pub(crate) const HANDLE_A: &str = "handle-project-a-0001";
+pub(crate) const HANDLE_B: &str = "handle-project-b-0002";
 
 #[derive(Clone)]
 struct FakeState {
     empty: bool,
     health_runtime_id: String,
+    notes: Arc<Mutex<crate::note_fake_api::NoteStore>>,
+    reviews: Arc<Mutex<crate::review_fake_api::ReviewStore>>,
 }
 
-struct FakeApi {
+pub(crate) struct FakeApi {
     port: u16,
+    state: FakeState,
     requests: Arc<Mutex<Vec<String>>>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -52,7 +55,7 @@ fn catalog_item(handle: &str) -> Value {
     })
 }
 
-fn problem(status: u16, code: &str, title: &str, detail: &str) -> (u16, Value) {
+pub(crate) fn problem(status: u16, code: &str, title: &str, detail: &str) -> (u16, Value) {
     (
         status,
         json!({
@@ -71,8 +74,19 @@ fn route(
     method: &str,
     raw_path: &str,
     headers: &std::collections::HashMap<String, String>,
+    body: &Value,
 ) -> (u16, Value) {
     let path = raw_path.split('?').next().unwrap_or(raw_path);
+    if let Some(result) =
+        crate::note_fake_api::fake_notes_route(&state.notes, method, path, headers, body)
+    {
+        return result;
+    }
+    if let Some(result) =
+        crate::review_fake_api::fake_review_route(&state.reviews, method, path, headers, body)
+    {
+        return result;
+    }
     if method != "GET" {
         return problem(
             405,
@@ -175,6 +189,7 @@ impl FakeApi {
         let requests = Arc::new(Mutex::new(Vec::new()));
         let stop = Arc::new(AtomicBool::new(false));
         let sequence = Arc::new(AtomicUsize::new(0));
+        let retained_state = state.clone();
         let thread = {
             let requests = Arc::clone(&requests);
             let stop = Arc::clone(&stop);
@@ -202,8 +217,22 @@ impl FakeApi {
                             Ok(0) => break,
                             Ok(count) => {
                                 raw.extend_from_slice(&chunk[..count]);
-                                if raw.windows(4).any(|w| w == b"\r\n\r\n") {
-                                    break;
+                                if let Some(head_end) =
+                                    raw.windows(4).position(|w| w == b"\r\n\r\n")
+                                {
+                                    let head =
+                                        String::from_utf8_lossy(&raw[..head_end]).into_owned();
+                                    let length: usize = head
+                                        .lines()
+                                        .filter_map(|line| line.split_once(':'))
+                                        .find(|(name, _)| {
+                                            name.trim().eq_ignore_ascii_case("content-length")
+                                        })
+                                        .and_then(|(_, value)| value.trim().parse().ok())
+                                        .unwrap_or(0);
+                                    if raw.len() >= head_end + 4 + length {
+                                        break;
+                                    }
                                 }
                             }
                             // WouldBlock (timeout) must never be answered as
@@ -231,24 +260,33 @@ impl FakeApi {
                     let mut parts = request_line.split_whitespace();
                     let method = parts.next().unwrap_or_default().to_string();
                     let path = parts.next().unwrap_or_default().to_string();
+                    let request_body: Value = text
+                        .split_once("\r\n\r\n")
+                        .and_then(|(_, raw_body)| serde_json::from_str(raw_body).ok())
+                        .unwrap_or(Value::Null);
                     let record = format!(
-                        "{method} {path} scoped-handle={} scoped-revision={}",
+                        "{method} {path} scoped-handle={} scoped-revision={} idem={} ifmatch={}",
                         headers
                             .get("x-projecta-scoped-handle")
                             .map_or("-", String::as_str),
                         headers
                             .get("x-projecta-scoped-catalog-revision")
                             .map_or("-", String::as_str),
+                        headers.get("idempotency-key").map_or("-", String::as_str),
+                        headers.get("if-match").map_or("-", String::as_str),
                     );
                     requests.lock().expect("records lock").push(record);
-                    let (status, body) = route(&state, &method, &path, &headers);
+                    let (status, body) = route(&state, &method, &path, &headers, &request_body);
                     let body_text = body.to_string();
                     let number = sequence.fetch_add(1, Ordering::SeqCst);
                     let status_text = match status {
                         200 => "OK",
+                        201 => "Created",
+                        400 => "Bad Request",
                         404 => "Not Found",
                         405 => "Method Not Allowed",
                         409 => "Conflict",
+                        422 => "Unprocessable Entity",
                         _ => "Error",
                     };
                     let response = format!(
@@ -263,12 +301,28 @@ impl FakeApi {
             port,
             requests,
             stop,
+            state: retained_state,
             thread: Some(thread),
         }
     }
 
-    fn records(&self) -> Vec<String> {
+    pub(crate) fn records(&self) -> Vec<String> {
         self.requests.lock().expect("records lock").clone()
+    }
+
+    pub(crate) fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// Simulate a runtime restart: a fresh listener over the same stores.
+    pub(crate) fn restart(&mut self) {
+        let state = self.state.clone();
+        self.shutdown();
+        let mut fresh = std::mem::ManuallyDrop::new(Self::start(state));
+        self.port = fresh.port;
+        self.requests = std::mem::replace(&mut fresh.requests, Arc::new(Mutex::new(Vec::new())));
+        self.stop = std::mem::replace(&mut fresh.stop, Arc::new(AtomicBool::new(false)));
+        self.thread = fresh.thread.take();
     }
 
     fn shutdown(&mut self) {
@@ -285,13 +339,18 @@ impl Drop for FakeApi {
     }
 }
 
-struct Fixture {
-    config: Config,
-    api: FakeApi,
+pub(crate) struct Fixture {
+    pub(crate) config: Config,
+    pub(crate) api: FakeApi,
     _lock: std::fs::File,
 }
 
-fn ready_fixture(label: &str, empty: bool, health_id: &str, package_mismatch: bool) -> Fixture {
+pub(crate) fn ready_fixture(
+    label: &str,
+    empty: bool,
+    health_id: &str,
+    package_mismatch: bool,
+) -> Fixture {
     let unique = format!(
         "projecta-cli-fake-{}-{label}-{}",
         std::process::id(),
@@ -335,6 +394,8 @@ fn ready_fixture(label: &str, empty: bool, health_id: &str, package_mismatch: bo
     let api = FakeApi::start(FakeState {
         empty,
         health_runtime_id: health_id.to_string(),
+        notes: Arc::new(Mutex::new(crate::note_fake_api::NoteStore::default())),
+        reviews: Arc::new(Mutex::new(crate::review_fake_api::ReviewStore::default())),
     });
     let config = Config {
         roots: Roots::from_parts(Some(data_root), Some(package_root), None),
@@ -349,11 +410,11 @@ fn ready_fixture(label: &str, empty: bool, health_id: &str, package_mismatch: bo
     }
 }
 
-fn tokens(parts: &[&str]) -> Vec<OsString> {
+pub(crate) fn tokens(parts: &[&str]) -> Vec<OsString> {
     parts.iter().map(OsString::from).collect()
 }
 
-fn document(result: &super::ExecResult) -> Value {
+pub(crate) fn document(result: &super::ExecResult) -> Value {
     serde_json::from_str(result.stdout.trim()).expect("single JSON document on stdout")
 }
 

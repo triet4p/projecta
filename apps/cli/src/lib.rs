@@ -9,11 +9,12 @@ mod args;
 mod commands;
 mod envelope;
 mod http;
+mod notes;
 mod platform;
+mod review;
 mod roots;
 mod runtime;
 mod supervisor;
-
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::time::Duration;
@@ -77,7 +78,7 @@ pub(crate) fn run_with_tokens(tokens: &[OsString], config: &Config) -> i32 {
 /// Pure execution core: parse, validate input, dispatch, render. Tests drive
 /// this directly and assert on the captured streams.
 pub(crate) fn execute(tokens: &[OsString], config: &Config) -> ExecResult {
-    let parsed = match args::parse(tokens) {
+    let mut parsed = match args::parse(tokens) {
         Ok(parsed) => parsed,
         Err((format, error)) => return render_error(format, "projecta", &error),
     };
@@ -92,9 +93,10 @@ pub(crate) fn execute(tokens: &[OsString], config: &Config) -> ExecResult {
         return render_error(parsed.format, &label, &error);
     }
 
-    if let Some(input) = &parsed.input {
-        if let Err(error) = read_and_validate_input(input) {
-            return render_error(parsed.format, &label, &error);
+    if let Some(input) = &parsed.input.clone() {
+        match read_input(input) {
+            Ok(body) => parsed.input_body = Some(body),
+            Err(error) => return render_error(parsed.format, &label, &error),
         }
     }
 
@@ -192,11 +194,11 @@ fn render_error(format: Format, label: &str, error: &CliError) -> ExecResult {
     }
 }
 
-/// Read a `--input` body fully and require it to be UTF-8 JSON. Core read
-/// commands validate (and consume) the body; later business commands bind
-/// it. A missing file or malformed body is a usage/input error, never a
-/// partial side effect.
-fn read_and_validate_input(source: &InputSource) -> Result<(), CliError> {
+/// Read a `--input` body fully and require it to be UTF-8 JSON. The parsed
+/// body is kept for commands that bind one; read-only core commands still
+/// validate (and consume) it. A missing file or malformed body is a
+/// usage/input error, never a partial side effect.
+fn read_input(source: &InputSource) -> Result<serde_json::Value, CliError> {
     let bytes = match source {
         InputSource::Stdin => {
             let mut buffer = Vec::new();
@@ -234,8 +236,7 @@ fn read_and_validate_input(source: &InputSource) -> Result<(), CliError> {
         )
     })?;
     serde_json::from_str::<serde_json::Value>(text)
-        .map_err(|_| CliError::new(EXIT_USAGE, "INPUT_INVALID", "Input is not valid JSON."))?;
-    Ok(())
+        .map_err(|_| CliError::new(EXIT_USAGE, "INPUT_INVALID", "Input is not valid JSON."))
 }
 
 #[cfg(test)]
@@ -375,3 +376,11 @@ mod tests {
 }
 #[cfg(all(test, windows))]
 mod fake_runtime_tests;
+#[cfg(all(test, windows))]
+mod note_fake_api;
+#[cfg(all(test, windows))]
+mod note_fake_tests;
+#[cfg(all(test, windows))]
+mod review_fake_api;
+#[cfg(all(test, windows))]
+mod review_fake_tests;

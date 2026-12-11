@@ -198,9 +198,69 @@ fn help_lists_the_core_commands() {
         "project list",
         "project show",
         "project overview",
+        "note list",
+        "note show",
+        "note draft create",
+        "note draft update",
+        "note draft commit",
+        "note capture",
+        "note assist",
+        "review list",
+        "review show",
+        "review validate",
+        "review approve",
+        "review reject",
+        "review abstain",
+        "--reason",
         "--format",
     ] {
         assert!(text.contains(needle), "help must mention {needle}");
     }
     assert!(help.stderr_text().is_empty());
+}
+
+#[test]
+fn stopped_runtime_refuses_note_commands_with_exit_3() {
+    let root = temp_root("notes-stopped");
+    let run = run(
+        &[
+            "note",
+            "list",
+            "--project",
+            "handle-project-a-0001",
+            "--json",
+        ],
+        &root,
+        None,
+    );
+    assert_eq!(run.code(), 3);
+    let document: serde_json::Value =
+        serde_json::from_str(run.stdout_text().trim()).expect("one JSON document");
+    assert_eq!(document["ok"], false);
+    assert_eq!(document["error"]["code"], "RUNTIME_STOPPED");
+    assert!(run.stderr_text().is_empty());
+}
+
+#[test]
+fn stopped_runtime_refuses_review_commands_with_exit_3() {
+    let root = temp_root("review-stopped");
+    let run = run(
+        &[
+            "review",
+            "approve",
+            "candidate-h-0001",
+            "--project",
+            "handle-project-a-0001",
+            "--json",
+        ],
+        &root,
+        None,
+    );
+    assert_eq!(run.code(), 3);
+    let document: serde_json::Value =
+        serde_json::from_str(run.stdout_text().trim()).expect("one JSON document");
+    assert_eq!(document["ok"], false);
+    assert_eq!(document["error"]["code"], "RUNTIME_STOPPED");
+    assert_eq!(document["command"], "review approve");
+    assert!(run.stderr_text().is_empty());
 }

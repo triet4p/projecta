@@ -17,6 +17,20 @@ projecta runtime stop [--runtime-id <id>] [--format json|text]
 projecta project list [--limit <1-100>] [--format json|text]
 projecta project show --project <handle> [--catalog-revision <rev>] [--format json|text]
 projecta project overview --project <handle> [--catalog-revision <rev>] [--format json|text]
+projecta note list --project <handle> [--limit <1-100>] [--format json|text]
+projecta note show <note> --project <handle> [--format json|text]
+projecta note draft create --project <handle> --input <path|-> [--idempotency-key <k>] [--format json|text]
+projecta note draft show <draft> --project <handle> [--format json|text]
+projecta note draft update <draft> --project <handle> --input <path|-> [--revision <n>|--if-match <n>|--expected-revision <n>] [--format json|text]
+projecta note draft commit <draft> --project <handle> [--idempotency-key <k>] [--format json|text]
+projecta note capture --project <handle> --input <path|-> [--idempotency-key <k>] [--format json|text]
+projecta note assist --project <handle> --input <path|-> [--format json|text]
+projecta review list --project <handle> [--status <pending-review|validated|all>] [--limit <1-100>] [--format json|text]
+projecta review show <candidate> --project <handle> [--format json|text]
+projecta review validate <candidate> --project <handle> [--format json|text]
+projecta review approve <candidate> --project <handle> [--idempotency-key <k>] [--input <path|->] [--format json|text]
+projecta review reject <candidate> --project <handle> --reason <text> [--idempotency-key <k>] [--input <path|->] [--format json|text]
+projecta review abstain <candidate> --project <handle> [--idempotency-key <k>] [--input <path|->] [--format json|text]
 ```
 
 - `--format` accepts `json` or `text` (default `text`, human-readable).
@@ -33,6 +47,104 @@ projecta project overview --project <handle> [--catalog-revision <rev>] [--forma
 - `--catalog-revision` is the revision the handle was read from. When it is
   omitted, the client resolves the current revision from the catalog first.
   A stale revision is refused by the server before any handler runs.
+
+### Notes
+
+All note commands require `--project` and bind that one project per
+request; a note or draft handle from another project is not found there.
+
+- `note list` shows the project's draft handles and committed notes;
+  `note show <note>` reads one committed note by the handle `note list`
+  or a draft commit returns (`committedNoteHandle`).
+- Draft lifecycle: `note draft create` (`--input` body
+  `{"title": "…", "items": [{"itemType": "task", "content": "…"}]}`),
+  `note draft show <draft>`, `note draft update <draft>` with the
+  expected draft revision (`--revision`, `--if-match`, or
+  `--expected-revision`; when none is given the current revision is read
+  from the draft first, and a stale one is refused with exit code `6`
+  before anything is written), and `note draft commit <draft>`, which
+  returns the committed draft including its `committedNoteHandle`.
+- `note capture` sends a capture DTO
+  (`{"title": "…", "rawText": "…", "segments": [{"type": "task",
+  "startOffset": 0, "endOffset": 3, "text": "…"}]}`) whose spans are the
+  caller's explicit Unicode code-point ranges over the raw text. The
+  client never picks quotes or repairs offsets; the server refuses a
+  segment whose text does not equal its range, before capturing.
+- `note assist` (`--input` body `{"title": "…", "rawText": "…"}`) only
+  surfaces the server's proposals or abstention. It saves nothing and
+  commits nothing; keep a proposal by separately creating and committing
+  a draft from it.
+- Writes carry an `Idempotency-Key`: `--idempotency-key` wins, then an
+  `idempotencyKey` field in the input, then a fresh per-invocation key.
+  Replaying a create, capture, or commit with the same supplied key
+  returns the original result instead of a second write.
+- `--input` also accepts a wrapped envelope
+  `{"apiVersion": 1, "idempotencyKey": "…", "expectedRevision": 1,
+  "body": {…}}` (`dto`/`payload` work for `body`); envelope fields are
+  consumed by the client and the inner DTO is what reaches the API.
+  Invalid JSON is refused with exit code `2` before any request; a DTO
+  the server rejects keeps exit code `7` and writes nothing.
+
+### Review
+
+All review commands require `--project` and bind that one project per
+request; a candidate handle from another project is not visible there.
+The surface is source-first: `review list`, `review show <candidate>`,
+and `review validate <candidate>` read the candidate payload, its
+source version, and its validation state before any decision is
+offered. `review validate` reports `conforms` (with `violations`) and
+exits `0` either way, mirroring the desktop validation panel.
+
+Decision commands (`review approve`, `review reject`,
+`review abstain`) re-read the source-first detail in the same
+invocation and derive the receipt payload from it (candidate
+revision, source version, anchor/evidence digest); the client never
+invents those digests. An optional `--input` DTO may carry the same
+fields plus `reason` (reject) and `idempotencyKey`; a supplied field
+that no longer matches the fresh detail is refused as stale with exit
+code `6` before anything is written. A stale or quarantined detail
+also writes nothing. Writes carry an `Idempotency-Key` exactly like
+the note writes: `--idempotency-key` wins, then the input's
+`idempotencyKey`, then a fresh per-invocation key. Replaying a
+decision with the same supplied key returns the original receipt
+(`outcome: "replayed"`, same `receiptId`/`receiptDigest`); a recorded
+receipt read back through `review show` survives a runtime restart.
+
+Which desktop action each command mirrors, checked against the
+implemented review screen (not endpoint names):
+
+| CLI command | Desktop action it mirrors | Receipt / write |
+| --- | --- | --- |
+| `review list` | Pending-candidates queue load | Read only |
+| `review show <candidate>` | Selecting a candidate (source-first detail load) | Read only |
+| `review validate <candidate>` | "Validate selected candidate" (result shown in the panel, success or attention) | Validation run only; no receipt |
+| `review approve <candidate>` | "Record manual approval" (manual Note candidates only, shown only after conforming validation) | Approval receipt; `materializationState: "blocked"` — no asserted/inferred write |
+| `review reject <candidate>` | "Record rejection receipt" (manual Note candidates, reason required) | Rejection receipt; no asserted/inferred write |
+| `review abstain <candidate>` | "Record abstention receipt" / "Abstain" | Abstention receipt; no asserted/inferred write |
+
+Eligibility and guards, following that screen:
+
+- Approval and rejection receipts exist only for manual Note
+  candidates. For any other candidate, `review approve` /
+  `review reject` refuse explicitly (`REVIEW_APPROVAL_INELIGIBLE` /
+  `REVIEW_REJECTION_INELIGIBLE`, exit `7`) and write nothing: the
+  desktop "Confirm Requirement" button materializes an assertion
+  through a core decision, which this CLI never does, and the desktop
+  non-manual reject is a core decision without a receipt. Abstention
+  is receipt-backed for both candidate kinds.
+- Approval runs validation first and stops (exit `7`,
+  `VALIDATION_FAILED`, no receipt) when it does not conform — the
+  server also refuses unvalidated manual candidates. A non-manual
+  abstention has the same validation gate, matching the desktop
+  screen, which only offers non-manual decisions after conforming
+  validation. Manual rejection and abstention need no prior
+  validation, as on the desktop screen.
+- `review reject` requires a non-empty reason (`--reason` or the
+  input's `reason` field); a missing reason is a usage error (exit
+  `2`) before any request. Malformed `--input` JSON is likewise exit
+  `2` with no side effects.
+- A second decision under a different idempotency key conflicts with
+  the recorded receipt history on the server (exit `6`).
 
 ## Scripting contract
 

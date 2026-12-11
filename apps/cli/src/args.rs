@@ -35,6 +35,8 @@ pub enum EarlyExit {
 pub struct ParsedArgs {
     pub format: Format,
     pub input: Option<InputSource>,
+    /// The validated `--input` JSON body, kept for commands that bind one.
+    pub input_body: Option<serde_json::Value>,
     pub positionals: Vec<String>,
     pub options: HashMap<String, OsString>,
     pub early: Option<EarlyExit>,
@@ -47,6 +49,12 @@ const VALUED_FLAGS: &[&str] = &[
     "catalog-revision",
     "runtime-id",
     "limit",
+    "idempotency-key",
+    "revision",
+    "if-match",
+    "expected-revision",
+    "reason",
+    "status",
 ];
 
 pub const HELP_TEXT: &str = "\
@@ -61,6 +69,20 @@ Usage:
   projecta project list [--limit <1-100>] [options]
   projecta project show --project <handle> [--catalog-revision <rev>] [options]
   projecta project overview --project <handle> [--catalog-revision <rev>] [options]
+  projecta note list --project <handle> [--limit <1-100>] [options]
+  projecta note show <note> --project <handle> [options]
+  projecta note draft create --project <handle> --input <path|-> [options]
+  projecta note draft show <draft> --project <handle> [options]
+  projecta note draft update <draft> --project <handle> --input <path|-> [options]
+  projecta note draft commit <draft> --project <handle> [options]
+  projecta note capture --project <handle> --input <path|-> [options]
+  projecta note assist --project <handle> --input <path|-> [options]
+  projecta review list --project <handle> [--status <pending-review|validated|all>] [--limit <1-100>] [options]
+  projecta review show <candidate> --project <handle> [options]
+  projecta review validate <candidate> --project <handle> [options]
+  projecta review approve <candidate> --project <handle> [--idempotency-key <k>] [--input <path|->] [options]
+  projecta review reject <candidate> --project <handle> --reason <text> [--idempotency-key <k>] [--input <path|->] [options]
+  projecta review abstain <candidate> --project <handle> [--idempotency-key <k>] [--input <path|->] [options]
 
 Options:
   --format <json|text>   Output format (default: text). --json is a shortcut for --format json.
@@ -70,6 +92,13 @@ Options:
                          current catalog when omitted.
   --runtime-id <id>      Stop only the runtime with this exact runtime ID.
   --limit <1-100>        Maximum projects returned by 'project list' (default 100).
+  --idempotency-key <k>  Idempotency key for a create/capture/commit write; otherwise
+                         taken from the input DTO or generated for this invocation.
+  --revision <n>         Draft revision a command must match (aliases: --if-match,
+  --if-match <n>         --expected-revision). Draft update requires one; when omitted
+  --expected-revision <n> it is read from the current draft first.
+  --reason <text>        Rejection reason for 'review reject' (or a reason field in --input).
+  --status <s>           Candidate status filter for 'review list' (default: pending-review).
   --version              Print the client version.
   --help, -h             Print this help.
 
@@ -275,10 +304,17 @@ impl ParsedArgs {
     }
 }
 
-/// The two command words, joined for envelopes and messages.
+/// The command words, joined for envelopes and messages. A trailing
+/// positional argument (a note or draft handle) is not part of the label.
 #[must_use]
 pub fn command_label(positionals: &[String]) -> String {
     match positionals {
+        [group, second, third, ..]
+            if matches!(group.as_str(), "note" | "notes")
+                && matches!(second.as_str(), "draft" | "drafts") =>
+        {
+            format!("{group} {second} {third}")
+        }
         [group, action, ..] => format!("{group} {action}"),
         [group] => group.clone(),
         _ => "projecta".to_string(),
