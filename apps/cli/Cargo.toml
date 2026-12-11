@@ -1,0 +1,21 @@
+[package]
+name = "projecta-cli"
+version = "1.0.1"
+edition = "2021"
+rust-version = "1.90"
+description = "Projecta local command-line client"
+license = "Apache-2.0"
+
+[lib]
+name = "projecta_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "projecta"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = { version = "=1.0.149", features = [] }
+
+[profile.release]
+lto = true

@@ -60,8 +60,9 @@ it is not current deployment guidance. Never report an unconfigured command as p
 Runtime người dùng hiện hành là Desktop Windows per-user; `ProjectaLocal.exe`
 là supervisor đóng gói, không phải business CLI. Bản phát hành `v1.0.0` vẫn
 dùng Java 21; candidate chưa phát hành `1.0.1` chuyển runtime đóng gói sang
-Temurin Java 25 với migration exact-tuple có backup. Rust `projecta` CLI chưa
-được triển khai. Xem [runbook Desktop local](docs/runbooks/sprint-7-local-experience.md)
+Temurin Java 25 với migration exact-tuple có backup. Rust `projecta` CLI tại
+`apps/cli` đã có entry lõi (runtime + project discovery) dùng chung runtime
+Desktop. Xem [runbook Desktop local](docs/runbooks/sprint-7-local-experience.md)
 và [Tech Stack](docs/initialization/06-Tech-Stack.md).
 
 ## Testing and Review

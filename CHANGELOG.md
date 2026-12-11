@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Added the Rust `projecta` command-line client for the shared local
+  runtime: explicit `runtime status/start/stop` plus `project
+  list/show/overview` bound per request to one project. Output is
+  human-readable by default or a single JSON document with
+  `--format json`/`--json`, with scripted exit codes and clean
+  stdout/stderr separation. See [apps/cli/README.md](apps/cli/README.md).
+
 ### Removed
 
 - Removed multi-user production sign-in and OpenBao/AppRole integration. The
