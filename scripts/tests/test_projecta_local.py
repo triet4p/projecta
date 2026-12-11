@@ -261,7 +261,8 @@ def test_stop_with_the_matching_runtime_id_requests_that_runtime(
     writes = _active_runtime(monkeypatch)
     launcher.request_stop(local_paths, expected_runtime_id=_RUNTIME_ID)
     assert [write["runtimeId"] for write in writes] == [_RUNTIME_ID]
-
+    assert writes[0]["managerPid"] == 4321
+    assert writes[0]["controlProtocol"] == launcher.projecta_runtime.CONTROL_PROTOCOL
 
 def test_stop_with_a_stale_or_foreign_runtime_id_refuses_without_writing(
     local_paths: launcher.ProjectaPaths, monkeypatch: pytest.MonkeyPatch
@@ -297,6 +298,18 @@ def test_stop_cli_binds_the_runtime_id_argument_to_the_active_runtime(
     assert launcher.main(["stop", "--runtime-id", "0" * 32]) == 2
     assert writes == []
     assert "PROCESS_OWNERSHIP_CONFLICT" in capsys.readouterr().err
+
+
+def test_stop_manager_pid_mismatch_refuses_without_writing(
+    local_paths: launcher.ProjectaPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    writes = _active_runtime(monkeypatch)
+
+    with pytest.raises(launcher.RuntimeFailure) as failure:
+        launcher.request_stop(local_paths, expected_manager_pid=1234)
+
+    assert failure.value.code == "PROCESS_OWNERSHIP_CONFLICT"
+    assert writes == []
 
 
 def test_api_readiness_probe_accepts_nested_dependency_latency() -> None:
@@ -486,6 +499,85 @@ def test_readiness_failure_log_keeps_only_safe_health_fields(tmp_path: Path) -> 
     assert "secret" not in log
 
 
+
+
+def test_owned_console_services_are_created_without_a_console_window() -> None:
+    """User-visible regression: no terminal may open for an owned service."""
+    if os.name != "nt":
+        return
+    flags = launcher._child_creation_flags()
+    assert flags & getattr(launcher.subprocess, "CREATE_NO_WINDOW", 0x0800_0000)
+    assert flags & getattr(launcher.subprocess, "CREATE_NEW_PROCESS_GROUP", 0x0000_0200)
+
+
+def test_supervise_tolerates_transient_probe_misses_but_aborts_on_sustained_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A live service missing one or two probes survives; three misses abort."""
+    monkeypatch.setattr(launcher.time, "sleep", lambda *_args: None)
+
+    def manager_with(api_statuses: list[int], postgres: int) -> tuple[launcher.RuntimeManager, list[str]]:
+        paths = launcher.ProjectaPaths(tmp_path / "package", tmp_path / "user-data")
+        manager = launcher.RuntimeManager(paths)
+        writes: list[str] = []
+        manager.host.check_alive = lambda _name: None  # type: ignore[method-assign]
+        manager._postgres_probe = lambda: postgres  # type: ignore[method-assign]
+        manager._write_status = lambda state, **_kwargs: writes.append(state)  # type: ignore[method-assign]
+        remaining = iter(api_statuses)
+
+        def fake_probe(url: str, **_kwargs: object) -> launcher.HttpProbeResult:
+            status = next(remaining) if "18732" in url else 200
+            return launcher.HttpProbeResult(status, None, None, 1)
+
+        monkeypatch.setattr(launcher, "_http_probe", fake_probe)
+        return manager, writes
+
+    manager, writes = manager_with([503, 503, 200], postgres=0)
+    stops = iter([False, False, False, True])
+    manager._consume_stop_request = lambda: next(stops)  # type: ignore[method-assign]
+    manager._supervise()
+    assert writes == ["ready"]
+
+    manager, writes = manager_with([503, 503, 503], postgres=0)
+    manager._consume_stop_request = lambda: False  # type: ignore[method-assign]
+    with pytest.raises(launcher.RuntimeFailure) as failure:
+        manager._supervise()
+    assert failure.value.code == "SERVICE_BECAME_UNREADY"
+    assert failure.value.service == "api"
+    assert writes == []
+
+    manager, writes = manager_with([200, 200, 200], postgres=1)
+    manager._consume_stop_request = lambda: False  # type: ignore[method-assign]
+    with pytest.raises(launcher.RuntimeFailure) as failure:
+        manager._supervise()
+    assert failure.value.code == "SERVICE_BECAME_UNREADY"
+    assert failure.value.service == "postgres"
+    assert writes == []
+
+
+def test_setup_task_and_postgres_probe_run_without_a_console_window(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Setup tasks and the readiness probe must not flash a console either."""
+    if os.name != "nt":
+        return
+    calls: list[dict[str, object]] = []
+
+    def fake_run(command: object, **kwargs: object) -> object:
+        calls.append(kwargs)
+        return launcher.subprocess.CompletedProcess(command, 0, stdout="")
+
+    monkeypatch.setattr(launcher.subprocess, "run", fake_run)
+    host = launcher.ProcessHost()
+    host.run_task("setup", [sys.executable, "-c", "pass"], os.environ, tmp_path, timeout=5)
+    paths = launcher.ProjectaPaths(tmp_path / "package", tmp_path / "user-data")
+    manager = launcher.RuntimeManager(paths)
+    manager.host.check_alive = lambda _name: None  # type: ignore[method-assign]
+    assert manager._postgres_probe() == 0
+    manager._wait_postgres_ready(timeout=5)
+    assert len(calls) == 3
+    for kwargs in calls:
+        assert int(kwargs["creationflags"]) & getattr(launcher.subprocess, "CREATE_NO_WINDOW", 0x0800_0000)  # type: ignore[arg-type]
 
 
 def test_process_host_sends_private_graceful_stop(tmp_path: Path) -> None:

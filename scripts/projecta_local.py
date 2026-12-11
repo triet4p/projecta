@@ -28,6 +28,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import cast
 
+import projecta_runtime
 import projecta_upgrade
 
 APP_VERSION = "1.0.1"
@@ -455,6 +456,12 @@ def _assign_windows_process_to_job(job: object | None, process: subprocess.Popen
         return False
 
 
+def _child_creation_flags() -> int:
+    """No console window for owned console services, however the manager was started."""
+    flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    return flags if os.name == "nt" else 0
+
+
 class ProcessHost:
     """Own child process handles in one Job Object; private stdin pipe is the graceful stop."""
 
@@ -489,7 +496,7 @@ class ProcessHost:
     ) -> ManagedProcess:
         if name in self.processes:
             raise RuntimeFailure("PROCESS_OWNERSHIP_CONFLICT", "A service process is already registered.", name)
-        creation_flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+        creation_flags = _child_creation_flags()
         try:
             process = subprocess.Popen(
                 list(command),
@@ -533,6 +540,7 @@ class ProcessHost:
                 encoding="ascii",
                 errors="replace",
                 timeout=timeout,
+                creationflags=_child_creation_flags(),
                 check=False,
             )
         except subprocess.TimeoutExpired as error:
@@ -1540,30 +1548,10 @@ class RuntimeManager:
         )
 
     def _wait_postgres_ready(self, timeout: float = 90.0) -> None:
-        binary = self.paths.runtime / "postgresql" / "bin" / "pg_isready.exe"
-        environment = self._environment()
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             self.host.check_alive("postgres")
-            try:
-                result = subprocess.run(
-                    [
-                        str(binary),
-                        "--host=127.0.0.1",
-                        f"--port={PORTS['postgres']}",
-                        "--username=projecta",
-                        "--dbname=postgres",
-                    ],
-                    env=environment,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=2,
-                    check=False,
-                )
-            except (OSError, subprocess.TimeoutExpired):
-                result = None
-            if result is not None and result.returncode == 0:
+            if self._postgres_probe() == 0:
                 return
             time.sleep(0.5)
         raise RuntimeFailure("SERVICE_READINESS_TIMEOUT", "PostgreSQL did not become ready.", "postgres")
@@ -1757,6 +1745,10 @@ class RuntimeManager:
             "semanticCore": f"http://127.0.0.1:{PORTS['semanticCore']}/health/ready",
             "api": f"http://127.0.0.1:{self.api_port}/health/ready",
         }
+        # Abort only after three consecutive missed probes: a service whose
+        # process is alive can miss one probe under cold-start load. A dead
+        # process still aborts at once via check_alive above each probe.
+        missed: dict[str, int] = {}
         while True:
             if self._consume_stop_request():
                 _append_safe_log(self.paths.log_file, "stop-requested")
@@ -1765,13 +1757,22 @@ class RuntimeManager:
                 self.host.check_alive(service)
                 probe_timeout = READINESS_PROBE_TIMEOUTS.get(service, HTTP_PROBE_TIMEOUT_SECONDS)
                 probe = _http_probe(url, timeout=probe_timeout, capture_error_body=service == "api")
-                if probe.status_code != 200:
-                    _append_readiness_failure(self.paths.log_file, service, probe_timeout, probe)
+                if probe.status_code == 200:
+                    missed[service] = 0
+                    continue
+                _append_readiness_failure(self.paths.log_file, service, probe_timeout, probe)
+                missed[service] = missed.get(service, 0) + 1
+                if missed[service] >= 3:
                     raise RuntimeFailure("SERVICE_BECAME_UNREADY", "A service stopped reporting readiness.", service)
             self.host.check_alive("postgres")
-            if self._postgres_probe() != 0:
-                raise RuntimeFailure("SERVICE_BECAME_UNREADY", "PostgreSQL stopped reporting readiness.", "postgres")
-            self._write_status("ready")
+            if self._postgres_probe() == 0:
+                missed["postgres"] = 0
+            else:
+                missed["postgres"] = missed.get("postgres", 0) + 1
+                if missed["postgres"] >= 3:
+                    raise RuntimeFailure("SERVICE_BECAME_UNREADY", "PostgreSQL stopped reporting readiness.", "postgres")
+            if not any(missed.values()):
+                self._write_status("ready")
             time.sleep(2)
 
     def _postgres_probe(self) -> int:
@@ -1784,6 +1785,7 @@ class RuntimeManager:
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=2,
+                creationflags=_child_creation_flags(),
                 check=False,
             ).returncode
         except (OSError, subprocess.TimeoutExpired):
@@ -1794,7 +1796,11 @@ class RuntimeManager:
             value = load_json(self.paths.stop_file, "STOP_REQUEST_INVALID")
         except RuntimeFailure:
             return False
-        if value.get("runtimeId") != self.runtime_id:
+        if (
+            value.get("controlProtocol") != projecta_runtime.CONTROL_PROTOCOL
+            or value.get("runtimeId") != self.runtime_id
+            or value.get("managerPid") != os.getpid()
+        ):
             return False
         self.paths.stop_file.unlink(missing_ok=True)
         return True
@@ -2057,8 +2063,13 @@ class RuntimeManager:
         }
         document: dict[str, object] = {
             "formatVersion": 1,
+            "controlProtocol": projecta_runtime.CONTROL_PROTOCOL,
+            "packageVersion": APP_VERSION,
+            "dataRoot": str(self.paths.data_root.resolve()),
+            "packageRoot": str(self.paths.package_root.resolve()),
             "runtimeId": self.runtime_id,
             "managerPid": os.getpid(),
+            "managerStartTime": projecta_runtime.process_start_time(os.getpid()),
             "state": state,
             "updatedAt": _utc_now(),
             "url": f"http://127.0.0.1:{self.api_port}/" if state == "ready" else None,
@@ -2489,6 +2500,7 @@ $shortcut.Save()
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             timeout=30,
+            creationflags=_child_creation_flags(),
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -2554,7 +2566,11 @@ def _prepare_first_run_workspace(
     workspace registry, no installation record.
     """
     fresh_workspace = not paths.local_config.is_file()
-    selected_name = _validate_first_run_display_name(workspace_name) if fresh_workspace else None
+    selected_name = (
+        _validate_first_run_display_name(workspace_name if workspace_name is not None else FIRST_RUN_DISPLAY_NAME)
+        if fresh_workspace
+        else None
+    )
     paths.ensure_user_directories()
     has_installation = paths.installation_config.exists()
     if has_installation:
@@ -2650,12 +2666,15 @@ def request_stop(
     paths: ProjectaPaths,
     *,
     expected_runtime_id: str | None = None,
+    expected_manager_pid: int | None = None,
 ) -> None:
     """Request the active runtime's reverse-order graceful shutdown.
 
-    `expected_runtime_id` binds the request to one exact published runtime
-    identity (contract §3.3): when the shared status names a different runtime,
-    the request is refused instead of writing another runtime's stop file.
+    The optional identity bindings (runtime ID and manager PID) make the request
+    target one exact published runtime. When the shared status names a different
+    runtime, the request is refused instead of writing another runtime's stop
+    file; a caller that did not start the runtime still uses this explicit
+    identity-bound path.
     """
     if not runtime_is_active(paths):
         print("Projecta Local is stopped; its data remains in the per-user data directory.")
@@ -2665,38 +2684,55 @@ def request_stop(
     except RuntimeFailure as error:
         raise RuntimeFailure("RUNTIME_STATUS_INVALID", "The active manager has not published a readable status file yet.") from error
     runtime_id = status.get("runtimeId")
-    if not isinstance(runtime_id, str) or not runtime_id:
+    manager_pid = status.get("managerPid")
+    if (
+        not isinstance(runtime_id, str)
+        or not runtime_id
+        or type(manager_pid) is not int
+        or manager_pid <= 0
+    ):
         raise RuntimeFailure("RUNTIME_STATUS_INVALID", "The active manager status is invalid.")
-    if expected_runtime_id is not None and runtime_id != expected_runtime_id:
+    if (expected_runtime_id is not None and runtime_id != expected_runtime_id) or (
+        expected_manager_pid is not None and manager_pid != expected_manager_pid
+    ):
         raise RuntimeFailure(
             "PROCESS_OWNERSHIP_CONFLICT",
             "The active Projecta Local runtime is not the requested runtime; no stop was requested.",
         )
-    atomic_json(paths.stop_file, {"runtimeId": runtime_id, "requestedAt": _utc_now()})
+    atomic_json(
+        paths.stop_file,
+        {
+            "controlProtocol": projecta_runtime.CONTROL_PROTOCOL,
+            "runtimeId": runtime_id,
+            "managerPid": manager_pid,
+            "requestedAt": _utc_now(),
+        },
+    )
     print("Graceful stop requested. The running launcher will stop dependent services in reverse order.")
 
 
-def show_status(paths: ProjectaPaths) -> None:
-    active = runtime_is_active(paths)
-    try:
-        status = load_json(paths.status_file, "RUNTIME_STATUS_INVALID")
-    except RuntimeFailure:
-        status = {"state": "stopped", "services": {}}
-    state = status.get("state") if active else "stopped"
-    print(f"Projecta Local: {state}")
-    if state == "ready":
+def show_status(paths: ProjectaPaths, *, json_output: bool = False) -> None:
+    discovery = projecta_runtime.discover(
+        paths,
+        api_port=PORTS["api"],
+        package_version=APP_VERSION,
+    )
+    if json_output:
+        print(json.dumps(projecta_runtime.status_payload(discovery), ensure_ascii=False))
+        return
+    print(f"Projecta Local: {discovery.state}")
+    if discovery.state == "ready":
         print(f"Browser: http://127.0.0.1:{PORTS['api']}/")
-    failure_code = status.get("failureCode")
-    if isinstance(failure_code, str):
-        print(f"Diagnostic code: {failure_code}")
+    if discovery.code is not None:
+        print(f"Diagnostic code: {discovery.code}")
+    if discovery.stale_status:
+        print("Stale status: the published record has no live runtime lock; no runtime is attached.")
     if not paths.local_config.is_file():
         print("First-run workspace: not provisioned yet; start provisions the approved first-run workspace on a fresh data directory.")
-    services = status.get("services")
-    if isinstance(services, dict):
-        for name in sorted(services):
-            value = services[name]
-            if isinstance(name, str) and isinstance(value, str):
-                print(f"  {name}: {value if active else 'stopped'}")
+    if discovery.identity is not None:
+        for name in sorted(discovery.identity.services):
+            state = discovery.identity.services[name]
+            print(f"  {name}: {state if discovery.active else 'stopped'}")
 
 
 def _create_snapshot(paths: ProjectaPaths) -> str:
@@ -2717,13 +2753,25 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Provision the first-run workspace in the main window without installing OS shortcuts",
     )
     provision_parser.add_argument("--workspace-name", help=argparse.SUPPRESS)
-    commands.add_parser("start", help="Start and supervise the local Projecta services")
+    start = commands.add_parser("start", help="Start and supervise the local Projecta services")
+    start.add_argument(
+        "--detach",
+        action="store_true",
+        help="Start the shared supervisor detached, wait for readiness, and return without owning it",
+    )
+    start.add_argument("--json", action="store_true", help="Print the sanitized status document (with --detach)")
     stop = commands.add_parser("stop", help="Request reverse-order graceful shutdown")
     stop.add_argument(
         "--runtime-id",
         help="Stop only the runtime with this exact runtimeId; refuse when the active runtime differs",
     )
-    commands.add_parser("status", help="Show local service readiness without changing data")
+    stop.add_argument(
+        "--manager-pid",
+        type=int,
+        help="Stop only the runtime whose published manager PID is this exact process",
+    )
+    status = commands.add_parser("status", help="Show local service readiness without changing data")
+    status.add_argument("--json", action="store_true", help="Print the sanitized status document")
     backup = commands.add_parser("backup", help="Create or restore a stopped-runtime state snapshot")
     backup_commands = backup.add_subparsers(dest="backup_command", required=True)
     backup_commands.add_parser("create", help="Create a quiesced, hash-verified local snapshot")
@@ -2766,9 +2814,29 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print("Projecta workspace is already provisioned; the existing workspace was left unchanged.")
             return 0
         if args.command == "start":
-            return RuntimeManager(paths).start()
+            if not args.detach:
+                return RuntimeManager(paths).start()
+            outcome = projecta_runtime.start_detached(
+                paths,
+                api_port=PORTS["api"],
+                package_version=APP_VERSION,
+                script_path=Path(__file__).resolve(),
+            )
+            if args.json:
+                payload = projecta_runtime.status_payload(outcome.discovery)
+                payload["spawned"] = outcome.spawned
+                print(json.dumps(payload, ensure_ascii=False))
+            elif outcome.spawned:
+                print(f"Projecta Local is ready at http://127.0.0.1:{PORTS['api']}/")
+            else:
+                print(f"Projecta Local is already ready at http://127.0.0.1:{PORTS['api']}/")
+            return 0
         if args.command == "stop":
-            request_stop(paths, expected_runtime_id=args.runtime_id)
+            request_stop(
+                paths,
+                expected_runtime_id=args.runtime_id,
+                expected_manager_pid=args.manager_pid,
+            )
             return 0
         if args.command == "update":
             apply_update(paths, Path(str(args.package)))
@@ -2779,7 +2847,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             migrate_installation(paths, manifest)
             return 0
         if args.command == "status":
-            show_status(paths)
+            show_status(paths, json_output=args.json)
             return 0
         if args.command == "backup" and args.backup_command == "create":
             backup_id = _create_snapshot(paths)
@@ -2792,6 +2860,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Snapshot restored. The pre-restore state was retained at: {previous}")
             return 0
         raise RuntimeFailure("COMMAND_INVALID", "The requested Projecta Local command is invalid.")
+    except projecta_runtime.RuntimeControlError as error:
+        print(f"Projecta Local: {error.message} [{error.code}]", file=sys.stderr)
+        return 2
     except RuntimeFailure as error:
         print(f"Projecta Local: {error.message} [{error.code}]", file=sys.stderr)
         return 3 if error.code == "UPDATE_COMMITTED_RECOVERY_REQUIRED" else 2
