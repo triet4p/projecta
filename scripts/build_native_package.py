@@ -103,6 +103,10 @@ SOURCE_INPUT_PATHS = (
     "scripts/vc_runtime_prerequisite.ps1",
     "scripts/webview2_runtime_prerequisite.ps1",
     "scripts/projecta-setup.nsi",
+    "apps/cli/src",
+    "apps/cli/Cargo.toml",
+    "apps/cli/Cargo.lock",
+    "scripts/install_layout.py",
 )
 SOURCE_IGNORED_DIRS = {"__pycache__", ".pytest_cache", ".ruff_cache"}
 RUNTIME_ARCHIVE_SOURCES = {
@@ -316,6 +320,8 @@ def _write_source_provenance(
             ("scripts/vc_runtime_prerequisite.ps1", "runtime/vc_runtime_prerequisite.ps1"),
             ("scripts/webview2_runtime_prerequisite.ps1", "runtime/webview2_runtime_prerequisite.ps1"),
             ("PyInstaller ProjectaLocal entry point", "ProjectaLocal.exe"),
+            ("cargo-built CLI release binary", "cli/projecta.exe"),
+            ("scripts/install_layout.py", "projecta/scripts/install_layout.py"),
         )
     ]
     document = {
@@ -724,6 +730,26 @@ def _stage_tauri_desktop(package: Path) -> dict[str, object]:
     shutil.copy2(source, destination)
     return {
         "path": "Projecta.exe",
+        "size": destination.stat().st_size,
+        "sha256": sha256(destination),
+    }
+
+CLI_BINARY_NAME = "projecta.exe"
+
+
+def _stage_cli_binary(package: Path) -> dict[str, object]:
+    source = ROOT / "apps" / "cli" / "target" / "release" / CLI_BINARY_NAME
+    destination = package / "cli" / CLI_BINARY_NAME
+    if source.is_symlink() or not source.is_file():
+        raise SystemExit(
+            "the CLI release binary is missing; run cargo build --release in apps/cli first."
+        )
+    if destination.is_symlink() or destination.exists():
+        raise SystemExit("the packaged cli/projecta.exe output already exists or is unsafe.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
+    return {
+        "path": "cli/projecta.exe",
         "size": destination.stat().st_size,
         "sha256": sha256(destination),
     }
@@ -1760,6 +1786,7 @@ def stage_project(dest: Path, pinned_license_files: dict[str, Path] | None = Non
     scripts.mkdir(parents=True)
     shutil.copy2(ROOT / "scripts" / "bootstrap_fuseki.py", scripts / "bootstrap_fuseki.py")
     shutil.copy2(ROOT / "scripts" / "projecta_local.py", scripts / "projecta_local.py")
+    shutil.copy2(ROOT / "scripts" / "install_layout.py", scripts / "install_layout.py")
     web_src = ROOT / "apps" / "web" / "dist"
     if not (web_src / "index.html").is_file():
         raise SystemExit("compiled SPA is missing; build apps/web first")
@@ -2338,6 +2365,7 @@ def verify_assembled(
         package / "projecta" / "web" / "runtime-manifest.json",
         package / "ProjectaLocal.exe",
         package / "Projecta.exe",
+        package / "cli" / "projecta.exe",
         package / "PROJECTA-LICENSE.txt",
         package / "runtime-manifest.json",
         package / "runtime" / "source-provenance.json",
@@ -2418,6 +2446,8 @@ def verify_assembled(
         "runtime/webview2_runtime_prerequisite.ps1",
         "ProjectaLocal.exe",
         "Projecta.exe",
+        "cli/projecta.exe",
+        "projecta/scripts/install_layout.py",
     }
     if (
         not isinstance(derived_outputs, list)
@@ -2650,6 +2680,7 @@ def main(argv: list[str] | None = None) -> int:
     frozen_vc_inputs = _freeze_launcher(package, trust_dir)
     _complete_vc_runtime_inventory(package, source_vc_files, frozen_vc_inputs)
     _stage_tauri_desktop(package)
+    _stage_cli_binary(package)
     authenticode_config = signing.get("authenticode") if signing is not None else None
     assert signing is None or isinstance(authenticode_config, (dict, type(None)))
     authenticode_signing = _sign_authenticode_images(package, authenticode_config) if authenticode_config is not None else None

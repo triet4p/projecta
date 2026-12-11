@@ -18,6 +18,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -289,6 +290,14 @@ def _signed_release_manifest(
     sys.path.insert(0, str(ROOT / "scripts"))
     import build_windows_installer as installer
     import projecta_local as launcher
+    cli_path = package / "cli" / "projecta.exe"
+    cli_path.parent.mkdir(parents=True, exist_ok=True)
+    cli_path.write_bytes(b"fixture-cli\n")
+    cli_record = {
+        "path": "cli/projecta.exe",
+        "size": cli_path.stat().st_size,
+        "sha256": hashlib.sha256(cli_path.read_bytes()).hexdigest(),
+    }
 
     manifest = {
         "formatVersion": 1,
@@ -311,7 +320,7 @@ def _signed_release_manifest(
             "sourceFilesSha256": "y",
         },
         "noticeFiles": [],
-        "files": [],
+        "files": [cli_record],
     }
     manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
     (package / "runtime-manifest.json").write_bytes(manifest_bytes)
@@ -504,3 +513,148 @@ def test_installer_validate_refuses_signed_release_without_configured_anchor(
 
     assert "trust anchor is not configured" in str(failure.value)
     assert launcher.RELEASE_UPDATE_PUBLIC_KEY_B64 is None
+
+
+def test_installer_cli_gate_refuses_package_without_cli_binary(tmp_path: Path) -> None:
+    """A package with no cli/projecta.exe cannot front the per-user PATH entry."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_windows_installer as installer
+
+    package = tmp_path / "package"
+    package.mkdir()
+
+    with pytest.raises(SystemExit, match="does not contain its manifested CLI binary"):
+        installer._require_cli_payload(package, {"files": []})
+
+
+def test_installer_cli_gate_refuses_manifest_that_does_not_bind_cli(tmp_path: Path) -> None:
+    """A substituted or unrecorded CLI binary refuses against the manifest record."""
+    import hashlib
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_windows_installer as installer
+
+    package = tmp_path / "package"
+    cli_path = package / "cli" / "projecta.exe"
+    cli_path.parent.mkdir(parents=True)
+    cli_path.write_bytes(b"real-cli\n")
+    record = {
+        "path": "cli/projecta.exe",
+        "size": cli_path.stat().st_size,
+        "sha256": hashlib.sha256(b"other-cli\n").hexdigest(),
+    }
+
+    with pytest.raises(SystemExit, match="does not match its manifest record"):
+        installer._require_cli_payload(package, {"files": [record]})
+    with pytest.raises(SystemExit, match="does not bind"):
+        installer._require_cli_payload(package, {"files": []})
+
+
+def _wait_until(predicate, timeout: float = 30.0) -> bool:
+    """Wait for an asynchronous uninstaller temp copy to finish.
+
+    A silent NSIS uninstaller returns as soon as its temp-dir copy is
+    spawned; the actual cleanup runs in that copy, so tests observe
+    the filesystem outcome with a bounded deadline.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.1)
+    return bool(predicate())
+
+def _compile_uninstaller_probe(tmp_path: Path, *, inside_version_dir: bool) -> Path:
+    """Compile a probe replicating a previous uninstaller's cleanup shape.
+
+    The shipped previous uninstaller sits beside the version
+    directories and cleans up with ``RMDir /r $INSTDIR`` plus
+    ``RMDir $INSTDIR\\..``; in an uninstaller NSIS sets $INSTDIR to the
+    uninstaller's own directory. The probe writes marker files for a
+    previous version, a current version, and a stable cli directory,
+    then emits the uninstaller either beside the version directories
+    (the shipped previous placement) or inside the previous version
+    directory (the placement the current installer relocates to).
+    """
+    root = tmp_path / "Programs" / "Projecta"
+    uninstaller_path = (
+        "$INSTDIR\\uninstall-prev.exe" if inside_version_dir else "$INSTDIR\\..\\uninstall-prev.exe"
+    )
+    script = tmp_path / "uninstaller-probe.nsi"
+    script.write_text(
+        "Unicode true\n"
+        'Name "UninstallerProbe"\n'
+        f'OutFile "{tmp_path / "probe.exe"}"\n'
+        f'InstallDir "{root / "prev"}"\n'
+        "RequestExecutionLevel user\n"
+        "ShowInstDetails show\n"
+        'Section "install"\n'
+        '  CreateDirectory "$INSTDIR\\..\\current"\n'
+        '  CreateDirectory "$INSTDIR\\..\\cli"\n'
+        '  FileOpen $0 "$INSTDIR\\Projecta.exe" w\n'
+        '  FileWrite $0 "previous version"\n'
+        "  FileClose $0\n"
+        '  FileOpen $0 "$INSTDIR\\..\\current\\Projecta.exe" w\n'
+        '  FileWrite $0 "current version"\n'
+        "  FileClose $0\n"
+        '  FileOpen $0 "$INSTDIR\\..\\cli\\projecta.exe" w\n'
+        '  FileWrite $0 "stable cli"\n'
+        "  FileClose $0\n"
+        f'  WriteUninstaller "{uninstaller_path}"\n'
+        "SectionEnd\n"
+        'Section "uninstall"\n'
+        '  RMDir /r "$INSTDIR"\n'
+        '  RMDir "$INSTDIR\\.."\n'
+        "SectionEnd\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "probe.exe"
+    completed = subprocess.run(
+        [str(NSIS_COMPILER), str(script)],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr[-2000:]
+    assert output.is_file()
+    return root
+
+
+@pytest.mark.skipif(os.name != "nt" or not NSIS_COMPILER.is_file(), reason="pinned NSIS toolchain is required")
+def test_previous_uninstaller_beside_versions_deletes_shared_parent(tmp_path: Path) -> None:
+    """The shipped previous placement recursively deletes the shared parent.
+
+    This replicates the real previous uninstaller's reach: placed
+    beside the version directories, its $INSTDIR is the shared parent,
+    so a later previous-version uninstall removes the current version
+    and the stable cli directory too. Documented hazard; the shipped
+    installer mitigates it by relocating previous uninstallers.
+    """
+    root = _compile_uninstaller_probe(tmp_path, inside_version_dir=False)
+    _run_silent(tmp_path / "probe.exe")
+    assert (root / "cli" / "projecta.exe").is_file()
+
+    _run_silent(root / "uninstall-prev.exe")
+
+    assert _wait_until(lambda: not root.exists())
+
+
+@pytest.mark.skipif(os.name != "nt" or not NSIS_COMPILER.is_file(), reason="pinned NSIS toolchain is required")
+def test_relocated_previous_uninstaller_removes_only_its_version(tmp_path: Path) -> None:
+    """Relocated inside its version directory, the same cleanup stays scoped.
+
+    The current installer moves previous uninstallers into their own
+    version directory at upgrade time; there $INSTDIR is that
+    directory, so running it removes only the superseded version and
+    leaves the current version and stable cli directory intact.
+    """
+    root = _compile_uninstaller_probe(tmp_path, inside_version_dir=True)
+    _run_silent(tmp_path / "probe.exe")
+    assert (root / "cli" / "projecta.exe").is_file()
+
+    _run_silent(root / "prev" / "uninstall-prev.exe")
+
+    assert _wait_until(lambda: not (root / "prev").exists())
+    assert (root / "current" / "Projecta.exe").is_file()
+    assert (root / "cli" / "projecta.exe").is_file()

@@ -396,9 +396,13 @@ projecta project overview --project $project --json | ConvertFrom-Json
 
 The client resolves the data root from `PROJECTA_LAUNCHER_DATA_ROOT` or
 `%LOCALAPPDATA%\Projecta`, and the package root from
-`PROJECTA_DESKTOP_PACKAGE_ROOT` / `PROJECTA_LAUNCHER_PACKAGE_ROOT`, from a
-packaged `ProjectaLocal.exe` beside the executable, or from a source
-checkout ancestor holding `scripts/projecta_local.py`.
+`PROJECTA_DESKTOP_PACKAGE_ROOT` / `PROJECTA_LAUNCHER_PACKAGE_ROOT`, from
+the installer-written `active-package.json` pointer beside the installed
+stable CLI (trusted only when its client version matches and the package
+manifest digest still verifies), from a packaged `ProjectaLocal.exe`
+beside the executable or in its parent package directory, or from a
+source checkout ancestor holding `scripts/projecta_local.py`. It never
+searches the current directory or PATH for a package.
 
 A runtime is trusted only when the per-user lock is held, the published
 `state/runtime.json` binds this exact data root (and package root when one
@@ -424,6 +428,11 @@ cargo test --manifest-path apps/cli/Cargo.toml
 cargo clippy --manifest-path apps/cli/Cargo.toml --all-targets -- -D warnings
 ```
 
-The binary is `projecta` (`projecta.exe` on Windows). Shipping it beside
-the Desktop and wiring the per-user install/PATH entry is a separate
-packaging step; this crate is the console entry itself.
+The binary is `projecta` (`projecta.exe` on Windows). The native package
+build stages this release binary as the manifested `cli/projecta.exe`;
+the per-user installer copies it to the stable
+`%LOCALAPPDATA%\Programs\Projecta\cli` directory, adds only that
+directory (once) to the user PATH, and writes the active-package pointer
+there. Desktop (`Projecta.exe`) and the supervisor (`ProjectaLocal.exe`)
+stay in the version directory off PATH, so Windows case-insensitivity
+can never route `projecta` to the Desktop binary.

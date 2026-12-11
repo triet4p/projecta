@@ -274,9 +274,34 @@ def _validate_package(package: Path) -> dict[str, Any]:
         raise SystemExit(f"the package does not satisfy the runtime distribution contract: {error.code}") from error
     finally:
         launcher.RELEASE_UPDATE_PUBLIC_KEY_B64 = previous_anchor
+    _require_cli_payload(package, manifest)
     package_provenance = _package_source_provenance(package, manifest)
     _require_tauri_input_agreement(package_provenance)
     return manifest
+
+
+def _require_cli_payload(package: Path, manifest: dict[str, Any]) -> None:
+    """Require the manifested real CLI binary the installer promotes to PATH.
+
+    The stable ``cli`` directory on the user PATH receives a copy of
+    ``cli/projecta.exe`` from the package; the installer refuses any
+    package whose manifest does not bind that exact file, so the PATH
+    entry can never front an unmanifested or substituted binary.
+    """
+    cli_path = package / "cli" / "projecta.exe"
+    if cli_path.is_symlink() or not cli_path.is_file():
+        raise SystemExit("the package does not contain its manifested CLI binary (cli/projecta.exe).")
+    records = [
+        record
+        for record in manifest.get("files", [])
+        if isinstance(record, dict) and isinstance(record.get("path"), str)
+        and record["path"].casefold() == "cli/projecta.exe"
+    ]
+    if len(records) != 1:
+        raise SystemExit("the package manifest does not bind cli/projecta.exe exactly once.")
+    record = records[0]
+    if record.get("size") != cli_path.stat().st_size or record.get("sha256") != _sha256(cli_path):
+        raise SystemExit("the packaged CLI binary does not match its manifest record.")
 
 
 def _trust_transition_values(package: Path, manifest: dict[str, Any]) -> dict[str, str]:
@@ -392,6 +417,7 @@ def main(argv: list[str] | None = None) -> int:
             _source_file_record(ROOT / "scripts" / "build_windows_installer.py"),
             _source_file_record(script),
             _source_file_record(Path(launcher.__file__)),
+            _source_file_record(ROOT / "scripts" / "install_layout.py"),
         ],
         key=lambda entry: str(entry["path"]).casefold(),
     )
@@ -447,6 +473,7 @@ def main(argv: list[str] | None = None) -> int:
             _source_file_record(ROOT / "scripts" / "build_windows_installer.py"),
             _source_file_record(script),
             _source_file_record(Path(launcher.__file__)),
+            _source_file_record(ROOT / "scripts" / "install_layout.py"),
         ],
         key=lambda entry: str(entry["path"]).casefold(),
     )
@@ -475,6 +502,10 @@ def main(argv: list[str] | None = None) -> int:
         ),
         "installScope": "Projecta is per-user and not elevated; installing Microsoft's WebView2 or Visual C++ prerequisite may request UAC after user consent.",
         "installDirectory": "%LOCALAPPDATA%\\Programs\\Projecta\\1.0.1",
+        "cliDirectory": "%LOCALAPPDATA%\\Programs\\Projecta\\cli",
+        "cliUserPathEntry": "cli directory added once to HKCU Environment PATH by the installer; no system PATH change",
+        "activePackagePointer": "%LOCALAPPDATA%\\Programs\\Projecta\\cli\\active-package.json",
+        "desktopDirectory": "%LOCALAPPDATA%\\Programs\\Projecta\\1.0.1 (Projecta.exe; supervisor ProjectaLocal.exe stays off PATH)",
         "mutableDataDirectory": "%LOCALAPPDATA%\\Projecta",
         "uninstallRetainsMutableData": True,
     }

@@ -15,6 +15,10 @@ khai hiện hành. Xem [Tech Stack](docs/initialization/06-Tech-Stack.md) và
 Gói hiện hành dùng Desktop Tauri và Rust `projecta` CLI
 ([`apps/cli`](apps/cli/README.md)) trên cùng một runtime local;
 `ProjectaLocal.exe` là supervisor nội bộ của gói, không phải business CLI.
+Khi cài qua installer per-user, Desktop nằm trong thư mục phiên bản còn
+CLI thật nằm ở `Programs\Projecta\cli` — thư mục duy nhất installer thêm
+một lần vào PATH người dùng; `active-package.json` cạnh CLI chỉ về đúng
+gói đang hiệu lực.
 Bản phát hành `v1.0.0` vẫn dùng Java 21; candidate chưa phát hành `1.0.1`
 dùng Temurin JRE 25 và chỉ chuyển sang trust identity mới qua installer
 per-user do owner chủ động chạy, xác nhận fingerprint và kiểm hash trước khi

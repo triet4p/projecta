@@ -48,6 +48,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   reports `alreadyImported` instead of creating a second copy, and
   archive plaintext warnings are surfaced. See
   [apps/cli/README.md](apps/cli/README.md).
+- Installed the Desktop and CLI entry points side by side without a name
+  collision: the per-user installer keeps Desktop and the supervisor in
+  the version directory, places the real `projecta` CLI in a stable
+  `Programs\Projecta\cli` directory added once to the user PATH, and
+  points that CLI at the active package through a digest-verified
+  pointer file. Repeat installs and repairs keep a single PATH entry,
+  a failed activation restores the previous CLI, pointer, and PATH, and
+  previous versions' uninstallers are relocated into their own version
+  directories at upgrade time so running one cannot delete the current
+  installation.
+  See [apps/cli/README.md](apps/cli/README.md).
 
 ### Removed
 

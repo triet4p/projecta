@@ -149,6 +149,14 @@ migrationCommitted:
   MessageBox MB_ICONEXCLAMATION|MB_OK "The candidate data tuple committed before setup was interrupted. Setup will activate the candidate package; v1.0.0 must not be started against this data."
 
 migrationReady:
+  ; Activate the stable CLI directory, active-package pointer, and the
+  ; per-user PATH entry only after the data migration has committed.
+  ; The helper restores the previous CLI/pointer/PATH exactly on failure.
+  ExecWait '"$INSTDIR\runtime\python\python.exe" "$INSTDIR\projecta\scripts\install_layout.py" install --package-root "$INSTDIR" --cli-dir "$INSTDIR\..\cli" --manifest-sha256 ${TARGET_MANIFEST_SHA256}' $1
+  IfErrors layoutActivationFailed
+  StrCmp $1 0 layoutReady layoutActivationFailed
+
+layoutReady:
   StrCmp $HadPrevious 1 removePrevious cleanupTempPrevious
 
 cleanupTempPrevious:
@@ -160,6 +168,34 @@ removePrevious:
 
 finishCommit:
   SetOutPath "$INSTDIR"
+  ; A previous version's uninstaller sits beside the version
+  ; directories, so when it runs NSIS gives it the shared parent as
+  ; $INSTDIR and its recursive cleanup would delete this install and
+  ; the stable cli directory. Move each previous uninstaller into its
+  ; own version directory, where the same cleanup resolves $INSTDIR
+  ; to that directory only, and repoint its registered uninstall
+  ; string there when such an entry already exists.
+  FindFirst $4 $0 "$INSTDIR\..\uninstall-*.exe"
+relocatePreviousUninstaller:
+  StrCmp $0 "" relocateDone
+  StrCmp $0 "uninstall-1.0.1.exe" relocateNext
+  StrLen $1 $0
+  IntOp $1 $1 - 14
+  StrCpy $2 $0 $1 10
+  IfFileExists "$INSTDIR\..\$2\*" 0 relocateNext
+  Rename "$INSTDIR\..\$0" "$INSTDIR\..\$2\$0"
+  IfErrors relocateNext
+  ClearErrors
+  ReadRegStr $3 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Projecta-$2-Release" "UninstallString"
+  IfErrors relocateNext
+  StrCmp $3 "" relocateNext
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Projecta-$2-Release" "UninstallString" "$\"$INSTDIR\..\$2\$0$\""
+  Goto relocateNext
+relocateNext:
+  FindNext $4 $0
+  Goto relocatePreviousUninstaller
+relocateDone:
+  FindClose $4
   WriteUninstaller "$INSTDIR\..\uninstall-1.0.1.exe"
   CreateDirectory "$SMPROGRAMS\Projecta"
   CreateShortCut "$SMPROGRAMS\Projecta\Projecta.lnk" "$PowerShell" "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $\"$INSTDIR\ProjectaStart.ps1$\"" "$INSTDIR\Projecta.exe" 0 SW_SHOWNORMAL "" "Projecta 1.0.1"
@@ -171,6 +207,11 @@ finishCommit:
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   Goto installComplete
+
+layoutActivationFailed:
+  MessageBox MB_ICONSTOP|MB_OK "Projecta could not safely activate the command-line entry point. The previous CLI binary, active-package pointer, and per-user PATH were restored, and the previous application folder was retained; candidate files are retained for diagnosis. If setup was interrupted, do not launch v1.0.0 until you verify whether the installation record committed. Retry setup or follow the exact-tuple recovery runbook."
+  SetErrorLevel 36
+  Abort
 
 confirmationPathBlocked:
   MessageBox MB_ICONSTOP|MB_OK "Projecta could not safely prepare the owner-confirmation record. No data migration was run. Remove or inspect the stale transition record, then rerun this installer interactively."
@@ -227,6 +268,9 @@ Section "Uninstall"
   ; version, and remove the shared shortcut only when it launches this install.
   StrCpy $VersionDir "$INSTDIR\1.0.1"
   StrCpy $PowerShell "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe"
+  ; Remove the stable CLI, pointer, and PATH entry only when they belong
+  ; to this version; a newer active package keeps them untouched.
+  ExecWait '"$VersionDir\runtime\python\python.exe" "$VersionDir\projecta\scripts\install_layout.py" uninstall --package-root "$VersionDir" --cli-dir "$INSTDIR\cli"' $2
   IfFileExists "$SMPROGRAMS\Projecta\Projecta.lnk" 0 shortcutCleanupDone
   ; A short temp script avoids NSIS's 1024-character command-string limit while
   ; still inspecting the real shortcut target. If it cannot be written, the
@@ -248,6 +292,7 @@ shortcutCleanupDone:
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
   Delete "$INSTDIR\uninstall-1.0.1.exe"
   RMDir /r "$VersionDir"
+  RMDir "$INSTDIR\cli"
   RMDir "$INSTDIR"
   MessageBox MB_ICONINFORMATION|MB_OK "Projecta application files and shortcuts were removed. Your mutable workspace, databases, secrets, and evidence under %LOCALAPPDATA%\Projecta were intentionally retained. Back up and review that data before deleting it yourself."
 SectionEnd
