@@ -39,6 +39,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   states; disabled or forbidden installations refuse explicitly, and
   connector secrets never pass through this client. See
   [apps/cli/README.md](apps/cli/README.md).
+- Added portable project transfer to the command-line client:
+  `project export` writes a verified portable archive (size and SHA-256
+  checked against the server before the file is kept), and
+  `project import preview/apply/status/cancel` moves an archive into
+  this installation behind an explicit `--confirm`. Previews are
+  read-only and digest-verified, a repeated import of the same archive
+  reports `alreadyImported` instead of creating a second copy, and
+  archive plaintext warnings are surfaced. See
+  [apps/cli/README.md](apps/cli/README.md).
 
 ### Removed
 

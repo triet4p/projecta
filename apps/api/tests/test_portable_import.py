@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import cast
 
 import pytest
 from fastapi import FastAPI
@@ -232,3 +233,92 @@ def test_successful_publication_requests_no_restart(tmp_path) -> None:
     assert not hasattr(ProjectPortableImportService, "_request_runtime_restart")
     assert not hasattr(ProjectPortableImportService, "_request_recovery_restart")
     assert not (tmp_path / "state" / "import-restart.json").exists()
+
+
+def test_restore_postgres_writes_capability_snapshot_as_object() -> None:
+    """Restored installations read back through the repository mapping.
+
+    The exporter emits the snapshot's inner ``capabilities`` list; the
+    importer must store the full ``{"capabilities": [...]}`` object the
+    JSON column and repository mapping expect. Storing the bare list
+    made every post-import connector read fail.
+    """
+    from types import SimpleNamespace
+
+    from sqlalchemy import create_engine, select
+
+    from projecta_api.configuration.storage import OperationalDatabase
+    from projecta_api.evidence.local import LocalEvidenceStore
+    from projecta_api.operational.schema import (
+        ConnectorAuditRecord,
+        ConnectorCursor,
+        ConnectorDeadLetter,
+        ConnectorEventInbox,
+        ConnectorInstallation,
+        ConnectorSyncAttempt,
+        ConnectorSyncRun,
+        CorrectionBurdenEvent,
+        ReviewDecisionReceipt,
+    )
+    from projecta_api.portable_import import (
+        ProjectPortableImportService,
+        SemanticImportClient,
+    )
+
+    cast_any = cast
+
+    engine = create_engine("sqlite://")
+    for table_model in (
+        ConnectorInstallation,
+        ConnectorEventInbox,
+        ConnectorSyncRun,
+        ConnectorSyncAttempt,
+        ConnectorCursor,
+        ConnectorDeadLetter,
+        ConnectorAuditRecord,
+        ReviewDecisionReceipt,
+        CorrectionBurdenEvent,
+    ):
+        table_model.__table__.create(bind=engine)
+    service = ProjectPortableImportService(
+        cast_any(OperationalDatabase, None),
+        engine,
+        cast_any(LocalEvidenceStore, None),
+        cast_any(SemanticImportClient, None),
+        import_root=None,
+        registry_path=None,
+        restart_file=None,
+        runtime_id="",
+        native_runtime_lock_held=False,
+        context_secret="",
+    )
+    package = SimpleNamespace(
+        project_id="alpha",
+        connectors={
+            "installations": [
+                {
+                    "installationId": "ci_restored_snapshot",
+                    "connectorType": "json-mock",
+                    "capabilities": ["inbound-import"],
+                    "revision": 2,
+                    "createdAt": "2026-10-09T00:00:00Z",
+                    "updatedAt": "2026-10-09T01:00:00Z",
+                }
+            ],
+            "inbox": [],
+            "runs": [],
+            "attempts": [],
+            "cursors": [],
+            "deadLetters": [],
+            "auditEvents": [],
+        },
+        receipts=(),
+        corrections=(),
+    )
+    service._restore_postgres(package)  # noqa: SLF001 - regression scope is this restore
+    with engine.connect() as connection:
+        snapshot = connection.execute(
+            select(ConnectorInstallation.capability_snapshot)
+        ).scalar_one()
+    assert snapshot == {"capabilities": ["inbound-import"]}
+    assert dict(snapshot) == {"capabilities": ["inbound-import"]}

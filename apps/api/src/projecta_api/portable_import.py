@@ -916,7 +916,7 @@ class ProjectPortableImportService:
                         installation_id=installation_id,
                         project_id=project_id,
                         connector_type=row["connectorType"],
-                        capability_snapshot=row["capabilities"],
+                        capability_snapshot={"capabilities": row["capabilities"]},
                         secret_reference=None,
                         enabled=False,
                         revision=row["revision"],

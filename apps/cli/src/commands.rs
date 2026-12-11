@@ -56,6 +56,15 @@ pub fn dispatch(parsed: &ParsedArgs, context: &CommandContext) -> Result<Outcome
     ) {
         return crate::connectors::dispatch_connector(parsed, context);
     }
+    if matches!(
+        parsed.positionals.first().map(String::as_str),
+        Some("project")
+    ) && matches!(
+        parsed.positionals.get(1).map(String::as_str),
+        Some("export" | "import")
+    ) {
+        return crate::transfer::dispatch_transfer(parsed, context);
+    }
     let words: Vec<&str> = parsed.positionals.iter().map(String::as_str).collect();
     match words.as_slice() {
         ["runtime", "status"] => {
@@ -199,7 +208,7 @@ pub(crate) struct ApiSuccess {
     pub(crate) status: u16,
 }
 
-fn api_error_from_response(response: &http::ApiResponse) -> CliError {
+pub(crate) fn api_error_from_response(response: &http::ApiResponse) -> CliError {
     let document: Option<Value> = serde_json::from_slice(&response.body).ok();
     let code = document
         .as_ref()

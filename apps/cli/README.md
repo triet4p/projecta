@@ -17,6 +17,11 @@ projecta runtime stop [--runtime-id <id>] [--format json|text]
 projecta project list [--limit <1-100>] [--format json|text]
 projecta project show --project <handle> [--catalog-revision <rev>] [--format json|text]
 projecta project overview --project <handle> [--catalog-revision <rev>] [--format json|text]
+projecta project export --project <handle> --output <zip> --confirm [--format json|text]
+projecta project import preview --input <zip|-> [--format json|text]
+projecta project import apply <token> --confirm [--format json|text]
+projecta project import status <token> [--format json|text]
+projecta project import cancel <token> [--format json|text]
 projecta note list --project <handle> [--limit <1-100>] [--format json|text]
 projecta note show <note> --project <handle> [--format json|text]
 projecta note draft create --project <handle> --input <path|-> [--idempotency-key <k>] [--format json|text]
@@ -288,6 +293,72 @@ Guards and secrets:
   `CONNECTOR_FORBIDDEN` with exit `5`; a handle from another project
   is exit `7` (`CONNECTOR_NOT_FOUND`), never a leak of the other
   project's installation.
+
+### Project transfer
+
+`project export` moves one project into a portable archive file, and
+the `project import` commands move such an archive into this
+installation. The two directions are deliberately asymmetric in scope:
+export is bound to one project (`--project`, like every other scoped
+command), while import is top-level because the destination project
+does not exist yet — the archive's own identity, shown at preview, is
+what will be created. `--project` is therefore not accepted on import
+commands.
+
+- `project export --project <handle> --output <zip> --confirm` asks the
+  server for the portable archive and streams it to a temporary sibling
+  file, then verifies the downloaded size and SHA-256 against the
+  digests the server reported in its response headers before renaming
+  it into place. A truncated or altered download is discarded, never
+  kept; an `--output` path that already exists is refused before any
+  request, so an earlier archive is never overwritten. The result
+  carries `sizeBytes`, `sha256`, and `verified: true`. `--confirm` is
+  required (there is no interactive prompt): it is the explicit
+  authorization to create a plaintext archive of the project's data.
+- `project import preview --input <zip|->` uploads the archive for
+  server-side validation without changing anything: the preview
+  reports the project identity, record counts, the destination action
+  (`add-project` or `already-imported`), size, SHA-256, and the
+  plaintext warning. The client hashes the local file first and
+  refuses to present a preview whose server-side digest does not match
+  the bytes sent. Unlike the other commands' JSON `--input`, this one
+  reads raw archive bytes (from the file, or stdin when `-`).
+- `project import apply <token> --confirm` applies a previewed archive.
+  Without `--confirm` nothing is sent and the preview stays usable.
+  The server fences the apply under its maintenance epoch and either
+  imports the project live (`alreadyImported: false`,
+  `restartRequired: false`) or, when the same archive was already
+  imported, reports `alreadyImported: true` without creating a second
+  copy. Applying a token consumes it.
+- `project import status <token>` reads the durable import result
+  (`complete` or `failed` with its failure code). A token whose
+  preview is still pending has no result yet and is reported as
+  `IMPORT_NOT_FOUND` (exit `7`), exactly like an unknown or cancelled
+  token — pending, applied, and absent are never conflated into a
+  guessed state.
+- `project import cancel <token>` discards a pending preview and its
+  staged archive; applying a cancelled token afterwards is
+  `IMPORT_NOT_FOUND`.
+
+Guards and limits:
+
+- Archives are plaintext: integrity hashes detect alteration but are
+  not encryption or a signature. Choose the destination and transport
+  accordingly; the preview's plaintext warning is relayed verbatim.
+- Corrupt, truncated, or otherwise invalid archives are refused at
+  preview (`IMPORT_PACKAGE_INVALID`, exit `7`) before any destination
+  state changes. A preview token belonging to another actor is
+  invisible (`IMPORT_NOT_FOUND`); applying under a different actor is
+  refused by the server (`IMPORT_UNAUTHORIZED`, exit `5`).
+- The complete-archive size cap of the portable contract (2 GiB) is
+  enforced client-side before upload; anything larger is refused
+  without sending a byte. Export downloads stream to disk, and file
+  uploads stream from disk, so archive size does not translate into
+  memory use. The stdin preview form is buffered under the same cap.
+- No credentials, tokens, or archive bytes are ever written to stdout:
+  JSON mode carries the metadata envelope, text mode the same fields
+  as lines, and the archive itself only ever touches the `--output`
+  file (export) or the wire (preview).
 
 ## Scripting contract
 

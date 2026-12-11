@@ -76,6 +76,7 @@ const VALUED_FLAGS: &[&str] = &[
     "capabilities",
     "run-revision",
     "expected-run-revision",
+    "output",
 ];
 
 pub const HELP_TEXT: &str = "\
@@ -122,6 +123,11 @@ Usage:
   projecta connector run list <installation> --project <handle> [--limit <1-100>] [options]
   projecta connector run show <installation> <run> --project <handle> [options]
   projecta connector run retry <installation> <run> --project <handle> [--expected-revision <n>] [--run-revision <n>] [options]
+  projecta project export --project <handle> --output <zip> --confirm [options]
+  projecta project import preview --input <zip|-> [options]
+  projecta project import apply <token> --confirm [options]
+  projecta project import status <token> [options]
+  projecta project import cancel <token> [options]
   projecta connector run <installation> --project <handle> [options]  (alias for connector sync)
 
 Options:
@@ -151,6 +157,9 @@ Options:
   --github-setup-handle <h> Operator setup handle for a github-public-issues installation.
   --capability <c>       Capability for create/update (comma-separated allowed; default inbound-import).
   --run-revision <n>     Run revision a retry must match (alias --expected-run-revision); read from the run when omitted.
+  --output <zip>         Destination file for 'project export' (must not already exist).
+  --confirm              Explicit confirmation for 'project export' and 'project import apply';
+                         no interactive prompt ever substitutes for it.
   --version              Print the client version.
   --help, -h             Print this help.
 
@@ -266,6 +275,16 @@ pub fn parse(tokens: &[OsString]) -> Result<ParsedArgs, (Format, CliError)> {
                 index += 1;
                 continue;
             }
+            "--confirm" => {
+                if !seen_flags.insert("confirm".to_string()) {
+                    return fail(usage("Option --confirm was given more than once."));
+                }
+                parsed
+                    .options
+                    .insert("confirm".to_string(), OsString::from("true"));
+                index += 1;
+                continue;
+            }
             _ => {}
         }
         if let Some(long) = text.strip_prefix("--") {
@@ -273,6 +292,20 @@ pub fn parse(tokens: &[OsString]) -> Result<ParsedArgs, (Format, CliError)> {
                 Some((name, value)) => (name, Some(value.to_string())),
                 None => (long, None),
             };
+            if name == "confirm" {
+                let value = inline_value.as_deref().unwrap_or("true");
+                if !matches!(value, "true" | "false") {
+                    return fail(usage("Option --confirm accepts no value or =true/=false."));
+                }
+                if !seen_flags.insert("confirm".to_string()) {
+                    return fail(usage("Option --confirm was given more than once."));
+                }
+                parsed
+                    .options
+                    .insert("confirm".to_string(), OsString::from(value));
+                index += 1;
+                continue;
+            }
             if !VALUED_FLAGS.contains(&name) {
                 return fail(usage(format!("Unknown option --{name}.")));
             }
@@ -365,6 +398,9 @@ pub fn command_label(positionals: &[String]) -> String {
             if matches!(group.as_str(), "note" | "notes")
                 && matches!(second.as_str(), "draft" | "drafts") =>
         {
+            format!("{group} {second} {third}")
+        }
+        [group, second, third, ..] if group == "project" && second == "import" => {
             format!("{group} {second} {third}")
         }
         [group, action, ..] => format!("{group} {action}"),

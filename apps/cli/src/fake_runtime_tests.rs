@@ -29,6 +29,7 @@ struct FakeState {
     notes: Arc<Mutex<crate::note_fake_api::NoteStore>>,
     connectors: Arc<Mutex<crate::connector_fake_api::ConnectorStore>>,
     reviews: Arc<Mutex<crate::review_fake_api::ReviewStore>>,
+    transfers: Arc<Mutex<crate::transfer_fake_api::TransferStore>>,
 }
 
 pub(crate) struct FakeApi {
@@ -282,6 +283,17 @@ impl FakeApi {
                         .split_once("\r\n\r\n")
                         .and_then(|(_, raw_body)| serde_json::from_str(raw_body).ok())
                         .unwrap_or(Value::Null);
+                    let head_end = raw
+                        .windows(4)
+                        .position(|w| w == b"\r\n\r\n")
+                        .unwrap_or(raw.len());
+                    let body_len: usize = headers
+                        .get("content-length")
+                        .and_then(|value| value.trim().parse().ok())
+                        .unwrap_or(0);
+                    let body_start = (head_end + 4).min(raw.len());
+                    let body_bytes =
+                        raw[body_start..(body_start + body_len).min(raw.len())].to_vec();
                     let record = format!(
                         "{method} {path} scoped-handle={} scoped-revision={} idem={} ifmatch={}",
                         headers
@@ -294,10 +306,8 @@ impl FakeApi {
                         headers.get("if-match").map_or("-", String::as_str),
                     );
                     requests.lock().expect("records lock").push(record);
-                    let (status, body) = route(&state, &method, &path, &headers, &request_body);
-                    let body_text = body.to_string();
                     let number = sequence.fetch_add(1, Ordering::SeqCst);
-                    let status_text = match status {
+                    let status_text = |status: u16| match status {
                         200 => "OK",
                         201 => "Created",
                         400 => "Bad Request",
@@ -308,8 +318,38 @@ impl FakeApi {
                         503 => "Service Unavailable",
                         _ => "Error",
                     };
+                    if let Some((status, content_type, extra, payload)) =
+                        crate::transfer_fake_api::fake_transfer_route(
+                            &state.transfers,
+                            &method,
+                            &path,
+                            &headers,
+                            &body_bytes,
+                            &request_body,
+                        )
+                    {
+                        let mut response = format!(
+                            "HTTP/1.1 {status} {}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n",
+                            status_text(status),
+                            payload.len(),
+                        )
+                        .into_bytes();
+                        for (name, value) in &extra {
+                            response.extend(format!("{name}: {value}\r\n").into_bytes());
+                        }
+                        response.extend(
+                            format!("X-Operation-Id: op-{number}\r\nConnection: close\r\n\r\n")
+                                .into_bytes(),
+                        );
+                        response.extend_from_slice(&payload);
+                        let _ = stream.write_all(&response);
+                        continue;
+                    }
+                    let (status, body) = route(&state, &method, &path, &headers, &request_body);
+                    let body_text = body.to_string();
                     let response = format!(
-                            "HTTP/1.1 {status} {status_text}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nX-Request-Id: req-{number}\r\nX-Operation-Id: op-{number}\r\nConnection: close\r\n\r\n{body_text}",
+                            "HTTP/1.1 {status} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nX-Request-Id: req-{number}\r\nX-Operation-Id: op-{number}\r\nConnection: close\r\n\r\n{body_text}",
+                            status_text(status),
                             body_text.len(),
                         );
                     let _ = stream.write_all(response.as_bytes());
@@ -331,6 +371,10 @@ impl FakeApi {
 
     pub(crate) fn port(&self) -> u16 {
         self.port
+    }
+
+    pub(crate) fn transfer_store(&self) -> Arc<Mutex<crate::transfer_fake_api::TransferStore>> {
+        Arc::clone(&self.state.transfers)
     }
 
     /// Simulate a runtime restart: a fresh listener over the same stores.
@@ -418,6 +462,9 @@ pub(crate) fn ready_fixture(
             crate::connector_fake_api::ConnectorStore::default(),
         )),
         reviews: Arc::new(Mutex::new(crate::review_fake_api::ReviewStore::default())),
+        transfers: Arc::new(Mutex::new(
+            crate::transfer_fake_api::TransferStore::default(),
+        )),
     });
     let config = Config {
         roots: Roots::from_parts(Some(data_root), Some(package_root), None),

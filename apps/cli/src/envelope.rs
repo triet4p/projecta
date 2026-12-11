@@ -163,6 +163,7 @@ pub fn exit_for_api(status: u16, code: &str) -> i32 {
         | "CONNECTOR_STALE"
         | "CONNECTOR_CONFLICT"
         | "CONNECTOR_DISABLED" => return EXIT_STALE,
+        "IMPORT_PACKAGE_INVALID" => return EXIT_DOMAIN,
         "LOOPBACK_BOUNDARY_REJECTED" => return EXIT_ACCESS,
         _ => {}
     }

@@ -20,7 +20,9 @@ mod platform;
 mod review;
 mod roots;
 mod runtime;
+mod sha256;
 mod supervisor;
+mod transfer;
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::time::Duration;
@@ -99,10 +101,19 @@ pub(crate) fn execute(tokens: &[OsString], config: &Config) -> ExecResult {
         return render_error(parsed.format, &label, &error);
     }
 
-    if let Some(input) = &parsed.input.clone() {
-        match read_input(input) {
-            Ok(body) => parsed.input_body = Some(body),
-            Err(error) => return render_error(parsed.format, &label, &error),
+    // The import preview input is a binary archive, not a JSON DTO: leave
+    // it unread here and let the transfer command stream it from its
+    // source (file or stdin) itself.
+    let binary_preview_input = matches!(
+        parsed.positionals.as_slice(),
+        [group, action, third, ..] if group == "project" && action == "import" && third == "preview"
+    );
+    if !binary_preview_input {
+        if let Some(input) = &parsed.input.clone() {
+            match read_input(input) {
+                Ok(body) => parsed.input_body = Some(body),
+                Err(error) => return render_error(parsed.format, &label, &error),
+            }
         }
     }
 
@@ -398,3 +409,7 @@ mod note_fake_tests;
 mod review_fake_api;
 #[cfg(all(test, windows))]
 mod review_fake_tests;
+#[cfg(all(test, windows))]
+mod transfer_fake_api;
+#[cfg(all(test, windows))]
+mod transfer_fake_tests;

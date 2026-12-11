@@ -228,6 +228,13 @@ fn help_lists_the_core_commands() {
         "connector run list",
         "connector run show",
         "connector run retry",
+        "project export",
+        "project import preview",
+        "project import apply",
+        "project import status",
+        "project import cancel",
+        "--output",
+        "--confirm",
         "--reason",
         "--format",
     ] {
@@ -349,4 +356,46 @@ fn stopped_runtime_refuses_connector_commands_with_exit_3() {
         assert_eq!(document["error"]["code"], "RUNTIME_STOPPED");
         assert!(run.stderr_text().is_empty());
     }
+}
+
+#[test]
+fn stopped_runtime_refuses_transfer_commands_with_exit_3() {
+    let root = temp_root("transfer-stopped");
+    let archive = root.join("seed.projecta");
+    std::fs::write(&archive, b"PK fake archive").expect("seed archive");
+    let output = root.join("exported.projecta");
+    let handle = "handle-project-a-0001";
+    let token = "import-token-0001";
+    for args in [
+        &[
+            "project",
+            "export",
+            "--project",
+            handle,
+            "--output",
+            output.to_str().expect("utf8 path"),
+            "--confirm",
+            "--json",
+        ][..],
+        &[
+            "project",
+            "import",
+            "preview",
+            "--input",
+            archive.to_str().expect("utf8 path"),
+            "--json",
+        ][..],
+        &["project", "import", "apply", token, "--confirm", "--json"][..],
+        &["project", "import", "status", token, "--json"][..],
+        &["project", "import", "cancel", token, "--json"][..],
+    ] {
+        let run = run(args, &root, None);
+        assert_eq!(run.code(), 3, "args: {args:?}");
+        let document: serde_json::Value =
+            serde_json::from_str(run.stdout_text().trim()).expect("one JSON document");
+        assert_eq!(document["ok"], false);
+        assert_eq!(document["error"]["code"], "RUNTIME_STOPPED");
+        assert!(run.stderr_text().is_empty());
+    }
+    assert!(!output.exists(), "stopped export writes nothing");
 }
