@@ -157,6 +157,45 @@ async def test_readiness_does_not_synthesize_ready_for_injected_client_without_p
     assert response.json()["reasonCode"] == "SEMANTIC_CORE_CONFIGURATION_INVALID"
 
 
+async def test_ready_health_binds_to_valid_runtime_id() -> None:
+    class ReadyClient:
+        async def readiness(self) -> bool:
+            return True
+
+        async def capture(self, *args: object, **kwargs: object) -> object:
+            raise AssertionError
+
+        async def request(self, *args: object, **kwargs: object) -> object:
+            raise AssertionError
+
+        async def entity_link_context(self, *args: object, **kwargs: object) -> list[dict[str, str]]:
+            return []
+
+        async def ingest_extraction(self, *args: object, **kwargs: object) -> object:
+            raise AssertionError
+
+    runtime_id = "3c9fe23bc69b4be0a2c5cfa4859b074a"
+    settings = Settings(
+        trusted_context_secret="test-secret",
+        PROJECTA_LLM_TYPE="openai-response",
+        PROJECTA_LLM_BASE_URL="https://provider.example",
+        PROJECTA_LLM_API_KEY="test-key",
+        PROJECTA_LLM_MODEL="test-model",
+        PROJECTA_API_RUNTIME_ID=runtime_id,
+    )
+    transport = ASGITransport(app=create_app(settings=settings, semantic_client=ReadyClient()))
+
+    async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+        response = await client.get("/health/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ready",
+        "semanticCore": "ready",
+        "runtimeId": runtime_id,
+    }
+
+
 async def test_multiuser_auth_endpoints_are_not_exposed() -> None:
     app = create_app(settings=Settings(_env_file=None, trusted_context_secret="test-secret"))
     async with AsyncClient(

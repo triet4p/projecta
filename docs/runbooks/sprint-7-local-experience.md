@@ -60,6 +60,30 @@ request/operation ID. Do not paste secrets, raw Notes, provider payloads,
 database files, RDF, or filesystem paths into an incident record. Do not restart
 blindly or switch project/provider to hide a readiness failure.
 
+## Shared supervisor ownership and attachment
+
+The desktop may attach only after the existing per-user supervisor identity
+matches the canonical install/data roots, protocol and package version, live
+manager process and creation time, packaged image, and (when ready) API
+`runtimeId`. A stale status file is not evidence of a running runtime. A held
+lock with an unverifiable or incompatible identity fails closed; do not remove
+the lock or start a second process tree to recover.
+
+The bundled supervisor's `status` command performs discovery only and never
+starts Projecta. In the unreleased `1.0.1` candidate, `start --detach` is an
+explicit supervisor operation that starts or attaches to the same runtime and
+returns after verified readiness. It does not launch the Desktop or browser.
+The Rust `projecta` business CLI remains planned and unavailable; business
+commands must not implicitly start the runtime. Closing a window attached to a
+runtime only detaches it; only an explicit identity-bound Stop request asks the
+shared supervisor to shut down its own services. A single missed readiness
+probe is not treated as that stop: the desktop re-confirms the verified
+identity over a bounded window before it presents loss or degradation.
+The supervisor applies the same rule to its own service probes: a live service
+that misses one probe does not shut the tree down; only repeated consecutive
+misses do. Every process the supervisor spawns, including setup tasks and
+readiness probes, is created without a console window.
+
 ## Full installation backup and restore
 
 Close Projecta first so its owned runtime is stopped. From the installed package

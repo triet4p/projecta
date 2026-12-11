@@ -605,7 +605,17 @@ def create_app(
                 },
             )
         if await checker():
-            return JSONResponse({"status": "ready", "semanticCore": "ready"})
+            payload: dict[str, str] = {"status": "ready", "semanticCore": "ready"}
+            # Bind the readiness document to the exact runtime tree that
+            # supervises this API. Attachment never trusts a port alone.
+            runtime_id = actual_settings.portable_import_runtime_id
+            if (
+                len(runtime_id) == 32
+                and runtime_id.isascii()
+                and all(character in "0123456789abcdef" for character in runtime_id)
+            ):
+                payload["runtimeId"] = runtime_id
+            return JSONResponse(payload)
         return JSONResponse(
             status_code=503,
             content={"status": "not-ready", "semanticCore": "unavailable"},

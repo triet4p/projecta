@@ -26,8 +26,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and leaves the `v1.0.0` launcher's original update key unchanged. Recovery
   accepts only the exact recorded pre-upgrade snapshot.
 
+- Added shared supervisor discovery and identity-bound attach support. Desktop
+  clients reuse a verified per-user runtime, status reads remain non-starting,
+  and explicit detached start keeps the existing supervisor responsible for
+  its process tree.
+
 ### Fixed
 
+- Kept an attached Desktop window bound to its verified runtime when a single
+  loopback readiness probe misses. The client now re-confirms the identity over
+  a bounded window before reporting loss, and a runtime that is still verified
+  but not ready is reported as a readiness mismatch instead of a stop.
+- Fixed the local supervisor tearing down a healthy runtime after a single
+  missed loopback readiness probe under cold-start load; it now aborts only
+  after repeated consecutive misses, while a dead service process still stops
+  the tree at once. Setup tasks and readiness probes also no longer flash
+  console windows, and provisioning works without an explicit workspace name.
 - Corrected the per-user uninstaller to remove only the exact `1.0.1` version
   directory and its own uninstall registration; a sibling version directory,
   unrelated files under `Programs\Projecta`, and a Start Menu shortcut that
