@@ -38,6 +38,24 @@ pub fn dispatch(parsed: &ParsedArgs, context: &CommandContext) -> Result<Outcome
     ) {
         return crate::review::dispatch_review(parsed, context);
     }
+    if matches!(
+        parsed.positionals.first().map(String::as_str),
+        Some("graph" | "graphs")
+    ) {
+        return crate::graph::dispatch_graph(parsed, context);
+    }
+    if matches!(
+        parsed.positionals.first().map(String::as_str),
+        Some("qa" | "ask")
+    ) {
+        return crate::graph::dispatch_qa(parsed, context);
+    }
+    if matches!(
+        parsed.positionals.first().map(String::as_str),
+        Some("connector" | "connectors")
+    ) {
+        return crate::connectors::dispatch_connector(parsed, context);
+    }
     let words: Vec<&str> = parsed.positionals.iter().map(String::as_str).collect();
     match words.as_slice() {
         ["runtime", "status"] => {

@@ -24,6 +24,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `review approve/reject/abstain` decisions that record durable
   receipts (approval materialization stays blocked) with idempotent
   replay. See [apps/cli/README.md](apps/cli/README.md).
+- Added `projecta graph` and `projecta qa ask` commands to the
+  command-line client: finite `graph list/show/neighbors/evidence/lifecycle`
+  reads and grounded `qa ask` answers with citations, all bound to one
+  declared project per request. Empty graphs and abstained answers are
+  explicit successful states; stale projections, abstentions, and an
+  unavailable core are never conflated. See
+  [apps/cli/README.md](apps/cli/README.md).
+- Added `projecta connector` commands to the command-line client:
+  `connector catalog/list/show` reads, the
+  `create/update/enable/disable` installation lifecycle, and
+  `connector sync` plus `connector run list/show/retry`, all scoped to
+  one project per request. Sync and retry report only terminal run
+  states; disabled or forbidden installations refuse explicitly, and
+  connector secrets never pass through this client. See
+  [apps/cli/README.md](apps/cli/README.md).
 
 ### Removed
 

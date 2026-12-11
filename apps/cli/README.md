@@ -31,6 +31,24 @@ projecta review validate <candidate> --project <handle> [--format json|text]
 projecta review approve <candidate> --project <handle> [--idempotency-key <k>] [--input <path|->] [--format json|text]
 projecta review reject <candidate> --project <handle> --reason <text> [--idempotency-key <k>] [--input <path|->] [--format json|text]
 projecta review abstain <candidate> --project <handle> [--idempotency-key <k>] [--input <path|->] [--format json|text]
+projecta graph list --project <handle> [--node-limit <1-100>] [--edge-limit <1-200>] [--projection-revision <rev>] [--format json|text]
+projecta graph show [<node>] --project <handle> [--format json|text]
+projecta graph neighbors <node> --project <handle> [--edge-limit <1-100>] [--depth 1] [--format json|text]
+projecta graph evidence <node> --project <handle> [--format json|text]
+projecta graph lifecycle <node> --project <handle> [--format json|text]
+projecta qa ask [--question <text>|<question text>] --project <handle> [--limit <1-100>] [--input <path|->] [--format json|text]
+projecta connector catalog [--format json|text]
+projecta connector list --project <handle> [--limit <1-100>] [--offset <0-10000>] [--format json|text]
+projecta connector show <installation> --project <handle> [--format json|text]
+projecta connector create --project <handle> --input <path|-> [--format json|text]
+projecta connector update <installation> --project <handle> [--input <path|->] [--expected-revision <n>] [--format json|text]
+projecta connector enable <installation> --project <handle> [--expected-revision <n>] [--format json|text]
+projecta connector disable <installation> --project <handle> [--expected-revision <n>] [--format json|text]
+projecta connector delete <installation> --project <handle> [--format json|text]
+projecta connector sync <installation> --project <handle> [--expected-revision <n>] [--idempotency-key <k>] [--format json|text]
+projecta connector run list <installation> --project <handle> [--limit <1-100>] [--format json|text]
+projecta connector run show <installation> <run> --project <handle> [--format json|text]
+projecta connector run retry <installation> <run> --project <handle> [--expected-revision <n>] [--run-revision <n>] [--format json|text]
 ```
 
 - `--format` accepts `json` or `text` (default `text`, human-readable).
@@ -145,6 +163,131 @@ Eligibility and guards, following that screen:
   `2` with no side effects.
 - A second decision under a different idempotency key conflicts with
   the recorded receipt history on the server (exit `6`).
+
+### Graph and questions
+
+All graph and question commands require `--project` and bind that one
+project per request, exactly like the note and review commands; a node
+handle from another project is not visible there, and the Desktop's
+stored selection is never read or changed. `graph list` (and a bare
+`graph show`) reads the finite server projection with explicit page
+limits (`--node-limit` 1-100, default 50; `--edge-limit` 1-200,
+default 100; `--limit` aliases the node limit). `graph show <node>`
+reads one node's detail, relations, evidence, and lifecycle summaries.
+`graph neighbors <node>` returns one finite hop around the node;
+`--depth` accepts only `1`, because the server projection is bounded
+one hop and this client never traverses further or rebuilds inference
+implicitly. `--projection-revision <r>` pins a graph read to one
+projection revision. `graph evidence <node>` and
+`graph lifecycle <node>` read the node's evidence and lifecycle items.
+
+Every result cites its binding: the project handle, the catalog
+revision the handle was resolved against (`catalogRevision` and the
+`scope` object), and the server's own `sourceRevision` /
+`materializationRevision` where the projection carries them.
+
+The outcomes are distinct and never conflated:
+
+- An empty projection (no visible nodes) and an empty evidence or
+  lifecycle list are successful reads with `state: "empty"` (exit `0`),
+  not errors.
+- A stale projection (`stale: true`, a stale node link, or a stale
+  catalog revision) is refused with exit `6`
+  (`GRAPH_PROJECTION_STALE` or `PROJECT_SCOPE_STALE`); the stale body is
+  never presented as current.
+- An unavailable Semantic Core surfaces the server's `503`
+  (`SEMANTIC_CONTRACT_UNAVAILABLE`) with exit `8`.
+- A node that is not visible in the bound project is exit `7`
+  (`RESOURCE_NOT_FOUND`), distinct from the empty outcomes above.
+
+`qa ask` (alias `ask`) sends one grounded question to the bound
+project: the question may be positional text, `--question <text>`, or
+a `question` field (with optional `limit` 1-100, default 50) in an
+`--input` JSON DTO; supplying it in more than one conflicting way is a
+usage error. The request is read-only and the client makes no model
+call itself. A grounded answer carries its facts and citations
+(`facts[].citationIds` always resolve into `citations[]`, each with
+`sourceId`, `evidenceText`, and offsets) plus `meta.sourceRevision`.
+An answer with no verified facts is an abstention: exit `0` with
+`state: "abstained"`, `abstained: true`, empty citations, and the
+server's `no_evidence` warning — again distinct from stale (exit `6`,
+`STALE_PROJECTION`) and from an unavailable core (exit `8`). An answer
+that states facts without resolving citations is refused (exit `7`,
+`ANSWER_WITHOUT_EVIDENCE`) instead of being relayed as grounded.
+Malformed `--input` JSON is exit `2` before any request is made.
+
+### Connectors
+
+`connector catalog` reads the connector catalog (no project needed).
+Every installation and run command requires `--project` and binds that
+one project per request; an installation handle from another project
+is not found there, and the Desktop's stored selection is never read
+or changed. Results cite the binding (`projectHandle`,
+`catalogRevision`, and the `scope` object).
+
+Lifecycle commands mirror the Desktop configuration screen:
+
+- `connector create` sends non-secret configuration only
+  (`--input` body `{"connectorType": "json-mock",
+  "fixtureReference": "…", "capabilities": ["inbound-import"]}`, or the
+  `--connector-type`/`--fixture-reference`/`--teams-setup-handle`/
+  `--github-setup-handle`/`--capability` flags). A Teams or GitHub
+  Public Issues installation binds an operator setup handle — a
+  reference the server resolves, never a token entered here.
+- `connector update <installation>` patches the fixture reference,
+  capabilities, or setup handle. It requires the expected installation
+  revision (`--expected-revision`/`--revision`/`--if-match`, an
+  `expectedRevision` input field, or the current revision read back
+  when none is supplied); a stale revision is refused before anything
+  is written.
+- `connector enable <installation>` and `connector disable
+  <installation>` toggle the installation with the same expected
+  revision rule.
+- `connector delete <installation>` refuses explicitly
+  (`CONNECTOR_DELETE_UNSUPPORTED`, exit `7`): the local API offers no
+  installation deletion, so disabling is the supported retirement.
+
+Runs:
+
+- `connector sync <installation>` (alias: `connector run
+  <installation>`) starts a run for the installation
+  and reports it only at a terminal state. The accepted response is
+  never presented as completion: a run still reporting `running` is
+  polled until it settles. Terminal success states (`succeeded`,
+  `empty`, `replayed`, `truncated`) exit `0`; a terminal failure
+  (`failed`, `cancelled`, `unavailable`) refuses with exit `7`
+  (`CONNECTOR_RUN_FAILED`) naming the safe failure code. Syncing a
+  disabled installation refuses before anything runs
+  (`CONNECTOR_DISABLED`, exit `6`).
+- `connector run list <installation>`, `connector run show
+  <installation> <run>` (aliases: `status`, `read`), and
+  `connector run retry <installation> <run>` read and retry runs of
+  that one installation. Retry follows the server policy: only a
+  failed parent run can be retried, at its expected run revision
+  (`--run-revision`/`--expected-run-revision`, or the current run
+  revision read back). The retried run is likewise reported only at
+  its terminal state.
+
+Guards and secrets:
+
+- Every write is fenced by the expected installation revision and,
+  for `connector sync`, an `Idempotency-Key` (`--idempotency-key`, an
+  `idempotencyKey` input field, or a fresh per-invocation key).
+  Replaying a sync with the same supplied key returns the original
+  run as `replayed` instead of a second run. The create and retry
+  routes accept no client idempotency key on the server, so this
+  client does not present one as honoured there.
+- Secret-like input fields (`token`, `password`, `apiKey`,
+  `credentials`, and similar) are refused with exit `2` before any
+  request, malformed `--input` JSON likewise, and unknown input
+  fields write nothing. Responses are stripped of secret-like members
+  before either output mode renders them; operator setup handles are
+  forwarded to the API but never echoed back.
+- A forbidden action (for example creating an installation while the
+  local connector admin capability is off) surfaces the server's
+  `CONNECTOR_FORBIDDEN` with exit `5`; a handle from another project
+  is exit `7` (`CONNECTOR_NOT_FOUND`), never a leak of the other
+  project's installation.
 
 ## Scripting contract
 

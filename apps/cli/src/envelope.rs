@@ -157,7 +157,12 @@ pub fn exit_for_api(status: u16, code: &str) -> i32 {
         | "NOTE_DRAFT_CONFLICT"
         | "REVIEW_RECEIPT_STALE"
         | "REVIEW_RECEIPT_CONFLICT"
-        | "IDEMPOTENCY_KEY_REUSED" => return EXIT_STALE,
+        | "STALE_PROJECTION"
+        | "GRAPH_PROJECTION_STALE"
+        | "IDEMPOTENCY_KEY_REUSED"
+        | "CONNECTOR_STALE"
+        | "CONNECTOR_CONFLICT"
+        | "CONNECTOR_DISABLED" => return EXIT_STALE,
         "LOOPBACK_BOUNDARY_REJECTED" => return EXIT_ACCESS,
         _ => {}
     }
@@ -186,6 +191,7 @@ mod tests {
     #[test]
     fn api_problems_map_to_the_documented_exit_classes() {
         assert_eq!(exit_for_api(409, "PROJECT_SCOPE_STALE"), EXIT_STALE);
+        assert_eq!(exit_for_api(400, "STALE_PROJECTION"), EXIT_STALE);
         assert_eq!(exit_for_api(403, "LOOPBACK_BOUNDARY_REJECTED"), EXIT_ACCESS);
         assert_eq!(exit_for_api(404, "PROJECT_NOT_FOUND"), EXIT_DOMAIN);
         assert_eq!(exit_for_api(404, "NOTE_NOT_FOUND"), EXIT_DOMAIN);

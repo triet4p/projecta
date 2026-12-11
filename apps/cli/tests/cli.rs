@@ -211,6 +211,23 @@ fn help_lists_the_core_commands() {
         "review approve",
         "review reject",
         "review abstain",
+        "graph list",
+        "graph show",
+        "graph neighbors",
+        "graph evidence",
+        "graph lifecycle",
+        "qa ask",
+        "connector catalog",
+        "connector list",
+        "connector show",
+        "connector create",
+        "connector update",
+        "connector enable",
+        "connector disable",
+        "connector sync",
+        "connector run list",
+        "connector run show",
+        "connector run retry",
         "--reason",
         "--format",
     ] {
@@ -263,4 +280,73 @@ fn stopped_runtime_refuses_review_commands_with_exit_3() {
     assert_eq!(document["error"]["code"], "RUNTIME_STOPPED");
     assert_eq!(document["command"], "review approve");
     assert!(run.stderr_text().is_empty());
+}
+
+#[test]
+fn stopped_runtime_refuses_graph_and_qa_commands_with_exit_3() {
+    let root = temp_root("graph-stopped");
+    for args in [
+        &[
+            "graph",
+            "list",
+            "--project",
+            "handle-project-a-0001",
+            "--json",
+        ][..],
+        &[
+            "qa",
+            "ask",
+            "What are the current requirements?",
+            "--project",
+            "handle-project-a-0001",
+            "--json",
+        ],
+    ] {
+        let run = run(args, &root, None);
+        assert_eq!(run.code(), 3, "args: {args:?}");
+        let document: serde_json::Value =
+            serde_json::from_str(run.stdout_text().trim()).expect("one JSON document");
+        assert_eq!(document["ok"], false);
+        assert_eq!(document["error"]["code"], "RUNTIME_STOPPED");
+        assert!(run.stderr_text().is_empty());
+    }
+}
+
+#[test]
+fn stopped_runtime_refuses_connector_commands_with_exit_3() {
+    let root = temp_root("connector-stopped");
+    for args in [
+        &["connector", "catalog", "--json"][..],
+        &[
+            "connector",
+            "list",
+            "--project",
+            "handle-project-a-0001",
+            "--json",
+        ][..],
+        &[
+            "connector",
+            "sync",
+            "ci-seed-alpha",
+            "--project",
+            "handle-project-a-0001",
+            "--json",
+        ][..],
+        &[
+            "connector",
+            "delete",
+            "ci-seed-alpha",
+            "--project",
+            "handle-project-a-0001",
+            "--json",
+        ][..],
+    ] {
+        let run = run(args, &root, None);
+        assert_eq!(run.code(), 3, "args: {args:?}");
+        let document: serde_json::Value =
+            serde_json::from_str(run.stdout_text().trim()).expect("one JSON document");
+        assert_eq!(document["ok"], false);
+        assert_eq!(document["error"]["code"], "RUNTIME_STOPPED");
+        assert!(run.stderr_text().is_empty());
+    }
 }

@@ -7,7 +7,13 @@
 
 mod args;
 mod commands;
+mod connectors;
+mod connectors_render;
+mod connectors_run;
+mod connectors_support;
 mod envelope;
+mod graph;
+mod graph_render;
 mod http;
 mod notes;
 mod platform;
@@ -375,7 +381,15 @@ mod tests {
     }
 }
 #[cfg(all(test, windows))]
+mod connector_fake_api;
+#[cfg(all(test, windows))]
+mod connector_fake_tests;
+#[cfg(all(test, windows))]
 mod fake_runtime_tests;
+#[cfg(all(test, windows))]
+mod graph_fake_api;
+#[cfg(all(test, windows))]
+mod graph_fake_tests;
 #[cfg(all(test, windows))]
 mod note_fake_api;
 #[cfg(all(test, windows))]

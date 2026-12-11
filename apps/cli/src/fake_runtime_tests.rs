@@ -20,12 +20,14 @@ const OTHER_RUNTIME_ID: &str = "fedcba9876543210fedcba9876543210";
 pub(crate) const REVISION: &str = "catalog-r-0123456789abcdef0123456789";
 pub(crate) const HANDLE_A: &str = "handle-project-a-0001";
 pub(crate) const HANDLE_B: &str = "handle-project-b-0002";
+pub(crate) const HANDLE_C: &str = "handle-project-c-0003";
 
 #[derive(Clone)]
 struct FakeState {
     empty: bool,
     health_runtime_id: String,
     notes: Arc<Mutex<crate::note_fake_api::NoteStore>>,
+    connectors: Arc<Mutex<crate::connector_fake_api::ConnectorStore>>,
     reviews: Arc<Mutex<crate::review_fake_api::ReviewStore>>,
 }
 
@@ -38,10 +40,10 @@ pub(crate) struct FakeApi {
 }
 
 fn catalog_item(handle: &str) -> Value {
-    let name = if handle == HANDLE_A {
-        "Dự án A"
-    } else {
-        "Fixture B"
+    let name = match handle {
+        HANDLE_A => "Dự án A",
+        HANDLE_C => "Empty C",
+        _ => "Fixture B",
     };
     json!({
         "handle": handle,
@@ -77,6 +79,9 @@ fn route(
     body: &Value,
 ) -> (u16, Value) {
     let path = raw_path.split('?').next().unwrap_or(raw_path);
+    if let Some(result) = crate::graph_fake_api::fake_graph_route(method, raw_path, headers, body) {
+        return result;
+    }
     if let Some(result) =
         crate::note_fake_api::fake_notes_route(&state.notes, method, path, headers, body)
     {
@@ -85,6 +90,15 @@ fn route(
     if let Some(result) =
         crate::review_fake_api::fake_review_route(&state.reviews, method, path, headers, body)
     {
+        return result;
+    }
+    if let Some(result) = crate::connector_fake_api::fake_connector_route(
+        &state.connectors,
+        method,
+        raw_path,
+        headers,
+        body,
+    ) {
         return result;
     }
     if method != "GET" {
@@ -105,7 +119,11 @@ fn route(
         let projects = if state.empty {
             Vec::new()
         } else {
-            vec![catalog_item(HANDLE_A), catalog_item(HANDLE_B)]
+            vec![
+                catalog_item(HANDLE_A),
+                catalog_item(HANDLE_B),
+                catalog_item(HANDLE_C),
+            ]
         };
         return (
             200,
@@ -137,7 +155,7 @@ fn route(
                 "Refresh the project catalog and retry with a current project scope.",
             );
         }
-        if handle != HANDLE_A && handle != HANDLE_B {
+        if handle != HANDLE_A && handle != HANDLE_B && handle != HANDLE_C {
             return problem(
                 404,
                 "PROJECT_NOT_FOUND",
@@ -287,6 +305,7 @@ impl FakeApi {
                         405 => "Method Not Allowed",
                         409 => "Conflict",
                         422 => "Unprocessable Entity",
+                        503 => "Service Unavailable",
                         _ => "Error",
                     };
                     let response = format!(
@@ -395,6 +414,9 @@ pub(crate) fn ready_fixture(
         empty,
         health_runtime_id: health_id.to_string(),
         notes: Arc::new(Mutex::new(crate::note_fake_api::NoteStore::default())),
+        connectors: Arc::new(Mutex::new(
+            crate::connector_fake_api::ConnectorStore::default(),
+        )),
         reviews: Arc::new(Mutex::new(crate::review_fake_api::ReviewStore::default())),
     });
     let config = Config {
@@ -430,7 +452,7 @@ fn project_discovery_is_scoped_and_isolated_between_projects() {
             .as_array()
             .expect("projects")
             .len(),
-        2
+        3
     );
     assert_eq!(body["result"]["catalogRevision"], REVISION);
     assert!(body["requestId"]

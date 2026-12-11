@@ -55,6 +55,27 @@ const VALUED_FLAGS: &[&str] = &[
     "expected-revision",
     "reason",
     "status",
+    "node-limit",
+    "nodeLimit",
+    "edge-limit",
+    "edgeLimit",
+    "depth",
+    "projection-revision",
+    "projectionRevision",
+    "question",
+    "offset",
+    "connector-type",
+    "connectorType",
+    "fixture-reference",
+    "fixtureReference",
+    "teams-setup-handle",
+    "teamsSetupHandle",
+    "github-setup-handle",
+    "githubSetupHandle",
+    "capability",
+    "capabilities",
+    "run-revision",
+    "expected-run-revision",
 ];
 
 pub const HELP_TEXT: &str = "\
@@ -83,6 +104,25 @@ Usage:
   projecta review approve <candidate> --project <handle> [--idempotency-key <k>] [--input <path|->] [options]
   projecta review reject <candidate> --project <handle> --reason <text> [--idempotency-key <k>] [--input <path|->] [options]
   projecta review abstain <candidate> --project <handle> [--idempotency-key <k>] [--input <path|->] [options]
+  projecta graph list --project <handle> [--node-limit <1-100>] [--edge-limit <1-200>] [--projection-revision <r>] [options]
+  projecta graph show [<node>] --project <handle> [options]
+  projecta graph neighbors <node> --project <handle> [--edge-limit <1-100>] [--depth 1] [options]
+  projecta graph evidence <node> --project <handle> [options]
+  projecta graph lifecycle <node> --project <handle> [options]
+  projecta qa ask [--question <text> | <question text>] --project <handle> [--limit <1-100>] [--input <path|->] [options]
+  projecta connector catalog [options]
+  projecta connector list --project <handle> [--limit <1-100>] [--offset <0-10000>] [options]
+  projecta connector show <installation> --project <handle> [options]
+  projecta connector create --project <handle> --input <path|-> [options]
+  projecta connector update <installation> --project <handle> [--input <path|->] [--expected-revision <n>] [options]
+  projecta connector enable <installation> --project <handle> [--expected-revision <n>] [options]
+  projecta connector disable <installation> --project <handle> [--expected-revision <n>] [options]
+  projecta connector delete <installation> --project <handle> [options]
+  projecta connector sync <installation> --project <handle> [--expected-revision <n>] [--idempotency-key <k>] [options]
+  projecta connector run list <installation> --project <handle> [--limit <1-100>] [options]
+  projecta connector run show <installation> <run> --project <handle> [options]
+  projecta connector run retry <installation> <run> --project <handle> [--expected-revision <n>] [--run-revision <n>] [options]
+  projecta connector run <installation> --project <handle> [options]  (alias for connector sync)
 
 Options:
   --format <json|text>   Output format (default: text). --json is a shortcut for --format json.
@@ -99,6 +139,18 @@ Options:
   --expected-revision <n> it is read from the current draft first.
   --reason <text>        Rejection reason for 'review reject' (or a reason field in --input).
   --status <s>           Candidate status filter for 'review list' (default: pending-review).
+  --node-limit <n>       Maximum nodes in a graph page (1-100, default 50; alias --limit).
+  --edge-limit <n>       Maximum edges in a graph page (1-200 for 'graph list', 1-100 for neighbors).
+  --depth <n>            Traversal depth for 'graph neighbors'; only the single finite hop (1) exists.
+  --projection-revision <r> Pin a graph read to one projection revision; a stale pin is refused (exit 6).
+  --question <text>      Question for 'qa ask' (or positional text, or a 'question' field in --input).
+  --offset <n>           Offset for 'connector list' (0-10000, default 0).
+  --connector-type <t>   Connector type for create: json-mock (default), teams, or github-public-issues.
+  --fixture-reference <r> Server-approved fixture reference for a json-mock installation.
+  --teams-setup-handle <h> Operator setup handle for a teams installation (a reference, never a secret).
+  --github-setup-handle <h> Operator setup handle for a github-public-issues installation.
+  --capability <c>       Capability for create/update (comma-separated allowed; default inbound-import).
+  --run-revision <n>     Run revision a retry must match (alias --expected-run-revision); read from the run when omitted.
   --version              Print the client version.
   --help, -h             Print this help.
 

@@ -202,7 +202,10 @@ pub(crate) fn idempotency_key(parsed: &ParsedArgs, dto: Option<&Dto>) -> Result<
 /// The expected draft revision from `--revision`/`--if-match`/
 /// `--expected-revision` (any one, consistently) or the DTO, normalized to
 /// its decimal form. `None` means the caller supplied none.
-fn expected_revision(parsed: &ParsedArgs, dto: Option<&Dto>) -> Result<Option<String>, CliError> {
+pub(crate) fn expected_revision(
+    parsed: &ParsedArgs,
+    dto: Option<&Dto>,
+) -> Result<Option<String>, CliError> {
     let mut flag_values: Vec<String> = Vec::new();
     for name in ["revision", "if-match", "expected-revision"] {
         if let Some(value) = parsed.option(name).filter(|value| !value.is_empty()) {
